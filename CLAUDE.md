@@ -1,0 +1,238 @@
+# Aeris · Contexto del proyecto para Claude Code
+
+Versión 1.2 · 21/10/2026 · Fuentes: Documento Maestro v1.6, Definición del Aplicativo (MVP) v1.4,
+Manual de buenas prácticas de código v1.0.
+
+Este archivo se carga en cada sesión. Es un resumen: el detalle vive en `docs/`. Si algo de aquí
+contradice a `docs/referencia/`, manda el Documento Maestro y hay que avisar a la fundadora.
+
+## 1. Qué es Aeris
+
+SaaS multiempresa para pymes de mantenimiento HVAC en España (3–20 técnicos). Una empresa gestiona
+una intervención completa, desde la oficina hasta el móvil del técnico, y obtiene un parte firmado,
+documentado y trazable, con su Informe de intervención en PDF, sin WhatsApp, papel ni Excel.
+
+- Dos caras sobre la misma base de código: **PWA móvil del técnico** (funciona sin cobertura) y
+  **panel web del gerente** (planifica, aprueba, consulta).
+- Flujo vertical del MVP: cliente → instalación → equipo → OT → inspección de llegada → checklist
+  por tipología → arranque (5 puntos) → mediciones y fotos → refrigerante (si aplica) → firma →
+  aprobación → Informe de intervención PDF → próxima acción.
+- Fase: prototipo HTML v10 cerrado; el desarrollo empieza en la etapa E0 el 22/10/2026 (plan y
+  calendario en `docs/plan-desarrollo.md`).
+- Equipo: la fundadora (10–15 h/semana, lunes a viernes) dirige y revisa; los subagentes escriben
+  el código. El técnico experto valida en campo.
+- Validación: solo con el técnico experto del proyecto (D18). No hay validación de mercado todavía.
+
+## 2. Fuentes de verdad
+
+| Documento | Ruta | Para qué |
+|---|---|---|
+| Documento Maestro v1.6 | `docs/referencia/Documento_Maestro_Aeris_v1_6.md` | Fuente funcional: estados T1–T12, roles, gases, mediciones, firma, informe, plantillas (Anexo C) |
+| Definición del Aplicativo v1.4 | `docs/referencia/Aeris-Definicion_aplicativo_MVP-v1.4.md` | Arquitectura, modelo de datos (sección 7), API y sync (8), auth (9), firma y PDF (10) |
+| Plan de desarrollo | `docs/plan-desarrollo.md` | Etapas E0–E8, criterios de cierre, pendientes y riesgos |
+| Prototipo v10 | `docs/referencia/Aeris_prototipo_pantallas_v10.html` | Pantallas y flujo de referencia |
+| Manual de marca v1.3 | `docs/referencia/Manual_de_marca_Aeris_v1.3.md` | Tokens, tipografías, colores de estado, plantilla del informe |
+| Buenas prácticas de código v1.0 | `docs/referencia/Aeris-Manual_buenas_practicas_codigo-v1.0.md` | Guía general; lo de pagos y e-commerce no aplica |
+| Decisiones de arquitectura | `docs/adr/` | Una página por decisión técnica |
+
+Jerarquía: decisión explícita de la fundadora > Documento Maestro > resumen de la entrevista técnica
+> prototipo v10 > resto. Las contradicciones se señalan, nunca se resuelven en silencio.
+
+## 3. Alcance del MVP
+
+Foco: **OT + móvil + checklist + evidencias + firma + informe**. No es una GMAO completa.
+
+Dentro: empresas, usuarios y 3 roles; clientes, instalaciones y destinatarios del informe;
+circuitos frigoríficos y equipos con QR y libro de gas; OT Preventiva / Correctiva / Instalación
+con uno o varios equipos de la misma instalación; PWA offline; 4 plantillas de checklist fijas;
+refrigerante, control de fugas y certificado del técnico; fotos, materiales sin stock y tiempo con
+pausas; firma electrónica simple con instantánea sellada; aprobación, subsanación, «No realizada»,
+cancelación y próxima acción; PDF y envío por email; dashboard de alertas, historial y auditoría;
+alta interna de empresa e importación CSV de clientes, instalaciones y equipos; español e inglés.
+
+Fuera (no implementar sin aprobación de la fundadora): IA, facturación y Verifactu, stock,
+cron de preventivos, apps nativas, portal del cliente, plantillas editables por empresa, firma
+avanzada o cualificada, reasignación de OT en ejecución, certificado anual RITE, calendario visual,
+registro autoservicio, otros idiomas. Lista completa: Maestro, secciones 9 y 13.
+
+**Regla:** si una tarea pide algo que no está en el MVP, para y pregunta.
+
+## 4. Stack
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | Next.js (App Router) + React + TypeScript + Tailwind. Una sola app, rutas por rol |
+| Formularios y datos | React Hook Form + Zod; TanStack Query |
+| Offline | Service Worker (Workbox o Serwist) + IndexedDB con Dexie; cola de operaciones propia |
+| Idiomas | next-intl (catálogos es / en) en front; Jinja2 y emails con textos por idioma en back |
+| Backend | Python + FastAPI + Pydantic v2; SQLAlchemy 2 + Alembic |
+| Base de datos | PostgreSQL gestionado en la UE, `tenant_id` + Row-Level Security |
+| Archivos | Almacenamiento de objetos compatible S3 en la UE, URLs firmadas; MinIO en local |
+| PDF | WeasyPrint + Jinja2, en segundo plano |
+| Trabajos | Tabla de trabajos en PostgreSQL o BackgroundTasks; Redis solo si el volumen lo justifica |
+| Tests | pytest, httpx, testcontainers, factory_boy; Vitest, Testing Library, MSW; Playwright |
+| CI/CD | GitHub Actions |
+| Hosting y email transaccional | [PENDIENTE] se decide en E0, todo en región UE |
+
+Sin Kubernetes ni microservicios. Monolito modular. No añadir dependencias sin justificarlo y
+proponerlo antes.
+
+## 5. Estructura del repositorio
+
+```
+aeris/
+├── CLAUDE.md
+├── .claude/agents/          # subagentes: frontend-dev, backend-dev, db-security
+├── apps/
+│   ├── web/                 # Next.js: PWA del técnico + panel del gerente
+│   ├── api/                 # FastAPI: dominio, API, PDF, trabajos
+│   │   └── seeds/checklists/<plantilla>.v<n>.json
+│   └── site/                # web comercial (proyecto aparte)
+├── packages/
+│   ├── tokens/              # colores y tipografías del Manual de marca
+│   └── api-client/          # código generado desde el OpenAPI (no editar a mano)
+├── infra/                   # Docker Compose local, scripts de despliegue
+└── docs/
+    ├── plan-desarrollo.md
+    ├── adr/
+    └── referencia/
+```
+
+Módulos del backend: `tenants`, `users`, `customers`, `equipment`, `compliance`, `work_orders`,
+`checklists`, `evidence`, `signatures`, `reports`, `sync`, `audit`.
+
+## 6. Comandos
+
+[PENDIENTE] Se completan al cerrar E0 (arranque local, tests, lint, generación del cliente API,
+migraciones). No inventar comandos que no existan en el repositorio.
+
+## 7. Reglas de arquitectura (no negociables)
+
+1. **Multiempresa:** toda tabla de negocio lleva `id` (UUID), `tenant_id`, `created_at`,
+   `updated_at`. La API hace `SET LOCAL app.tenant_id` al inicio de cada transacción con el valor
+   del token, **nunca** con un dato del cliente. La app usa un rol de BD sin privilegio para saltarse
+   RLS; las migraciones, otro rol.
+2. **Máquina de estados:** solo el módulo `work_orders` cambia el estado de una OT. Las transiciones
+   se piden por acción (`POST /work-orders/{id}/transitions/{accion}`: assign, start, submit,
+   not-done, approve, request-fix, reschedule, cancel). **Nunca** `PATCH estado`.
+3. **Permisos:** se comprueban siempre en el backend. El frontend solo oculta lo que no se puede usar.
+4. **Contrato de tipos:** los modelos Pydantic son la fuente de verdad. Del OpenAPI se generan tipos
+   TS, esquemas Zod y hooks de TanStack Query (p. ej. orval). Ningún tipo de la API se escribe a mano
+   en el frontend.
+5. **Auditoría:** `audit_log` es de solo inserción (`tenant_id, user_id, timestamp_utc, entity,
+   entity_id, action_type, delta_payload`). La app no tiene UPDATE ni DELETE sobre ella.
+6. **Offline:** los registros que pueden nacer offline usan UUID generados en el dispositivo.
+   `GET /sync/pull` (con cursor) y `POST /sync/push` (cola ordenada con `op_id`) son idempotentes.
+   Solo el técnico asignado edita datos de campo; si la OT ya no es suya, el servidor rechaza con
+   código claro y guarda lo recibido como histórico.
+7. **Fotos:** comprimidas en el dispositivo (~1600 px, ~300 KB), SHA-256 calculado en el móvil,
+   subida aparte con URL firmada, ruta con prefijo `{tenant_id}/`.
+8. **Firma:** instantánea en JSON canónico (claves ordenadas, UTF-8) con los datos de campo y el
+   SHA-256 de cada foto; el servidor recalcula el hash y rechaza si no coincide. `wo_signature` es
+   de solo inserción; los cambios tras subsanación van a `wo_post_sign_change`.
+9. **Idiomas:** ningún texto visible fuera de los catálogos. Interfaz en el idioma del usuario;
+   informe y su email en el del cliente. Inglés con formato británico. Lo que escribe el técnico o el
+   cliente no se traduce.
+10. **Fechas y unidades:** se guardan en UTC y se muestran en Europe/Madrid. Presión bar/PSI
+    (ajuste de usuario), °C, V, A, kg. Tiempo guardado en minutos, mostrado en horas decimales.
+11. **Plantillas de checklist:** son datos versionados, no código. La OT guarda código y versión de
+    la plantilla usada.
+
+## 8. Reglas de dominio que más cuesta cambiar
+
+Detalle en el Maestro (secciones 4, 6, 7 y 12) y en la Definición (sección 5).
+
+- Estados: Pendiente → Asignada → En ejecución → Pendiente de aprobación → Finalizada, más
+  Cancelada. No existen «En camino» ni «Pausada». Transiciones T1–T12; cancelación según tabla 6.3.
+- Roles: Administrador, Gerente, Técnico (Gerente y Técnico acumulables). Nadie aprueba sus propias
+  OT salvo con el ajuste de empresa «Aprobación automática». El técnico solo ve sus propios partes.
+- Gases por **circuito frigorífico**: carga total = placa + adicional (con motivo);
+  tCO₂eq = carga total (kg) × PCA / 1000. Frecuencias de control de fugas y exenciones del art. 5
+  del Reg. (UE) 2024/573 se muestran como **orientativas**.
+- Certificado: bloqueo de asignación (T3, T4, T5) si la OT manipula refrigerante y el técnico no
+  tiene certificado vigente, o solo tiene «carga inferior a 3 kg» y el circuito tiene 3 kg o más.
+- T6 exige: checklist, mediciones o «No medido» + motivo, ≥3 fotos o excepción motivada,
+  observaciones cuando toquen, cada incidencia Alta con su decisión, firma y próxima acción; con
+  varios equipos, en cada uno.
+- Periodicidad = plan de la empresa por equipo (6 meses por defecto), nunca «plazo legal RITE».
+
+## 9. Vocabulario y microcopy
+
+- Español de España, tuteo profesional, frases cortas, sin jerga informática.
+- Términos fijos: «Informe de intervención» (no «certificado»), «Inyección» (ayuda: aire impulsado a
+  la estancia; en inglés «Supply air»), «riesgo comunicado al titular», «conformidad con la
+  intervención», menú «Personas» / «People».
+- **Prohibido:** «firma digital», afirmar cumplimiento legal o RITE, «automático» sin mencionar la
+  aprobación del gerente.
+- Mensajes offline según la identidad verbal, p. ej.: «Sin conexión. Los datos se guardan en el
+  móvil y se envían al recuperar la señal».
+- Marca en la app: tokens de `packages/tokens`; Montserrat en títulos, Inter en texto; sin naranja;
+  sin degradados fuera del logo; tema claro y oscuro; objetivos táctiles de 44 px; foco visible de
+  2 px; WCAG 2.2 AA; puntos de corte 360 / 768 / 1024 px.
+
+## 10. Seguridad y datos
+
+- Contraseñas con Argon2id; mínimo 10 caracteres; bloqueo tras 5 intentos.
+- Token de acceso de 15 min y refresco rotativo en cookies httpOnly, Secure, SameSite=Lax; CSRF de
+  doble envío. Nunca tokens ni datos personales en `localStorage`.
+- HTTPS, CSP, HSTS, límite de peticiones en auth, consultas parametrizadas, errores sin trazas.
+- Secretos solo en variables de entorno; nada de secretos en el repositorio ni en logs.
+- Logs estructurados con `request_id` y `tenant_id`, sin datos personales innecesarios.
+- Todos los servicios en la UE. Aeris es encargado del tratamiento (art. 28 RGPD).
+- **Hasta la revisión RGPD (antes de E8) solo datos ficticios o propios.** La carpeta «Fotos
+  referencia» nunca entra en el repositorio, la app, demos ni comunicación.
+
+## 11. Calidad
+
+- Tests: 100 % de las transiciones de la máquina de estados y de los cálculos de gases; 80 % en los
+  módulos de dominio del backend. Siempre un test de aislamiento entre empresas en endpoints nuevos.
+- Una historia está terminada cuando: cumple criterios y coincide con el prototipo v10 (o la
+  diferencia está aprobada); tiene tests y CI en verde; funciona a 360 px y en escritorio; respeta
+  permisos y aislamiento; audita lo que modifica de una OT; sus textos siguen la identidad verbal;
+  está en staging.
+- Git: rama `main`; ramas `feat/`, `fix/`, `refactor/`, `hotfix/`; Conventional Commits (`feat:`,
+  `fix:`, `chore:`, `refactor:`, `docs:`, `test:`, `perf:`, `security:`). Cada etapa cerrada lleva
+  una etiqueta de versión. Guía para la fundadora: `docs/guia-git.md`.
+- **Los commits los hace la fundadora** [DECISIÓN 21/10/2026]. Los agentes pueden leer el estado
+  (`git status`, `git diff`, `git log`), pero **no** ejecutan `git add`, `commit`, `merge`,
+  `switch`, `push`, `reset`, `revert` ni nada que cambie el historial o las ramas. Al terminar cada
+  tarea proponen el mensaje de commit en formato Conventional Commits y la lista de archivos que
+  deberían entrar en él.
+- `.editorconfig`: UTF-8, LF, línea final, 2 espacios (web) y 4 (Python), máximo 100 caracteres.
+- Convenciones de nombres [DECISIÓN 21/10/2026]:
+  - Identificadores de código, tablas, columnas, endpoints y módulos **en inglés**, coherentes con el
+    modelo de datos (`work_order`, `assign_technician`). Los textos visibles van en los catálogos
+    es / en, nunca en el código.
+  - Python: PEP 8 (`snake_case` en funciones, variables y módulos; `PascalCase` en clases;
+    `SCREAMING_SNAKE_CASE` en constantes).
+  - TypeScript: `camelCase` en funciones y variables; `PascalCase` en componentes, tipos y
+    archivos de componentes; rutas URL en `kebab-case`.
+
+## 12. Subagentes
+
+| Agente | Úsalo para |
+|---|---|
+| `db-security` | Esquema, migraciones Alembic, RLS, índices, copias, revisión de seguridad y RGPD |
+| `backend-dev` | Endpoints FastAPI, máquina de estados, sync, PDF, emails, tests de API |
+| `frontend-dev` | PWA y panel en Next.js, offline con Dexie, formularios, i18n, accesibilidad |
+
+Orden habitual en cada bloque: `db-security` (modelo) → `backend-dev` (API) → `frontend-dev`
+(pantallas) → `db-security` (revisión de seguridad).
+
+## 13. Forma de trabajar
+
+- Antes de un cambio grande: plan en pocos puntos y archivos afectados.
+- Si falta información en la documentación, **pregunta; no la inventes**.
+- Toda decisión técnica relevante se registra como ADR en `docs/adr/`.
+- Al terminar: qué cambió, cómo probarlo y qué queda pendiente o depende de otro agente.
+
+## 14. Uso eficiente del plan (Pro)
+
+El límite de uso se comparte entre el chat de Claude y Claude Code y se reinicia por sesiones.
+Para que alcance:
+
+- Una tarea acotada por sesión de trabajo, con contexto limpio entre tareas.
+- Lee solo las secciones de `docs/referencia/` que la tarea necesita; no cargues documentos enteros.
+- Los subagentes trabajan con Sonnet; la revisión profunda de seguridad al cerrar cada etapa puede
+  usar un modelo superior si la fundadora lo pide.
+- Si una tarea se corta por el límite, deja escrito en el resumen dónde se quedó para retomarla.
