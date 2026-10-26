@@ -54,7 +54,7 @@ No queda ninguna duda abierta en E0.
 | Tarea | Título | Agente | Horas | Depende de |
 |---|---|---|---|---|
 | T01 | Esqueleto del monorepo y herramientas | backend-dev | 1,5 | tu commit de este documento |
-| T02 | Docker Compose local (PostgreSQL + MinIO) | backend-dev | 1,5 | T01 |
+| T02 | Docker Compose local (PostgreSQL + Garage) | backend-dev | 1,5 | T01 |
 | T03 | Diagrama entidad-relación | db-security | 2 | T01 |
 | T04 | API: esqueleto FastAPI, salud y calidad | backend-dev | 2 | T01, T02 |
 | T05 | Migración inicial y roles de BD | db-security | 2 | T02, T03, T04 |
@@ -112,12 +112,15 @@ archivos; los commits los haces tú (§11).
 
 ### T02 · Docker Compose local
 
-- **Objetivo:** PostgreSQL y MinIO en local con un solo comando.
+- **Objetivo:** PostgreSQL y almacenamiento S3 local (**Garage**, no MinIO) con un solo comando.
+  Decisión del 26/10/2026: la imagen oficial de MinIO ya no se puede descargar; se elige Garage
+  (`dxflrs/garage`, versión fijada). Solo para desarrollo local; el de producción se elige en T15.
+  Registrada en `docs/adr/0005-almacenamiento-local.md` y `infra/README.md`.
 - **Agente:** backend-dev.
 - **Archivos:** `infra/docker-compose.yml`, `.env.example` (sin secretos reales), `infra/README.md`,
   script de creación del bucket.
 - **Cómo compruebo:** `docker compose up` deja ambos servicios «healthy»; conecto con `psql`; la
-  consola de MinIO abre y existe el bucket; `docker compose down -v` limpia todo; no hay secretos en
+  existe el bucket en Garage, con subida y descarga por URL firmada y CORS probados; `docker compose down -v` limpia todo; no hay secretos en
   el repo.
 - **Depende de:** T01.
 - **Necesito de ti:** versión de PostgreSQL (propongo la última estable que ofrezca el proveedor
@@ -132,7 +135,7 @@ archivos; los commits los haces tú (§11).
 - **Archivos:** `docs/db/er.md` (diagrama Mermaid + tabla por entidad), `docs/db/decisiones-modelo.md`
   (dudas y supuestos).
 - **Cómo compruebo:** cada tabla de negocio tiene `id`, `tenant_id`, `created_at`, `updated_at`; las
-  25 entidades de la sección 7 están; `audit_log`, `wo_signature` y `sync_operation` marcadas como
+  30 tablas de la sección 7 están (el plan decía «25»: la tabla da 29 filas y una agrupa dos plantillas); `audit_log`, `wo_signature` y `sync_operation` marcadas como
   solo inserción; `checklist_template` y `template_item` sin `tenant_id`, con solo SELECT para el rol
   de la app, y esa excepción anotada; lo que no esté en la Definición aparece como pregunta, no como invento; lo revisas
   contra la sección 7.
@@ -253,7 +256,7 @@ archivos; los commits los haces tú (§11).
 
 ### T12 · Prototipo 2: fotos con URL firmada
 
-- **Objetivo:** comprimir en el móvil (~1600 px, ~300 KB), calcular SHA-256 y subir a MinIO con URL
+- **Objetivo:** comprimir en el móvil (~1600 px, ~300 KB), calcular SHA-256 y subir a Garage (local) con URL
   firmada y ruta con prefijo `{tenant_id}/`.
 - **Agente:** frontend-dev (compresión y hash) + backend-dev (emisión de la URL).
 - **Archivos (desechables):** `prototypes/fotos/` y un endpoint temporal de URL firmada.
@@ -293,7 +296,7 @@ archivos; los commits los haces tú (§11).
 - **Objetivo:** elegir proveedor (UE) de hosting, PostgreSQL gestionado, almacenamiento de objetos y
   email transaccional, y probar el envío del PDF de T11.
 - **Agente:** tú decides; backend-dev prepara la comparativa y la prueba.
-- **Archivos:** `docs/adr/0005-hosting-y-servicios.md`, `prototypes/email/`.
+- **Archivos:** `docs/adr/0006-hosting-y-servicios.md`, `prototypes/email/`.
 - **Cómo compruebo:** el PDF llega por email a una bandeja tuya, con adjunto y remitente correcto;
   la comparativa incluye región UE, precio mensual, copias diarias con 30 días de retención,
   encargado del tratamiento (art. 28 RGPD) y salida del servicio.
