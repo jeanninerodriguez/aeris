@@ -1,0 +1,10 @@
+# Decisiones de arquitectura (ADR)
+
+Una página por decisión técnica relevante. Se parte de [`0000-plantilla.md`](0000-plantilla.md).
+
+| Nº | Título | Estado | Tarea |
+|---|---|---|---|
+| 0001 | Aislamiento multiempresa con RLS | Prevista | T17 |
+| 0002 | Sincronización offline | Prevista | T17 |
+| 0003 | Generación de PDF | Prevista | T17 |
+| 0004 | Autenticación | Prevista | T17 |

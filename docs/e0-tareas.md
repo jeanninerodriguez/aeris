@@ -1,14 +1,13 @@
 # Aeris · E0 dividida en tareas
 
-Versión 0.2 · 26/10/2026 · Fuentes: `CLAUDE.md` v1.2, `docs/plan-desarrollo.md` v1.2 (sección 3, E0),
+Versión 0.3 · 26/10/2026 · Fuentes: `CLAUDE.md` v1.2, `docs/plan-desarrollo.md` v1.2 (sección 3, E0),
 Definición del Aplicativo v1.4 (secciones 6, 7, 9, 12 y 13) y Manual de marca v1.3 (paleta y tipografía).
 
-Estado: **v0.2, con las respuestas de la fundadora del 26/10/2026**. Quedan 3 dudas abiertas (Q5,
-Q9 y Q13, con su texto «[TÚ: …]» sin rellenar). No hay código ni instalaciones todavía; T01 no
+Estado: **v0.3, con todas las respuestas de la fundadora del 26/10/2026**. No quedan dudas abiertas. No hay código ni instalaciones todavía; T01 no
 empieza hasta que hagas el commit de este documento. Las horas son estimaciones mías de **tiempo
 tuyo** (dirigir, revisar, probar), no del tiempo de los agentes, y se miden en E0 (plan, sección 2.3).
 
-**Cambios de la v0.2:** Q1–Q4, Q6–Q8, Q10–Q12 y Q14 resueltas (sección 1); E0 se extiende hasta
+**Cambios de la v0.3:** Q5, Q9 y Q13 resueltas (sección 1.2). **Cambios de la v0.2:** Q1–Q4, Q6–Q8, Q10–Q12 y Q14 resueltas (sección 1); E0 se extiende hasta
 ~16/11; el trabajo previo de entorno (~6 h) se anota en el cierre; prototipos en `prototypes/` sobre
 `main`; sin GitHub hasta T10; tokens tomados del `:root` del prototipo v10.
 
@@ -30,15 +29,15 @@ tuyo** (dirigir, revisar, probar), no del tiempo de los agentes, y se miden en E
 | Q12 | Sentry | Para E7. En E0, solo logs estructurados. | Sin tarea. |
 | Q14 | Hosting | Comparativa en T15; decides tú. | T15. |
 
-### 1.2 Siguen abiertas
+### 1.2 Resueltas el 26/10/2026 (segunda tanda)
 
-En tu mensaje quedaron sin rellenar los tres «[TÚ: …]». No puedo saber esos datos: respóndelos tú.
+| # | Respuesta | Efecto |
+|---|---|---|
+| Q5 | **No hay dominio todavía.** | T15 usa el remitente de pruebas del proveedor de email. El dominio real queda para después de la búsqueda de marca (plan, sección 5). |
+| Q9 | **iPhone con iOS 18 y un Android.** iOS 18 cumple el mínimo (16.4+). Falta saber si el Android es de gama media y su versión (el plan pide Android 10+ con Chrome). | T13 y T14 sin bloqueo. Túnel HTTPS temporal con datos ficticios: propuesta de túnel rápido de Cloudflare, que apruebas tú antes de instalarlo. En T14 se anotan modelo y versión de ambos móviles. |
+| Q13 | **Solo la fundadora** en la demo de cierre de E0. | T18 sin bloqueo. El plan (sección 4) exige demo a la fundadora y al técnico experto en cada etapa; en E0 se hace solo con ella por decisión suya. |
 
-| # | Pregunta | Qué bloquea | Plan mientras tanto |
-|---|---|---|---|
-| Q5 | ¿Tienes ya dominio (por ejemplo, el de la web comercial) o no? | **T15** (remitente real del email). | Si no hay dominio, T15 usa el remitente de pruebas del proveedor. No bloquea T01–T14. |
-| Q9 | ¿Tienes a mano un iPhone con iOS 16.4+ y un Android de gama media? | **T13 y T14**. | Para el túnel HTTPS temporal propongo un túnel rápido de Cloudflare (no necesita cuenta; solo datos ficticios). Es una herramienta externa, así que lo apruebas tú antes de instalarla en T13. |
-| Q13 | ¿Asiste el técnico experto a la demo de cierre de E0 o la haces solo tú? | **T18**. | Sin bloqueo hasta el final. |
+No queda ninguna duda abierta en E0.
 
 ### 1.3 Pequeñas discrepancias detectadas al aplicar tus respuestas
 
@@ -66,9 +65,9 @@ En tu mensaje quedaron sin rellenar los tres «[TÚ: …]». No puedo saber esos
 | T10 | Repositorio remoto y CI en GitHub Actions | backend-dev + tú | 2 | T04, T09 |
 | T11 | Prototipo 3: PDF con WeasyPrint | backend-dev | 2 | T02, T04 |
 | T12 | Prototipo 2: fotos con URL firmada | frontend-dev + backend-dev | 2 | T02, T04, T08 |
-| T13 | Prototipo 1: PWA offline con Dexie (construir) | frontend-dev | 2,5 | T08, T12, Q9 |
+| T13 | Prototipo 1: PWA offline con Dexie (construir) | frontend-dev | 2,5 | T08, T12 |
 | T14 | Prototipo 1: prueba en iPhone y Android | tú (con frontend-dev) | 2 | T13 |
-| T15 | Decisión de hosting y prueba de email con PDF | tú + backend-dev | 2 | T11 (Q5 abierta) |
+| T15 | Decisión de hosting y prueba de email con PDF | tú + backend-dev | 2 | T11 |
 | T16 | Staging con el esqueleto completo | backend-dev | 2,5 | T10, T12, T15 |
 | T17 | ADR (RLS, sincronización, PDF, auth) | db-security + backend-dev | 2 | T06, T11, T14 |
 | T18 | Cierre: comandos, revisión de seguridad y medición | db-security + tú | 2 | todas |
@@ -274,7 +273,7 @@ archivos; los commits los haces tú (§11).
   reabrir, recuperar red y ver que se envía una sola vez aunque se reintente.
 - **Depende de:** T08, T12.
 - **Necesito de ti:** aprobar el túnel HTTPS temporal que se instale (propuesta: túnel rápido de
-  Cloudflare, sin cuenta y solo datos ficticios) y confirmar Q9. El código va en `prototypes/` sobre
+  Cloudflare, sin cuenta y solo datos ficticios) (Q9 resuelta). El código va en `prototypes/` sobre
   `main`.
 
 ### T14 · Prototipo 1: prueba en iPhone y Android
@@ -286,7 +285,7 @@ archivos; los commits los haces tú (§11).
   del móvil, recuperar red. Cero pérdida de datos; se anota si iOS borra IndexedDB y tras cuánto
   tiempo; se mide el tiempo de apertura sin red (< 2 s).
 - **Depende de:** T13.
-- **Necesito de ti:** los dos móviles (Q9, abierta), ~2 h y el túnel HTTPS de T13. Si el resultado en iOS es malo,
+- **Necesito de ti:** los dos móviles (iPhone con iOS 18 y tu Android), ~2 h y el túnel HTTPS de T13. Si el resultado en iOS es malo,
   paramos y lo hablamos antes de seguir: afecta a E4.
 
 ### T15 · Decisión de hosting y prueba de email con PDF
@@ -299,7 +298,7 @@ archivos; los commits los haces tú (§11).
   la comparativa incluye región UE, precio mensual, copias diarias con 30 días de retención,
   encargado del tratamiento (art. 28 RGPD) y salida del servicio.
 - **Depende de:** T11.
-- **Necesito de ti:** Q5 (abierta: dominio sí o no) y elegir proveedor. Crear las cuentas (nunca me pases claves; van a variables de entorno).
+- **Necesito de ti:** elegir proveedor (sin dominio: remitente de pruebas, Q5). Crear las cuentas (nunca me pases claves; van a variables de entorno).
   Un tope de gasto mensual.
 
 ### T16 · Staging con el esqueleto completo
@@ -334,15 +333,14 @@ archivos; los commits los haces tú (§11).
   arranca siguiendo solo los comandos de `CLAUDE.md`; `prototypes/` borrada tras etiquetar; CI en verde;
   staging funciona; los tres prototipos se vieron en móvil real; hay 4 ADR; demo de 20 min.
 - **Depende de:** T01–T17.
-- **Necesito de ti:** Q13 (abierta); etiquetar la versión (por ejemplo `v0.1.0-e0`) tras tu commit
+- **Necesito de ti:** etiquetar la versión (por ejemplo `v0.1.0-e0`) tras tu commit
   final y **después** borrar `prototypes/` en un commit aparte (el código queda en la etiqueta); anotar
   las ~6 h previas de preparación del entorno; decidir el escenario (optimista, base o prudente) con las
   horas reales.
 
 ## 4. Resumen de lo que debes hacer tú
 
-1. **Ahora:** revisar este documento y hacer el commit. No empiezo T01 hasta entonces.
-2. **Cuando puedas:** responder Q5 (dominio), Q9 (iPhone y Android) y Q13 (demo de cierre).
-   Q9 hay que tenerla antes de T13; Q5 antes de T15; Q13 antes de T18.
-3. **Antes de T10:** crear el repositorio privado «aeris» en GitHub.
+1. **Antes de T04:** instalar `uv`. **Antes de T08:** activar `pnpm`. Te doy los comandos al cerrar T01.
+2. **Antes de T10:** crear el repositorio privado «aeris» en GitHub.
+3. **En T14:** tener a mano el iPhone y el Android, y aprobar el túnel HTTPS temporal.
 4. **Siempre:** los commits son tuyos; cada tarea te deja el mensaje y la lista de archivos.

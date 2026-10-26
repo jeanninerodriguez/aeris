@@ -1,0 +1,8 @@
+{
+  "name": "aeris",
+  "private": true,
+  "description": "Monorepo de Aeris: PWA del técnico y panel del gerente, API y paquetes compartidos.",
+  "engines": {
+    "node": ">=24"
+  }
+}

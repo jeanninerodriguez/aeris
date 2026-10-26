@@ -1,8 +1,35 @@
+# Secretos y entorno
 .env
 .env.*
+!.env.example
+*.pem
+
+# Material de referencia que nunca entra en el repositorio
+Fotos referencia/
+
+# Dependencias y entornos
 node_modules/
-.next/
-__pycache__/
 .venv/
+__pycache__/
 *.pyc
+
+# Compilación
+.next/
+dist/
+build/
+*.tsbuildinfo
+
+# Caches de herramientas
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Volúmenes y datos locales (Docker Compose, MinIO, PostgreSQL)
+infra/volumes/
+infra/data/
+*.local
+
+# Sistema
 .DS_Store
