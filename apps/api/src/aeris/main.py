@@ -1,0 +1,24 @@
+"""Punto de entrada: uvicorn aeris.main:app."""
+
+from fastapi import FastAPI
+
+from aeris import __version__
+from aeris.config import get_settings
+from aeris.errors import register_error_handlers
+from aeris.health import router as health_router
+from aeris.logging import configure_logging
+from aeris.middleware import RequestContextMiddleware
+
+API_PREFIX = "/api/v1"
+
+
+def create_app() -> FastAPI:
+    configure_logging(get_settings().log_level)
+    app = FastAPI(title="Aeris API", version=__version__, openapi_url="/openapi.json")
+    app.add_middleware(RequestContextMiddleware)
+    register_error_handlers(app)
+    app.include_router(health_router, prefix=API_PREFIX)
+    return app
+
+
+app = create_app()
