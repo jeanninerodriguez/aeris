@@ -1,4 +1,8 @@
-"""Motor de base de datos. Los roles de aplicación y RLS llegan en T05/T06."""
+"""Motor de base de datos de la API.
+
+Conecta como `aeris_app` (sin superusuario, sin BYPASSRLS, no propietario): RLS se aplica siempre.
+El `SET LOCAL app.tenant_id` por transacción, desde el token, llega en T06.
+"""
 
 from functools import lru_cache
 

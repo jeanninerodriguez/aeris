@@ -33,7 +33,13 @@ def broken_db():
     app.dependency_overrides.clear()
 
 
-@pytest.mark.skipif(not _db_available(), reason="PostgreSQL local no disponible (infra/README.md)")
+@pytest.mark.skipif(
+    not _db_available(),
+    reason=(
+        "PostgreSQL local no disponible como aeris_app: levanta infra/ y ejecuta "
+        "scripts/provision_roles.py y alembic upgrade head (infra/README.md)"
+    ),
+)
 def test_health_ok_with_real_database() -> None:
     response = client.get("/api/v1/health")
     assert response.status_code == 200

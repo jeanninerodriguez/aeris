@@ -18,7 +18,8 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
-    # Mismas variables que usa infra/docker-compose.yml.
+    # Credencial de arranque del contenedor (infra/docker-compose.yml). Es superusuario: SOLO la
+    # usa scripts/provision_roles.py para crear los roles. La API y Alembic nunca la usan.
     postgres_user: str = "aeris_dev"
     postgres_password: SecretStr = SecretStr("")
     postgres_db: str = "aeris"
@@ -26,16 +27,37 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
     db_connect_timeout_s: int = 3
 
-    @property
-    def database_url(self) -> URL:
+    # Rol de la API: sin superusuario ni BYPASSRLS, no es propietario de ninguna tabla.
+    aeris_app_user: str = "aeris_app"
+    aeris_app_password: SecretStr = SecretStr("")
+    # Rol de migraciones (Alembic): propietario de las tablas, sin superusuario ni BYPASSRLS.
+    aeris_owner_user: str = "aeris_owner"
+    aeris_owner_password: SecretStr = SecretStr("")
+
+    def _url(self, username: str, password: SecretStr) -> URL:
         return URL.create(
             "postgresql+psycopg",
-            username=self.postgres_user,
-            password=self.postgres_password.get_secret_value(),
+            username=username,
+            password=password.get_secret_value(),
             host=self.postgres_host,
             port=self.postgres_port,
             database=self.postgres_db,
         )
+
+    @property
+    def database_url(self) -> URL:
+        """Conexión de la API (rol de aplicación)."""
+        return self._url(self.aeris_app_user, self.aeris_app_password)
+
+    @property
+    def migrations_database_url(self) -> URL:
+        """Conexión de Alembic (rol de migraciones)."""
+        return self._url(self.aeris_owner_user, self.aeris_owner_password)
+
+    @property
+    def admin_database_url(self) -> URL:
+        """Superusuario del contenedor: solo para provisionar roles."""
+        return self._url(self.postgres_user, self.postgres_password)
 
 
 @lru_cache

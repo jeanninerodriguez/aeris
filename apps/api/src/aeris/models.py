@@ -1,0 +1,123 @@
+"""Modelos SQLAlchemy base (migración 0001).
+
+El esquema real lo crea la migración 0001 (SQL explícito: RLS, permisos y funciones). Estos
+modelos describen las mismas tablas para el código de la aplicación; un test comprueba que sus
+columnas coinciden con las de la base de datos migrada.
+"""
+
+import uuid
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import Boolean, Date, DateTime, Text, func, text
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def _id() -> Mapped[uuid.UUID]:
+    return mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+
+
+def _tenant_id() -> Mapped[uuid.UUID]:
+    return mapped_column(UUID(as_uuid=True), nullable=False)
+
+
+def _ts() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class Tenant(Base):
+    __tablename__ = "tenant"
+
+    id: Mapped[uuid.UUID] = _id()
+    name: Mapped[str] = mapped_column(Text)
+    tax_id: Mapped[str] = mapped_column(Text)
+    logo_key: Mapped[str | None] = mapped_column(Text)
+    auto_approval_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class AppUser(Base):
+    """Tabla `app_user` (no `user`: palabra reservada de PostgreSQL)."""
+
+    __tablename__ = "app_user"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    name: Mapped[str] = mapped_column(Text)
+    email: Mapped[str] = mapped_column(Text)
+    password_hash: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    roles: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    # Sin DEFAULT en BD (P11): la aplicación fija es / bar al crear el usuario.
+    language: Mapped[str] = mapped_column(Text)
+    pressure_unit: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class Credential(Base):
+    __tablename__ = "credential"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    type: Mapped[str] = mapped_column(Text)
+    number: Mapped[str] = mapped_column(Text)
+    category: Mapped[str | None] = mapped_column(Text)
+    expires_on: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class AuditLog(Base):
+    """Solo inserción: la aplicación no tiene UPDATE ni DELETE (updated_at = created_at)."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    timestamp_utc: Mapped[datetime] = _ts()
+    entity: Mapped[str] = mapped_column(Text)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    action_type: Mapped[str] = mapped_column(Text)
+    delta_payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class SyncOperation(Base):
+    """Solo inserción. `UNIQUE (tenant_id, op_id)` da la idempotencia del push."""
+
+    __tablename__ = "sync_operation"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    op_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    device_id: Mapped[str] = mapped_column(Text)
+    received_at: Mapped[datetime] = _ts()
+    result: Mapped[str] = mapped_column(Text)
+    error_code: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class RlsProbe(Base):
+    """Tabla de prueba de RLS; se borra en la primera migración de E2."""
+
+    __tablename__ = "rls_probe"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()

@@ -1,0 +1,276 @@
+import pytest
+from alembic import command
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.exc import DBAPIError, IntegrityError, ProgrammingError
+
+from aeris.models import Base
+from tests.conftest import Cluster, MigratedDb, alembic_config, new_database
+
+EXPECTED_TABLES = {
+    "tenant",
+    "app_user",
+    "credential",
+    "audit_log",
+    "sync_operation",
+    "rls_probe",
+}
+TENANT_TABLES = EXPECTED_TABLES - {"tenant"}
+
+
+def _tables(db: MigratedDb) -> set[str]:
+    engine = create_engine(db.admin_url)
+    try:
+        return set(inspect(engine).get_table_names()) - {"alembic_version"}
+    finally:
+        engine.dispose()
+
+
+def test_upgrade_downgrade_upgrade(empty_db: MigratedDb) -> None:
+    config = alembic_config(empty_db.owner_url)
+    command.upgrade(config, "head")
+    assert _tables(empty_db) == EXPECTED_TABLES
+    command.downgrade(config, "base")
+    assert _tables(empty_db) == set()
+    command.upgrade(config, "head")
+    assert _tables(empty_db) == EXPECTED_TABLES
+
+
+def test_no_auth_tables_or_lockout_columns(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.admin_url)
+    with engine.connect() as conn:
+        names = conn.execute(
+            text(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_schema = 'public'"
+            )
+        ).all()
+    engine.dispose()
+    assert not [t for t, _ in names if t.startswith("auth_")]
+    assert not [c for _, c in names if c in {"failed_login_count", "locked_until"}]
+
+
+def test_models_match_migrated_columns(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.admin_url)
+    insp = inspect(engine)
+    for name, table in Base.metadata.tables.items():
+        db_cols = {c["name"] for c in insp.get_columns(name)}
+        assert {c.name for c in table.columns} == db_cols, name
+    engine.dispose()
+
+
+def test_user_table_is_app_user_not_user(migrated_db: MigratedDb) -> None:
+    assert "app_user" in _tables(migrated_db)
+    assert "user" not in _tables(migrated_db)
+
+
+def test_migration_refuses_to_run_as_superuser(cluster: Cluster) -> None:
+    db = new_database(cluster, migrate=False)
+    with pytest.raises(DBAPIError, match="como aeris_owner"):
+        command.upgrade(alembic_config(db.admin_url), "head")
+
+
+def test_roles_have_no_dangerous_attributes(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.admin_url)
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT rolname, rolsuper, rolbypassrls, rolcreatedb, rolcreaterole, rolcanlogin "
+                "FROM pg_roles WHERE rolname IN ('aeris_owner', 'aeris_app', 'aeris_auth')"
+            )
+        ).all()
+    engine.dispose()
+    assert {r[0] for r in rows} == {"aeris_owner", "aeris_app", "aeris_auth"}
+    for name, sup, bypass, createdb, createrole, login in rows:
+        assert not (sup or bypass or createdb or createrole), name
+        assert login == (name != "aeris_auth"), name
+
+
+def test_ownership_and_rls_flags(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.admin_url)
+    with engine.connect() as conn:
+        tables = conn.execute(
+            text(
+                "SELECT c.relname, pg_get_userbyid(c.relowner), c.relrowsecurity, "
+                "c.relforcerowsecurity FROM pg_class c "
+                "JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE n.nspname = 'public' AND c.relkind = 'r' "
+                "AND c.relname <> 'alembic_version'"
+            )
+        ).all()
+        schema_owner = conn.execute(
+            text("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = 'public'")
+        ).scalar_one()
+        funcs = conn.execute(
+            text(
+                "SELECT p.proname, pg_get_userbyid(p.proowner) FROM pg_proc p "
+                "JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'"
+            )
+        ).all()
+    engine.dispose()
+    assert {t[0] for t in tables} == EXPECTED_TABLES
+    for name, owner, rls, force in tables:
+        assert owner == "aeris_owner", name
+        assert rls and force, name  # ENABLE y FORCE en todas, incluida tenant
+    assert schema_owner == "aeris_owner"
+    owners = dict(funcs)
+    assert owners.pop("login_lookup") == "aeris_auth"
+    assert set(owners.values()) == {"aeris_owner"}
+
+
+def test_privilege_matrix(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.admin_url)
+
+    def has(role: str, table: str, priv: str) -> bool:
+        with engine.connect() as conn:
+            return bool(
+                conn.execute(
+                    text("SELECT has_table_privilege(:r, :t, :p)"),
+                    {"r": role, "t": f"public.{table}", "p": priv},
+                ).scalar_one()
+            )
+
+    for table in EXPECTED_TABLES:
+        assert not has("aeris_app", table, "DELETE"), table
+        assert not has("aeris_app", table, "TRUNCATE"), table
+        assert not has("aeris_app", table, "REFERENCES"), table
+        assert not has("aeris_app", table, "TRIGGER"), table
+        assert not has("aeris_auth", table, "INSERT"), table
+        assert not has("aeris_auth", table, "UPDATE"), table
+    for table in ("audit_log", "sync_operation"):
+        assert has("aeris_app", table, "SELECT") and has("aeris_app", table, "INSERT")
+        assert not has("aeris_app", table, "UPDATE"), table
+    assert has("aeris_app", "tenant", "SELECT")
+    assert not has("aeris_app", "tenant", "INSERT")
+    assert not has("aeris_app", "tenant", "UPDATE")  # solo por columnas, no a nivel de tabla
+    for table in ("app_user", "credential", "rls_probe"):
+        assert all(has("aeris_app", table, p) for p in ("SELECT", "INSERT", "UPDATE")), table
+    # aeris_auth: nada de SELECT libre sobre app_user, solo columnas.
+    assert not has("aeris_auth", "app_user", "SELECT")
+    engine.dispose()
+
+
+def test_app_cannot_update_delete_truncate_append_only_tables(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.app_url)
+    for table in ("audit_log", "sync_operation"):
+        for stmt in (
+            f"UPDATE {table} SET tenant_id = tenant_id",
+            f"DELETE FROM {table}",
+            f"TRUNCATE {table}",
+        ):
+            with engine.connect() as conn, pytest.raises(ProgrammingError) as exc:
+                conn.execute(text(stmt))
+            assert "InsufficientPrivilege" in type(exc.value.orig).__name__, stmt
+    engine.dispose()
+
+
+def test_app_is_not_owner_nor_superuser(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.app_url)
+    with engine.connect() as conn:
+        sup, bypass = conn.execute(
+            text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
+        ).one()
+        owned = conn.execute(
+            text(
+                "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE n.nspname = 'public' AND pg_get_userbyid(c.relowner) = current_user"
+            )
+        ).scalar_one()
+        with pytest.raises(ProgrammingError):
+            conn.execute(text("CREATE TABLE should_fail (x int)"))
+    engine.dispose()
+    assert (sup, bypass, owned) == (False, False, 0)
+
+
+def test_checks_and_cross_tenant_foreign_keys(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.owner_url)
+    ta, tb = "00000000-0000-0000-0000-0000000000a1", "00000000-0000-0000-0000-0000000000b1"
+    ua = "00000000-0000-0000-0000-0000000000a2"
+
+    def run(tenant: str, stmt: str, **params: object) -> None:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant})
+            conn.execute(text(stmt), params)
+
+    run(ta, "INSERT INTO tenant (id, name, tax_id) VALUES (:id, 'A', 'A-1')", id=ta)
+    run(tb, "INSERT INTO tenant (id, name, tax_id) VALUES (:id, 'B', 'B-1')", id=tb)
+    user_sql = (
+        "INSERT INTO app_user (id, tenant_id, name, email, roles, language, pressure_unit) "
+        "VALUES (:id, :t, 'U', :email, CAST(:roles AS text[]), :lang, 'bar')"
+    )
+    ok = {"id": ua, "t": ta, "email": "u@a.test", "roles": "{technician}", "lang": "es"}
+    run(ta, user_sql, **ok)
+
+    bad_cases = [
+        {**ok, "id": "00000000-0000-0000-0000-0000000000a3", "email": "x@a.test", "roles": "{}"},
+        {
+            **ok,
+            "id": "00000000-0000-0000-0000-0000000000a3",
+            "email": "x@a.test",
+            "roles": "{root}",
+        },
+        {
+            **ok,
+            "id": "00000000-0000-0000-0000-0000000000a3",
+            "email": "x@a.test",
+            "roles": "{admin,admin}",
+        },
+        {**ok, "id": "00000000-0000-0000-0000-0000000000a3", "email": "x@a.test", "lang": "fr"},
+        {**ok, "id": "00000000-0000-0000-0000-0000000000a3", "email": "U@A.TEST"},  # lower(email)
+    ]
+    for case in bad_cases:
+        with pytest.raises(IntegrityError):
+            run(ta, user_sql, **case)
+    # Sin DEFAULT en BD para language / pressure_unit (P11).
+    with pytest.raises(IntegrityError):
+        run(
+            ta,
+            "INSERT INTO app_user (tenant_id, name, email, roles) "
+            "VALUES (:t, 'U', 'd@a.test', ARRAY['admin'])",
+            t=ta,
+        )
+
+    cred = (
+        "INSERT INTO credential (tenant_id, user_id, type, number, category) "
+        "VALUES (:t, :u, :type, '123', :cat)"
+    )
+    run(ta, cred, t=ta, u=ua, type="gas", cat="any_load")
+    with pytest.raises(IntegrityError):  # UNIQUE (tenant_id, user_id, type)
+        run(ta, cred, t=ta, u=ua, type="gas", cat="under_3kg")
+    with pytest.raises(IntegrityError):  # gas exige categoría
+        run(ta, cred, t=ta, u=ua, type="gas", cat=None)
+    with pytest.raises(IntegrityError):  # rite no admite categoría
+        run(ta, cred, t=ta, u=ua, type="rite", cat="any_load")
+    run(ta, cred, t=ta, u=ua, type="rite", cat=None)  # expires_on anulable
+    # FK compuesta: una credencial de la empresa B no puede apuntar al usuario de A.
+    with pytest.raises(IntegrityError):
+        run(tb, cred, t=tb, u=ua, type="rite", cat=None)
+
+    audit = (
+        "INSERT INTO audit_log (tenant_id, user_id, entity, entity_id, action_type, "
+        "delta_payload) VALUES (:t, :u, 'x', :e, 'create', CAST(:d AS jsonb))"
+    )
+    run(ta, audit, t=ta, u=None, e=ua, d="{}")  # user_id nulo permitido (sistema)
+    with pytest.raises(IntegrityError):
+        run(ta, audit, t=ta, u=None, e=ua, d="[]")  # debe ser objeto
+    with pytest.raises(IntegrityError):
+        run(tb, audit, t=tb, u=ua, e=ua, d="{}")  # usuario de otra empresa
+
+    sync = (
+        "INSERT INTO sync_operation (tenant_id, op_id, user_id, device_id, result, error_code) "
+        "VALUES (:t, :op, :u, 'dev', :res, :err)"
+    )
+    op_id = "00000000-0000-0000-0000-0000000000c1"
+    run(ta, sync, t=ta, op=op_id, u=ua, res="applied", err=None)
+    with pytest.raises(IntegrityError):  # idempotencia
+        run(ta, sync, t=ta, op=op_id, u=ua, res="duplicate", err=None)
+    with pytest.raises(IntegrityError):  # rejected exige código
+        run(
+            ta,
+            sync,
+            t=ta,
+            op="00000000-0000-0000-0000-0000000000c2",
+            u=ua,
+            res="rejected",
+            err=None,
+        )
+    engine.dispose()

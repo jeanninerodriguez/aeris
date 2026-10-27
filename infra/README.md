@@ -43,8 +43,30 @@ docker compose -f infra/docker-compose.yml --env-file .env exec postgres psql -U
 PGPASSWORD=dev-only-change-me psql -h 127.0.0.1 -p 5432 -U aeris_dev -d aeris
 ```
 
-El usuario `aeris_dev` es el propietario de la base de desarrollo. Los roles de la aplicación y de
-migraciones se crean en T05.
+`aeris_dev` es el superusuario de arranque del contenedor (`POSTGRES_USER`). **Solo sirve para
+aprovisionar los roles**: un superusuario se salta RLS, así que ni la API ni Alembic lo usan.
+
+## Roles de la base de datos y migraciones (T05)
+
+| Rol | Uso | Atributos |
+|---|---|---|
+| `aeris_dev` | solo `provision_roles.py` | superusuario del contenedor |
+| `aeris_owner` | Alembic; propietario del esquema y de las tablas | sin superusuario ni BYPASSRLS |
+| `aeris_app` | la API; no es propietario de nada | sin superusuario ni BYPASSRLS |
+| `aeris_auth` | propietario de `login_lookup`; sin login | sin BYPASSRLS |
+
+Las contraseñas (`AERIS_OWNER_PASSWORD`, `AERIS_APP_PASSWORD`) están en `.env` (ficticias en
+`.env.example`). Tras arrancar PostgreSQL, desde `apps/api`:
+
+```bash
+uv run python scripts/provision_roles.py   # idempotente; hay que repetirlo tras un `down -v`
+uv run alembic upgrade head                # como aeris_owner
+uv run alembic downgrade base              # deshace la 0001 (solo en desarrollo)
+```
+
+Si falta el aprovisionamiento, la API no conecta y `test_health` se omite con un mensaje que lo indica.
+Para dar de alta una empresa a mano como `aeris_owner` hay que fijar antes `app.tenant_id` con el UUID
+de la empresa nueva (`SELECT set_config('app.tenant_id', '<uuid>', true)` en la misma transacción).
 
 ## Almacenamiento S3 (Garage)
 
