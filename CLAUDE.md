@@ -67,7 +67,7 @@ registro autoservicio, otros idiomas. Lista completa: Maestro, secciones 9 y 13.
 | Idiomas | next-intl (catálogos es / en) en front; Jinja2 y emails con textos por idioma en back |
 | Backend | Python + FastAPI + Pydantic v2; SQLAlchemy 2 + Alembic |
 | Base de datos | PostgreSQL gestionado en la UE, `tenant_id` + Row-Level Security |
-| Archivos | Almacenamiento de objetos compatible S3 en la UE, URLs firmadas; Garage v2.5.0 en local (ADR 0005) |
+| Archivos | Almacenamiento de objetos compatible S3 en la UE, URLs firmadas; Garage v2.5.0 en local (ADR 0005, D71) |
 | PDF | WeasyPrint + Jinja2, en segundo plano |
 | Trabajos | Tabla de trabajos en PostgreSQL o BackgroundTasks; Redis solo si el volumen lo justifica |
 | Tests | pytest, httpx, testcontainers, factory_boy; Vitest, Testing Library, MSW; Playwright |
@@ -76,6 +76,7 @@ registro autoservicio, otros idiomas. Lista completa: Maestro, secciones 9 y 13.
 
 Nota sobre CORS en Garage local (ADR 0005): Garage compara las cabeceras de CORS sin ignorar
 mayúsculas; las reglas se escriben en minúsculas (`content-type`), como las envía el navegador.
+El almacenamiento de producción sigue [PENDIENTE] para el cierre de E0 (9/11).
 
 Sin Kubernetes ni microservicios. Monolito modular. No añadir dependencias sin justificarlo y
 proponerlo antes.
@@ -113,8 +114,9 @@ migraciones). No inventar comandos que no existan en el repositorio.
 
 1. **Multiempresa:** toda tabla de negocio lleva `id` (UUID), `tenant_id`, `created_at`,
    `updated_at`. La API hace `SET LOCAL app.tenant_id` al inicio de cada transacción con el valor
-   del token, **nunca** con un dato del cliente. La app usa un rol de BD sin privilegio para saltarse
-   RLS; las migraciones, otro rol.
+   del token, **nunca** con un dato del cliente. Roles de BD: `aeris_owner` (migraciones y
+   propietario de las tablas), `aeris_app` (API, sin propiedad de tablas ni BYPASSRLS) y
+   `aeris_auth` (NOLOGIN, dueño de la función de login); `aeris_dev` solo provisiona en local.
 2. **Máquina de estados:** solo el módulo `work_orders` cambia el estado de una OT. Las transiciones
    se piden por acción (`POST /work-orders/{id}/transitions/{accion}`: assign, start, submit,
    not-done, approve, request-fix, reschedule, cancel). **Nunca** `PATCH estado`.
