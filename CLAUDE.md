@@ -67,12 +67,15 @@ registro autoservicio, otros idiomas. Lista completa: Maestro, secciones 9 y 13.
 | Idiomas | next-intl (catálogos es / en) en front; Jinja2 y emails con textos por idioma en back |
 | Backend | Python + FastAPI + Pydantic v2; SQLAlchemy 2 + Alembic |
 | Base de datos | PostgreSQL gestionado en la UE, `tenant_id` + Row-Level Security |
-| Archivos | Almacenamiento de objetos compatible S3 en la UE, URLs firmadas; MinIO en local |
+| Archivos | Almacenamiento de objetos compatible S3 en la UE, URLs firmadas; Garage v2.5.0 en local (ADR 0005) |
 | PDF | WeasyPrint + Jinja2, en segundo plano |
 | Trabajos | Tabla de trabajos en PostgreSQL o BackgroundTasks; Redis solo si el volumen lo justifica |
 | Tests | pytest, httpx, testcontainers, factory_boy; Vitest, Testing Library, MSW; Playwright |
 | CI/CD | GitHub Actions |
 | Hosting y email transaccional | [PENDIENTE] se decide en E0, todo en región UE |
+
+Nota sobre CORS en Garage local (ADR 0005): Garage compara las cabeceras de CORS sin ignorar
+mayúsculas; las reglas se escriben en minúsculas (`content-type`), como las envía el navegador.
 
 Sin Kubernetes ni microservicios. Monolito modular. No añadir dependencias sin justificarlo y
 proponerlo antes.
