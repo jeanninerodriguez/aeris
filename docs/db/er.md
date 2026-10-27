@@ -3,8 +3,11 @@
 Versión 0.1 · 26/10/2026 · Autor: db-security · Fuente: Definición del Aplicativo v1.4, sección 7
 (con 4, 5, 9 y 10), Maestro v1.6 (4.1, 6, 7, 12, Anexo C) y `CLAUDE.md` §7, §8, §10, §11.
 
-Esto es un **diseño**: no hay SQL ni migraciones. La migración 0001 (T05) solo incluirá `tenant`,
-`user`, `credential`, `audit_log`, `sync_operation` y una tabla de prueba para RLS; el resto llega en su
+Esto es un **diseño**. Actualización 27/10/2026: la migración 0001 (T05) ya existe
+(`apps/api/migrations/versions/0001_initial.py`) y la tabla `user` se llama **`app_user`** en la base de
+datos (`user` es palabra reservada de PostgreSQL); en este documento, «user» como tabla equivale a
+`app_user`. Las columnas de clave foránea hacia ella siguen llamándose `user_id`. La migración 0001 solo
+incluye `tenant`, `app_user`, `credential`, `audit_log`, `sync_operation` y una tabla de prueba para RLS; el resto llega en su
 etapa. Las dudas y supuestos están en `docs/db/decisiones-modelo.md`; las marcas `[Pnn]` de este
 documento apuntan allí y **son propuestas, no decisiones**.
 
@@ -83,7 +86,7 @@ erDiagram
     text tax_id
   }
   user {
-    uuid id PK
+    uuid id PK "tabla app_user"
     uuid tenant_id FK
     text email "UNIQUE global"
   }
@@ -199,7 +202,7 @@ Raíz del aislamiento. No lleva `tenant_id` propio: `id` es el tenant [P04]. Pol
 
 Índices: PK; UNIQUE (`tax_id`).
 
-### 2.2 `user` · módulo users · PII [P10, P11]
+### 2.2 `user` (en BD: `app_user`) · módulo users · PII [P10, P11]
 
 | Campo | Tipo | Nulo | Clave / restricciones |
 |---|---|---|---|
@@ -210,23 +213,23 @@ Raíz del aislamiento. No lleva `tenant_id` propio: `id` es el tenant [P04]. Pol
 | `password_hash` | text | N | Argon2id; nulo hasta aceptar la invitación |
 | `active` | boolean | NN | por defecto true; se desactiva, no se borra |
 | `roles` | text[] | NN | CHECK: no vacío, sin repetidos, valores de `admin`, `manager`, `technician` |
-| `language` | text | NN | CHECK `es`, `en` |
-| `pressure_unit` | text | NN | CHECK `bar`, `psi` |
-| `failed_login_count` | integer | NN | por defecto 0; CHECK >= 0 [P02] |
-| `locked_until` | timestamptz | N | [P02] |
+| `language` | text | NN | CHECK `es`, `en`; sin DEFAULT en BD (la app fija `es`) [P11, cerrada 27/10/2026] |
+| `pressure_unit` | text | NN | CHECK `bar`, `psi`; sin DEFAULT en BD (la app fija `bar`) [P11] |
+| `failed_login_count` | integer | NN | por defecto 0; CHECK >= 0 [P02]; **llega en E1, no en 0001** |
+| `locked_until` | timestamptz | N | [P02]; **llega en E1, no en 0001** |
 | `created_at` | timestamptz | NN | |
 | `updated_at` | timestamptz | NN | |
 
 Índices: UNIQUE (`lower(email)`); UNIQUE (`tenant_id`, `id`); (`tenant_id`, `active`).
 Acceso previo al login solo por función de permiso acotado (Q4).
 
-### 2.3 `credential` · módulo users [P12]
+### 2.3 `credential` · módulo users [P12, cerrada 27/10/2026]
 
 | Campo | Tipo | Nulo | Clave / restricciones |
 |---|---|---|---|
 | `id` | uuid | NN | PK |
 | `tenant_id` | uuid | NN | FK → tenant |
-| `user_id` | uuid | NN | FK → user |
+| `user_id` | uuid | NN | FK → app_user (compuesta con `tenant_id`) |
 | `type` | text | NN | CHECK `gas`, `rite` |
 | `number` | text | NN | no editable en la OT; solo el Administrador lo corrige (auditado) |
 | `category` | text | N | CHECK `any_load`, `under_3kg`; obligatoria si `type = gas`, nula si `rite` |

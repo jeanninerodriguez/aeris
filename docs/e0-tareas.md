@@ -19,7 +19,7 @@ tuyo** (dirigir, revisar, probar), no del tiempo de los agentes, y se miden en E
 |---|---|---|---|
 | Q1 | Calendario | Opción (a): E0 se extiende hasta **~16/11**. Las etapas siguientes se recalculan al cerrar E0 con tus horas reales (plan, 2.3). Las ~6 h de preparar WSL, Docker, Node y Git cuentan como E0. | De 26/10 a 16/11 hay 3 semanas (~37,5 h): cuadra con las ~37 h de abajo. T18 anota las ~6 h previas, así que el total real de E0 se comparará con las ~33 h previstas como ~43 h. |
 | Q2 | `checklist_template` | **Global**, sin `tenant_id`, solo lectura para la app; datos versionados (D21). | T03 lo dibuja así y lo documenta como excepción a `CLAUDE.md` §7.1. T05 no la migra (llega con su etapa), pero el ER y el ADR de RLS recogen que el rol de la app solo tiene SELECT. |
-| Q3 | Migración 0001 | ER completo en E0. Migración con `tenant`, `user`, `credential`, `audit_log`, `sync_operation` y una tabla de prueba para RLS. El resto llega en su etapa. | T05 sin bloqueo. |
+| Q3 | Migración 0001 | ER completo en E0. Migración con `tenant`, `app_user` (antes `user`), `credential`, `audit_log`, `sync_operation` y una tabla de prueba para RLS. El resto llega en su etapa. | T05 sin bloqueo. |
 | Q4 | Login y RLS | Email único en todo Aeris (Definición §9, punto 4: «Un email pertenece a una sola empresa en el MVP») y función de login con permiso acotado. | T06 lo implementa de forma simulada; T17 lo documenta en el ADR de auth. |
 | Q6 | GitHub | No existe. Lo creas tú en T10, privado, con el nombre «aeris». Hasta entonces, solo local. | T10 pasa a incluir «crear remoto y subir `main`». Hasta T10 no hay CI que verificar. |
 | Q7 | Tokens | Fuente: bloque `:root` del prototipo v10, líneas 12–56 (marca, tema claro, tema oscuro y `estado-*`). No se inventan valores. `brand-naranja` existe como token por el logo, pero ningún componente de la app puede usarlo. | T07 sin bloqueo. Ver notas en T07. |
@@ -57,8 +57,8 @@ No queda ninguna duda abierta en E0.
 | T02 | Docker Compose local (PostgreSQL + Garage) | backend-dev | 1,5 | T01 |
 | T03 | Diagrama entidad-relación | db-security | 2 | T01 |
 | T04 | API: esqueleto FastAPI, salud y calidad | backend-dev | 2 | T01, T02 |
-| T05 | Migración inicial y roles de BD | db-security | 2 | T02, T03, T04 |
-| T06 | RLS y test de aislamiento | db-security | 2 | T05 |
+| T05 | Migración inicial, roles de BD y políticas RLS | db-security | 2 | T02, T03, T04 |
+| T06 | Sesión con `SET LOCAL` y test de aislamiento por HTTP | db-security | 2 | T05 |
 | T07 | `packages/tokens` y tema | frontend-dev | 2 | T01 |
 | T08 | Web: Next.js base, layout e i18n | frontend-dev | 2 | T07, T04 |
 | T09 | Cliente generado desde el OpenAPI | frontend-dev | 1,5 | T04, T08 |
@@ -157,12 +157,17 @@ archivos; los commits los haces tú (§11).
 - **Depende de:** T01, T02.
 - **Necesito de ti:** nada (herramientas ya decididas en Q10).
 
-### T05 · Migración inicial y roles de base de datos
+### T05 · Migración inicial, roles de base de datos y políticas RLS
 
-- **Objetivo:** Alembic funcionando, dos roles de BD y las tablas acordadas en Q3.
+- **Reparto T05/T06 (decidido 27/10/2026):** las políticas RLS (ENABLE y FORCE) van en la migración
+  0001, de modo que nunca existan tablas sin RLS. T06 conserva la dependencia de FastAPI, el test por
+  HTTP y la nota del ADR. La tabla `user` se llama `app_user` en la BD.
+- **Objetivo:** Alembic funcionando, roles de BD (`aeris_owner` para migraciones, `aeris_app` para la
+  API, `aeris_auth` para el login), las tablas acordadas en Q3 y sus políticas RLS.
 - **Agente:** db-security.
-- **Archivos:** `apps/api/alembic.ini`, `apps/api/migrations/`, migración 0001, script de creación de
-  roles (migraciones frente a aplicación), modelos SQLAlchemy base, `apps/api/tests/test_migrations.py`.
+- **Archivos:** `apps/api/alembic.ini`, `apps/api/migrations/`, migración 0001 (con políticas RLS),
+  `apps/api/scripts/provision_roles.py`, modelos SQLAlchemy base, `apps/api/tests/test_migrations.py`
+  y `apps/api/tests/test_tenant_isolation.py` (a nivel de BD, conectado como `aeris_app`).
 - **Cómo compruebo:** `alembic upgrade head` y `downgrade` funcionan en una BD vacía (testcontainers);
   el rol de la app no es propietario de las tablas y no puede saltarse RLS; la app no puede hacer
   UPDATE ni DELETE sobre `audit_log`.
@@ -170,13 +175,15 @@ archivos; los commits los haces tú (§11).
 - **Necesito de ti:** nada (alcance de la migración decidido en Q3). Revisar la lista de tablas que
   entra en 0001.
 
-### T06 · RLS y test de aislamiento
+### T06 · Sesión con `SET LOCAL` y test de aislamiento por HTTP
 
+- **Reparto (27/10/2026):** las políticas RLS y los tests de aislamiento a nivel de BD ya están en T05.
+  T06 añade la dependencia de FastAPI, el test a nivel HTTP y la nota para el ADR de RLS.
 - **Objetivo:** demostrar que una empresa no ve datos de otra y que `SET LOCAL app.tenant_id` sale del
   token, nunca del cliente.
 - **Agente:** db-security (con backend-dev para la dependencia de FastAPI).
-- **Archivos:** migración con políticas RLS, dependencia de sesión que hace `SET LOCAL` por
-  transacción, `apps/api/tests/test_tenant_isolation.py`, nota para el ADR de RLS.
+- **Archivos:** dependencia de sesión que hace `SET LOCAL` por transacción (desde el token), test a
+  nivel HTTP (ampliando `apps/api/tests/test_tenant_isolation.py`), nota para el ADR de RLS.
 - **Cómo compruebo:** el test crea dos empresas y verifica que A no lee ni escribe en B; sin
   `tenant_id` en la sesión devuelve 0 filas; un `tenant_id` enviado en el cuerpo se ignora.
 - **Depende de:** T05.

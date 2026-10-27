@@ -44,6 +44,8 @@ Anexo C), `CLAUDE.md` (§7, §8, §10, §11) y `docs/e0-tareas.md` (1.1 y T03).
   `failed_login_count` y `locked_until`. Se describen al final de `er.md`, aparte de las 30.
 - **Impacto:** Q3 fija la migración 0001 sin ellas. Si no entran en 0001, llegan en E1 antes de
   implementar el login. **DECIDIR** (mi recomendación: E1, para no ampliar T05).
+- **CERRADA el 27/10/2026 (fundadora):** `auth_session`, `auth_token` y las columnas
+  `failed_login_count` y `locked_until` de `user` se crean en E1, fuera de la migración 0001.
 
 ### P03 · Trabajos en segundo plano y estado del informe
 - **Fuente:** CLAUDE.md §4 («tabla de trabajos en PostgreSQL o BackgroundTasks»); Definición 10 (PDF en
@@ -85,6 +87,12 @@ Anexo C), `CLAUDE.md` (§7, §8, §10, §11) y `docs/e0-tareas.md` (1.1 y T03).
   `wo_post_sign_change`, `gas_log_entry` (libro de gas), `wo_review`, `wo_note`, `equipment_warning`
   (historial; solo cambia al desactivar) y `report`. **DECIDIR** (recomiendo solo inserción para
   `wo_post_sign_change`, `gas_log_entry` y `wo_review`).
+- **CERRADA el 27/10/2026 (fundadora):** se mantienen las 4 columnas estándar en las tablas de solo
+  inserción (`updated_at = created_at`). Además de `audit_log`, `wo_signature` y `sync_operation`,
+  son de solo inserción `wo_post_sign_change`, `gas_log_entry` y `wo_review`. Se aplica en BD (sin
+  UPDATE ni DELETE para el rol de aplicación) cuando esas tablas existan. En `gas_log_entry` las
+  correcciones se registran como un asiento nuevo que compensa al anterior, nunca como edición.
+  `wo_note`, `equipment_warning` y `report` siguen sin ser de solo inserción.
 
 ### P08 · Tablas globales (`checklist_template`, `template_item`)
 - **Fuente:** Q2; excepción a CLAUDE.md §7.1.
@@ -157,6 +165,9 @@ Anexo C), `CLAUDE.md` (§7, §8, §10, §11) y `docs/e0-tareas.md` (1.1 y T03).
     (**falta fuente del valor por defecto**).
   - La Definición habla de «nombre»: un solo campo `name`.
   **DEFECTO**, salvo el valor por defecto de idioma y unidad: **DECIDIR**.
+- **CERRADA el 27/10/2026 (fundadora):** sin `DEFAULT` en la BD para `language` ni `pressure_unit`; la
+  aplicación fija `es` y `bar` al crear el usuario. Además, la tabla se renombra a `app_user` (ver
+  «Cierres de T05» al final). `failed_login_count` y `locked_until` quedan para E1 (P02).
 
 ### P12 · `credential`
 - **Fuente:** Definición 7; Maestro 7.2.
@@ -169,6 +180,8 @@ Anexo C), `CLAUDE.md` (§7, §8, §10, §11) y `docs/e0-tareas.md` (1.1 y T03).
   - `expires_on date` anulable (el carné RITE podría no caducar). **No hay fuente**: ¿el RITE caduca?
   - `number` como `text`.
   **DECIDIR** (única credencial por tipo; caducidad del RITE).
+- **CERRADA el 27/10/2026 (fundadora):** `UNIQUE (tenant_id, user_id, type)` y `expires_on` anulable.
+  Las correcciones del Administrador van a auditoría, sin tabla de historial.
 
 ### P13 · `customer`
 - **Fuente:** Definición 7 (D22); Maestro 12.1 y panel «Clientes».
@@ -384,6 +397,15 @@ Anexo C), `CLAUDE.md` (§7, §8, §10, §11) y `docs/e0-tareas.md` (1.1 y T03).
   - Solo inserción: el rol de la app sin `UPDATE` ni `DELETE`; además un trigger que lo rechace por si el
     rol cambia. Sin técnico firmante propio: se deduce del `assigned_technician_id` en el momento (se
     incluye dentro de la instantánea).
+- **CERRADA el 27/10/2026 (fundadora):**
+  - Una única firma por OT, la del cliente: `UNIQUE (tenant_id, work_order_id)`, sin re-firma.
+  - `snapshot_json` como `text`; `snapshot_version integer` añadido.
+  - Trazo en el almacenamiento de objetos (`image_key`, prefijo de empresa), con su hash dentro de la
+    instantánea.
+  - Si el cliente no firma (ausente o se niega), la OT puede cerrarse y enviarse solo si el técnico
+    registra el motivo obligatorio de la ausencia de firma. Ese motivo queda en la trazabilidad y
+    aparece en el informe. **Pendiente para E6** (cuando llegue `wo_signature`): dónde se guarda el
+    motivo y sus valores.
 
 ### P29 · `wo_post_sign_change`, `wo_note`, `wo_review`
 - `wo_post_sign_change`: `field` (nombre de campo), `old_value` y `new_value` en `jsonb` (valores de tipos
@@ -429,3 +451,26 @@ Anexo C), `CLAUDE.md` (§7, §8, §10, §11) y `docs/e0-tareas.md` (1.1 y T03).
     anulable (CLAUDE.md §7.6: «código claro»). **DECIDIR** la lista de códigos en E4.
   - `received_at timestamptz`. Solo inserción: el resultado se conoce en la misma transacción que la inserta.
     **DEFECTO.**
+
+## Cierres de T05 (27/10/2026)
+
+Decisiones de la fundadora sobre `docs/db/t05-propuesta-0001.md`. El texto original de cada entrada se
+conserva; estas decisiones están **CERRADAS el 27/10/2026**.
+
+- **P11 (CERRADA):** sin `DEFAULT` en BD para `language` ni `pressure_unit`; la app fija `es` / `bar`.
+- **P12 (CERRADA):** `UNIQUE (tenant_id, user_id, type)` y `expires_on` anulable.
+- **Trigger contra UPDATE/DELETE (CERRADA):** `audit_log` y `sync_operation` solo con permisos y RLS,
+  sin trigger. El trigger de `wo_signature` se decide en E6.
+- **Reparto T05/T06 (CERRADA):** las políticas RLS van en la migración 0001 (T05). T06 conserva la
+  dependencia de FastAPI que hace `SET LOCAL` desde el token, el test a nivel HTTP (un `tenant_id` en el
+  cuerpo se ignora) y la nota para el ADR de RLS.
+- **Renombrado de `user` a `app_user` (CERRADA):** evita que `SELECT * FROM user` sin comillas devuelva el
+  rol actual de PostgreSQL (`user` es palabra reservada). Donde este documento y `er.md` dicen `user`
+  como tabla, léase `app_user`.
+- **Columnas de clave foránea hacia `app_user`:** se mantiene `user_id` (no `app_user_id`). Motivo: la
+  convención de `er.md` §0 no obliga a nombrar la columna como la tabla, `CLAUDE.md` §7.5 fija `user_id`
+  para `audit_log`, y `user_id` expresa el concepto de dominio. Las FK con rol propio (`technician_id`,
+  `author_id`, `created_by`) no cambian.
+- **Roles (interpretación a confirmar):** «aeris_dev solo para migraciones» se aplica así: `aeris_dev`
+  (superusuario del contenedor) solo aprovisiona los roles; las migraciones las ejecuta `aeris_owner`
+  (sin superusuario ni BYPASSRLS) y la API conecta como `aeris_app`.
