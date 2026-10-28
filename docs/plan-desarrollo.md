@@ -1,6 +1,6 @@
 # Aeris · Plan de desarrollo del MVP
 
-Versión 1.2 · 21/10/2026 · Fuente: Definición del Aplicativo (MVP) v1.4, secciones 13–15, y
+Versión 1.3 · 27/10/2026 · Fuente: Definición del Aplicativo (MVP) v1.4, secciones 13–15, y
 Documento Maestro v1.6. Si este plan contradice a esas fuentes, mandan ellas. Las versiones
 anteriores se conservan como copia.
 
@@ -72,7 +72,7 @@ La columna «Agentes principales» es una recomendación de reparto, no una deci
 
 - **Back:** diagrama entidad-relación a partir de la sección 7 de la Definición; migración inicial
   con Alembic; RLS; estructura por módulos; endpoint de salud; Docker Compose local (PostgreSQL y
-  MinIO).
+  Garage v2.5.0 como almacenamiento de objetos; ADR 0005, D71).
 - **Front:** proyecto Next.js con Tailwind y `packages/tokens`; layout base; generación del cliente
   desde el OpenAPI; next-intl con catálogos es / en desde el primer commit (D32).
 - **Prototipos desechables (2–3 días):**
