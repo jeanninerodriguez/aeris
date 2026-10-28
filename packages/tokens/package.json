@@ -1,0 +1,12 @@
+{
+  "name": "@aeris/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tokens de marca y de interfaz de Aeris (Manual de marca v1.3)",
+  "type": "module",
+  "files": ["tokens.json", "tokens.css"],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "contrast": "node scripts/contrast.mjs"
+  }
+}

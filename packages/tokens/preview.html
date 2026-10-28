@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aeris · muestras de tokens (interno)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Solo para esta página. Usa pila de reserva del sistema: no hay next/font todavía. */
+  :root {
+    --font-titulos: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--ink);
+    font: 16px/1.5 var(--font-texto); }
+  main { max-width: 960px; margin: 0 auto; padding: 16px; }
+  h1, h2 { font-family: var(--font-titulos); font-weight: 700; }
+  h2 { margin-top: 32px; font-size: 20px; }
+  a { color: var(--link); }
+  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .muted { color: var(--ink-muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px; }
+  .sw { background: var(--surface-raised); border: 1px solid var(--line);
+    border-radius: var(--radius-md); padding: 8px; }
+  .chip { display: block; background: var(--c); height: 44px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-control); margin-bottom: 6px; }
+  code { font-size: 12px; }
+  .card { background: var(--surface-raised); border: 1px solid var(--line);
+    border-radius: var(--radius-lg); padding: 16px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { border-radius: var(--radius-pill); padding: 4px 12px; font-size: 12px; font-weight: 600; }
+  .btn { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0;
+    border-radius: var(--radius-md); background: var(--action); color: var(--on-action);
+    font: 600 16px var(--font-texto); cursor: pointer; }
+  .btn.sec { background: transparent; color: var(--link);
+    border: 1px solid var(--border-control); }
+  input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border-control);
+    border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink);
+    font: 16px var(--font-texto); }
+  .theme { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tokens de Aeris</h1>
+  <p class="muted">Página interna de muestras. Manual de marca v1.3. Sin Next ni Tailwind.</p>
+
+  <fieldset class="theme">
+    <legend>Tema</legend>
+    <button class="btn sec" type="button" data-set="light">Claro</button>
+    <button class="btn sec" type="button" data-set="dark">Oscuro</button>
+    <button class="btn sec" type="button" data-set="system">Sistema</button>
+    <span class="muted" id="current"></span>
+  </fieldset>
+
+  <h2>Marca</h2>
+  <div class="grid">
+    <div class="sw" style="--c: var(--hielo)">
+      <span class="chip"></span><code>hielo</code>
+    </div>
+    <div class="sw" style="--c: var(--carbon)">
+      <span class="chip"></span><code>carbon</code>
+    </div>
+    <div class="sw" style="--c: var(--blanco)">
+      <span class="chip"></span><code>blanco</code>
+    </div>
+    <div class="sw" style="--c: var(--brand-cian)">
+      <span class="chip"></span><code>brand-cian</code>
+    </div>
+    <div class="sw" style="--c: var(--azul-profundo)">
+      <span class="chip"></span><code>azul-profundo</code>
+    </div>
+    <div class="sw" style="--c: var(--gris-pizarra)">
+      <span class="chip"></span><code>gris-pizarra</code>
+    </div>
+    <div class="sw" style="--c: var(--cian-claro)">
+      <span class="chip"></span><code>cian-claro</code>
+    </div>
+  </div>
+
+  <h2>Interfaz</h2>
+  <div class="grid">
+    <div class="sw" style="--c: var(--surface)">
+      <span class="chip"></span><code>surface</code>
+    </div>
+    <div class="sw" style="--c: var(--surface-raised)">
+      <span class="chip"></span><code>surface-raised</code>
+    </div>
+    <div class="sw" style="--c: var(--ink)">
+      <span class="chip"></span><code>ink</code>
+    </div>
+    <div class="sw" style="--c: var(--ink-muted)">
+      <span class="chip"></span><code>ink-muted</code>
+    </div>
+    <div class="sw" style="--c: var(--line)">
+      <span class="chip"></span><code>line</code>
+    </div>
+    <div class="sw" style="--c: var(--border-control)">
+      <span class="chip"></span><code>border-control</code>
+    </div>
+    <div class="sw" style="--c: var(--link)">
+      <span class="chip"></span><code>link</code>
+    </div>
+    <div class="sw" style="--c: var(--action)">
+      <span class="chip"></span><code>action</code>
+    </div>
+    <div class="sw" style="--c: var(--on-action)">
+      <span class="chip"></span><code>on-action</code>
+    </div>
+    <div class="sw" style="--c: var(--focus-ring)">
+      <span class="chip"></span><code>focus-ring</code>
+    </div>
+  </div>
+
+  <h2>Estados (siempre con su palabra)</h2>
+  <div class="tags">
+    
+    <span class="tag"
+      style="color:var(--estado-ok);background:var(--estado-ok-fondo)">Finalizada</span>
+    <span class="tag"
+      style="color:var(--estado-aviso);
+      background:var(--estado-aviso-fondo)">Pendiente de aprobación</span>
+    <span class="tag"
+      style="color:var(--estado-alerta);background:var(--estado-alerta-fondo)">Alerta alta</span>
+    <span class="tag"
+      style="color:var(--estado-info);background:var(--estado-info-fondo)">Leve</span>
+    <span class="tag"
+      style="color:var(--estado-neutro);background:var(--estado-neutro-fondo)">No aplica</span>
+  </div>
+
+  <h2>Controles</h2>
+  <div class="card">
+    <p>Texto corrido sobre tarjeta con <a href="#">un enlace</a>.
+      <span class="muted">Texto secundario.</span></p>
+    <p class="num">Presión 18,4 bar · Carga 2,50 kg · Tiempo 1,75 h</p>
+    <p><label for="demo">Campo de ejemplo</label><br>
+      <input id="demo" value="Tabulador para ver el foco"></p>
+    <p><button class="btn" type="button">Acción principal</button>
+      <button class="btn sec" type="button">Secundaria</button></p>
+  </div>
+
+  <h2>Tipografía</h2>
+  <div class="card">
+    <p style="font:700 28px var(--font-titulos);margin:0">Titular (--font-titulos, 700)</p>
+    <p style="font:600 18px var(--font-titulos)">Subtítulo (--font-titulos, 600)</p>
+    <p style="font-size:16px">Texto corrido 16 px (--font-texto)</p>
+    <p style="font-size:14px">Texto de tarjeta y tabla 14 px</p>
+    <p style="font-size:12px">Etiqueta y pie 12 px</p>
+    <p class="muted">Pila de reserva del sistema: Montserrat e Inter llegarán con next/font.</p>
+  </div>
+
+  <h2>Radios</h2>
+  <div class="tags">
+    
+    <span class="card"
+      style="border-radius:var(--radius-sm);padding:12px 20px">radius-sm</span>
+    <span class="card"
+      style="border-radius:var(--radius-md);padding:12px 20px">radius-md</span>
+    <span class="card"
+      style="border-radius:var(--radius-lg);padding:12px 20px">radius-lg</span>
+    <span class="card"
+      style="border-radius:var(--radius-pill);padding:12px 20px">radius-pill</span>
+  </div>
+</main>
+<script>
+  const root = document.documentElement;
+  const out = document.getElementById("current");
+  function apply(mode) {
+    if (mode === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", mode);
+    out.textContent = "Modo: " + mode;
+  }
+  document.querySelectorAll("[data-set]").forEach((b) =>
+    b.addEventListener("click", () => apply(b.dataset.set)));
+  apply("system");
+</script>
+</body>
+</html>
