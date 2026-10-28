@@ -2,3 +2,5 @@ packages:
   - "apps/web"
   - "apps/site"
   - "packages/*"
+allowBuilds:
+  unrs-resolver: false

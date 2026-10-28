@@ -31,5 +31,8 @@ infra/volumes/
 infra/data/
 *.local
 
+# Next.js (lo genera Next)
+next-env.d.ts
+
 # Sistema
 .DS_Store
