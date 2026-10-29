@@ -1,0 +1,43 @@
+{
+  "Metadata": {
+    "title": "Aeris"
+  },
+  "Home": {
+    "title": "Base de la web",
+    "intro": "Página provisional de desarrollo para comprobar tipografías, tokens y tema.",
+    "typography": {
+      "title": "Tipografías",
+      "heading600": "Títulos en Montserrat 600",
+      "heading700": "Títulos en Montserrat 700",
+      "body400": "Texto en Inter 400",
+      "body600": "Texto en Inter 600",
+      "body700": "Texto en Inter 700",
+      "small": "Texto pequeño, 14 px",
+      "caption": "Apoyo, 12 px"
+    },
+    "samples": {
+      "title": "Componentes de muestra",
+      "ok": "Correcto",
+      "warning": "Aviso",
+      "alert": "Alerta",
+      "info": "Información",
+      "neutral": "Neutro",
+      "primaryButton": "Botón principal",
+      "sampleLink": "Enlace de muestra"
+    }
+  },
+  "Header": {
+    "preferences": "Preferencias de la interfaz",
+    "language": {
+      "legend": "Idioma",
+      "es": "Español",
+      "en": "Inglés"
+    },
+    "theme": {
+      "legend": "Tema",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    }
+  }
+}

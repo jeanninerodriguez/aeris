@@ -1,0 +1,43 @@
+{
+  "Metadata": {
+    "title": "Aeris"
+  },
+  "Home": {
+    "title": "Web foundation",
+    "intro": "Temporary development page to check typefaces, tokens and theme.",
+    "typography": {
+      "title": "Typefaces",
+      "heading600": "Headings in Montserrat 600",
+      "heading700": "Headings in Montserrat 700",
+      "body400": "Text in Inter 400",
+      "body600": "Text in Inter 600",
+      "body700": "Text in Inter 700",
+      "small": "Small text, 14 px",
+      "caption": "Supporting text, 12 px"
+    },
+    "samples": {
+      "title": "Sample components",
+      "ok": "Correct",
+      "warning": "Warning",
+      "alert": "Alert",
+      "info": "Information",
+      "neutral": "Neutral",
+      "primaryButton": "Primary button",
+      "sampleLink": "Sample link"
+    }
+  },
+  "Header": {
+    "preferences": "Interface preferences",
+    "language": {
+      "legend": "Language",
+      "es": "Spanish",
+      "en": "English"
+    },
+    "theme": {
+      "legend": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  }
+}

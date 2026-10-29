@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Inter, Montserrat } from "next/font/google";
+import { Header } from "@/components/Header";
+import { getCurrentTheme } from "@/i18n/theme";
 import "./globals.css";
 
 // Autoalojadas por next/font: se descargan al compilar, sin llamadas a Google en ejecución.
@@ -17,16 +21,27 @@ const texto = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Aeris",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Metadata");
+  return { title: t("title") };
+}
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
+  const theme = await getCurrentTheme();
+
   return (
-    // TODO(T08): el idioma fijo "es" es provisional; se sustituye con next-intl
-    // antes de cerrar T08.
-    <html lang="es" className={`${titulos.variable} ${texto.variable}`}>
-      <body className="min-h-screen antialiased">{children}</body>
+    <html
+      lang={locale}
+      data-theme={theme === "system" ? undefined : theme}
+      className={`${titulos.variable} ${texto.variable}`}
+    >
+      <body className="min-h-screen antialiased">
+        <NextIntlClientProvider>
+          <Header />
+          {children}
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }
