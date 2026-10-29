@@ -1,0 +1,142 @@
+# Prototipo 1 · PWA offline con Dexie (T13)
+
+**Código desechable. Solo datos ficticios.** Una OT ficticia y 2-3 fotos de la cámara se guardan
+en IndexedDB (Dexie) sin red, con una cola de operaciones (`create_wo`, luego un `add_photo` por
+foto) y, al volver la red, se envían a un endpoint simulado que descarta duplicados por `op_id`.
+
+## Preparación (una vez)
+
+```bash
+cd prototypes/pwa-offline
+pnpm install --ignore-workspace
+```
+
+## Arranque: dos comandos, en dos terminales
+
+```bash
+pnpm build && pnpm start                                   # terminal 1 (puerto 3000)
+~/.local/bin/cloudflared tunnel --url http://localhost:3000   # terminal 2
+```
+
+El túnel imprime una URL `https://….trycloudflare.com`: esa es la que se abre en el móvil.
+
+**Avisos importantes**
+
+- La URL del túnel **cambia cada vez que se reinicia** el túnel. Si cambia, hay que borrar la PWA
+  del móvil y reinstalarla (el origen es otro, también otra IndexedDB y otro Service Worker).
+- Mantén **los dos procesos vivos durante toda la prueba**. Si paras `pnpm start` o el túnel, el
+  móvil pierde el servidor simulado (la app abre desde la caché, pero no sincroniza).
+- El Service Worker solo se registra en producción: nunca pruebes con `pnpm dev`.
+- Lo recibido se guarda en `.data/received.json` (ignorado por Git). Se ve en `/received`
+  (botón «Ver lo recibido») y se vacía con «Vaciar .data».
+
+## Cómo leer la pantalla
+
+- **Red**: estado de `navigator.onLine`.
+- **persist()**: resultado de `navigator.storage.persist()` al arrancar.
+- **Almacenamiento**: `navigator.storage.estimate()` (usado y cuota).
+- **Pendientes**: operaciones aún en la cola. Debe llegar a 0 al sincronizar.
+- **Modo de fallo**: si está activado, el servidor guarda cada operación y responde 500.
+  El móvil reintenta con espera creciente (1, 2, 4… hasta 30 s); al apagar el modo, los reintentos
+  reciben «duplicada» (200) y la cola se vacía sin duplicar nada.
+
+## Batería de pruebas · Android / Chrome
+
+Antes de cada prueba pulsa «Vaciar .data» en `/received` y anota la hora de inicio.
+
+1. **Línea base e instalación.** Abre la URL del túnel en Chrome. Menú ⋮ → «Instalar aplicación».
+   Ábrela desde el icono. Anota `persist()` y la cuota. Crea una OT con 3 fotos **con red** y
+   comprueba que en `/received` hay 4 operaciones (1 `create_wo` + 3 `add_photo`) y 0 pendientes.
+2. **Modo avión con OT y 3 fotos.** Activa el modo avión. Abre la app (anota si abre en < 2 s).
+   Crea una OT con 3 fotos. Esperado: **4 pendientes**, red «Sin conexión», las fotos se hicieron.
+3. **Cierre forzado.** Con 4 pendientes y sin red, cierra la app desde multitarea (deslizar).
+   Ábrela de nuevo: siguen **4 pendientes** y la OT sigue guardada.
+4. **Reinicio del móvil.** Sin red, reinicia el móvil. Abre la app: **4 pendientes**, abre sin red.
+5. **Recuperar red.** Desactiva el modo avión con la app abierta. Esperado: se sincroniza sola
+   (evento «Red recuperada»), pendientes a 0, y en `/received` 4 operaciones únicas.
+6. **Idempotencia con el modo de fallo.** Activa «modo de fallo» (con red). Crea una OT con 2 fotos
+   y pulsa «Sincronizar ahora»: el registro muestra errores HTTP 500 y reintentos. Apaga el modo de
+   fallo. Esperado: la cola se vacía sola; en `/received` cada operación aparece **una sola vez**
+   y «Duplicados descartados» es mayor que 0; el registro muestra «duplicada».
+7. **Cobertura intermitente.** Crea una OT con 3 fotos sin red. Activa y desactiva el modo avión
+   cada ~5 s durante 1 minuto (o aléjate de la cobertura). Esperado: ninguna pérdida, ningún
+   duplicado en `/received`, la cola termina en 0.
+8. **Segundo plano 5 min.** Con operaciones pendientes y sin red, deja la app en segundo plano
+   5 minutos (pantalla apagada). Vuelve: los pendientes siguen; con red, se sincronizan.
+
+### Prueba de escritorio (Chrome, DevTools), en este orden
+
+Usa la URL del túnel (o `http://localhost:3000`, que también cuenta como origen seguro).
+
+1. **Abrir con red.** Abre la URL en Chrome con DevTools abierto (F12). Application → Service
+   Workers: debe aparecer `sw.js` «activated and running». Console sin errores rojos.
+2. **Recargar una vez** (F5) para que el Service Worker controle la página.
+3. **Cache Storage frente a Network.** Application → Cache Storage → `aeris-proto-v1`. Debe haber
+   `/`, `/received`, `/manifest.webmanifest`, 3 iconos y 8 recursos `/_next/static/chunks/*`
+   (7 `.js` y 1 `.css`) más 1 del chunk de `/received`. En Network, recarga y compara: todo
+   `/_next/static/*` que pida la página debe estar en la caché (Size: «ServiceWorker»). Anota
+   cualquier URL de `_next/static` que salga en Network y no en la caché.
+4. **Offline.** Network → «No throttling» → «Offline» (o Application → Service Workers →
+   casilla «Offline»).
+5. **Recargar.** La página debe abrir desde la caché (anota «DOMContentLoaded» en Network;
+   objetivo < 2 s). El estado debe decir «Sin conexión».
+6. **Crear OT con 2 fotos de fichero.** En «Añadir foto» elige un fichero de imagen; repite con
+   otro; pulsa «Guardar OT en el móvil». Esperado: Pendientes = 3 (1 `create_wo` + 2 `add_photo`).
+   Application → IndexedDB → `aeris-proto-offline` → `outbox` (3 filas) y `photos` (2 Blobs).
+   Opcional: cierra la pestaña y reábrela (sigue Offline): siguen 3.
+7. **Volver online.** Desmarca «Offline». El registro debe mostrar «Red recuperada», tres líneas
+   «recibida» y «Cola vacía: todo enviado»; Pendientes = 0.
+8. **Ver /received.** Pulsa «Ver lo recibido»: 3 operaciones únicas (`create_wo` y 2 `add_photo`
+   con SHA-256 y tamaño). Duplicados descartados = 0 (sube en la prueba 6 de Android).
+   Al terminar, «Vaciar .data».
+
+## PRUEBA CORTA PARA IPHONE (Safari, iOS 18)
+
+1. Abre la URL del túnel en **Safari** → Compartir → «Añadir a pantalla de inicio». Abre la app
+   desde el icono (no desde Safari). Anota modelo, versión de iOS, `persist()` y cuota.
+2. Activa el modo avión (con la app instalada ya abierta una vez con red).
+3. Abre la app desde el icono y crea una OT con **2 fotos**. Esperado: 3 pendientes.
+4. Cierre forzado: desliza la app hacia arriba y vuelve a abrirla. Siguen 3 pendientes.
+5. Desactiva el modo avión con la app abierta. Esperado: sincroniza sola (iOS no tiene Background
+   Sync: solo funciona con la app abierta). Pendientes a 0; `/received` con 3 operaciones.
+6. Anota: `persist()` (concedido o no), cuota, tiempo de apertura sin red y cualquier fallo.
+
+## Pendiente para staging
+
+- **Persistencia a 1, 3 y 7 días** (sobre todo iOS: expulsión de datos por falta de uso, unos
+  7 días en Safari sin instalar). No es medible aquí: el origen del túnel cambia al reiniciarlo.
+  Hay que probarlo con un dominio estable.
+- Reinicio del móvil en iOS, si no se hace hoy.
+- Comportamiento con la PWA instalada y varias actualizaciones del Service Worker.
+
+## Hallazgos para el ADR de sincronización
+
+Decisión del prototipo: **Service Worker escrito a mano**, sin Workbox ni Serwist, porque el
+prototipo solo necesita precache + caché primero; la decisión para el producto queda en el ADR.
+
+Verificado por línea de comandos (sin navegador; `curl` contra `pnpm start`):
+
+- `tsc` estricto y `next build` de producción sin errores; `/` y `/received` salen estáticas.
+- Endpoint: `create_wo` y `add_photo` dan 200 «recibida»; el mismo `op_id` da 200 «duplicada» y
+  suma `duplicateHits`; con el modo de fallo la operación se guarda y responde 500, y su reintento
+  da 200 «duplicada» (sin duplicar); JSON roto o sin `op_id` da 400; DELETE vacía.
+- El HTML de `/` cita 8 recursos `/_next/static/chunks/*` (7 JS y 1 CSS), todos con 200, y el SW
+  los precachea al instalar. No hay fuentes ni `url()` en el CSS. `/received` cita un chunk más,
+  que el SW precachea al instalar (`/received` está en su lista de páginas).
+- Sin cubrir, a propósito: los manifiestos de build (`_buildManifest.js`…), que el App Router no
+  carga, y el chunk de `_global-error`, que solo se pide ante un error grave.
+
+Por verificar en navegador (pruebas de la fundadora): SW activo tras recargar, apertura sin
+conexión, cola y envío al volver, y Blobs de fotos en IndexedDB en Android (tamaño y cuota).
+
+Por verificar en dispositivos (T14):
+
+- iOS: **no hay Background Sync**; la cola solo se vacía con la app abierta (eventos `online`,
+  apertura y botón). Diseñar la sincronización asumiendo esto.
+- iOS: resultado de `navigator.storage.persist()` en PWA instalada y en Safari.
+- iOS: expulsión de datos por falta de uso (~7 días en Safari, no aplica en PWA instalada según
+  Apple; confirmar a 1/3/7 días en staging).
+- iOS: Blobs en IndexedDB (fotos de cámara) sin pérdida tras cierre forzado.
+- iOS y Android: Service Worker y apertura sin red tras reinicio del móvil.
+- Nota técnica: el SW guarda los fragmentos `/_next/static/*` al instalar y por mensaje de la
+  página; las copias antiguas solo se borran al cambiar `VERSION` en `public/sw.js`.

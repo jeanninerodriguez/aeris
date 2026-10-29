@@ -36,3 +36,8 @@ next-env.d.ts
 
 # Sistema
 .DS_Store
+
+# Prototipo PWA offline (datos recibidos y dependencias propias)
+prototypes/pwa-offline/.data/
+prototypes/pwa-offline/node_modules/
+prototypes/pwa-offline/.next/
