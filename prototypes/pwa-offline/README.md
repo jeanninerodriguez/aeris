@@ -14,11 +14,16 @@ pnpm install --ignore-workspace
 ## Arranque: dos comandos, en dos terminales
 
 ```bash
-pnpm build && pnpm start                                   # terminal 1 (puerto 3000)
-~/.local/bin/cloudflared tunnel --url http://localhost:3000   # terminal 2
+pnpm build && pnpm start -p 3100                              # terminal 1 (puerto 3100)
+~/.local/bin/cloudflared tunnel --url http://localhost:3100   # terminal 2
 ```
 
 El túnel imprime una URL `https://….trycloudflare.com`: esa es la que se abre en el móvil.
+
+**Por qué el puerto 3100 y no el 3000:** en `http://localhost:3000` el Service Worker del
+prototipo y el de `apps/web` comparten origen y se mezclan (cachés y registro del SW). Con el 3100
+cada uno tiene su propio origen, su IndexedDB y su SW. Si abres el prototipo en Chrome de
+escritorio, usa `http://localhost:3100` (u otra vez la URL del túnel).
 
 **Avisos importantes**
 
@@ -66,7 +71,7 @@ Antes de cada prueba pulsa «Vaciar .data» en `/received` y anota la hora de in
 
 ### Prueba de escritorio (Chrome, DevTools), en este orden
 
-Usa la URL del túnel (o `http://localhost:3000`, que también cuenta como origen seguro).
+Usa la URL del túnel (o `http://localhost:3100`, que también cuenta como origen seguro).
 
 1. **Abrir con red.** Abre la URL en Chrome con DevTools abierto (F12). Application → Service
    Workers: debe aparecer `sw.js` «activated and running». Console sin errores rojos.
@@ -126,8 +131,23 @@ Verificado por línea de comandos (sin navegador; `curl` contra `pnpm start`):
 - Sin cubrir, a propósito: los manifiestos de build (`_buildManifest.js`…), que el App Router no
   carga, y el chunk de `_global-error`, que solo se pide ante un error grave.
 
-Por verificar en navegador (pruebas de la fundadora): SW activo tras recargar, apertura sin
-conexión, cola y envío al volver, y Blobs de fotos en IndexedDB en Android (tamaño y cuota).
+Resultados de las pruebas en dispositivos (29/10/2026):
+
+- **Chrome de escritorio, sin conexión: OK.**
+- **2 Android con la PWA instalada: OK.**
+  - `navigator.storage.persist()` concedido.
+  - OT con 2 fotos de cámara creada en modo avión: queda en la cola (pendientes > 0).
+  - Se conserva tras cierre forzado de la app.
+  - Al volver la red sincroniza sola y los pendientes llegan a 0.
+  - Cada foto de cámara pesa **~2,7 MB sin comprimir**: una OT con 3 fotos son ~8 MB en
+    IndexedDB y en la subida. Es el argumento para comprimir en el dispositivo (Prototipo 2,
+    objetivo ~300 KB por foto, regla 7 de CLAUDE.md).
+
+### iPhone: pendiente
+
+Sin probar. Falta la «PRUEBA CORTA PARA IPHONE» de arriba: `persist()` en PWA instalada, Blobs de
+fotos en IndexedDB tras cierre forzado, apertura sin red tras reinicio y sincronización solo con
+la app abierta (iOS no tiene Background Sync). No cerrar el ADR de sincronización sin este dato.
 
 Por verificar en dispositivos (T14):
 
