@@ -266,7 +266,8 @@ archivos; los commits los haces tú (§11).
 - **Objetivo:** comprimir en el móvil (~1600 px, ~300 KB), calcular SHA-256 y subir a Garage (local) con URL
   firmada y ruta con prefijo `{tenant_id}/`.
 - **Agente:** frontend-dev (compresión y hash) + backend-dev (emisión de la URL).
-- **Archivos (desechables):** `prototypes/fotos/` y un endpoint temporal de URL firmada.
+- **Archivos (desechables):** dentro de `prototypes/pwa-offline/` (decisión del 30/10/2026: reutiliza la
+  cámara y Dexie del Prototipo 1), con un endpoint temporal `/api/presign` que firma SigV4 a mano.
 - **Cómo compruebo:** una foto de ~4 MB sale a ~300 KB; el hash del navegador coincide con el del
   objeto subido; una URL caducada o con otro prefijo de empresa es rechazada.
 - **Depende de:** T02, T04, T08.

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { db, saveWorkOrder, type LogEntry } from "@/lib/db";
+import { compressPhoto, type Compressed } from "@/lib/compress";
+import { db, log, saveWorkOrder, type LogEntry, type PhotoRecord } from "@/lib/db";
 import { runSync, startAutoSync } from "@/lib/sync";
 
 interface Panel {
@@ -13,6 +14,7 @@ interface Panel {
   nextRetry: string;
 }
 
+const kb = (n?: number) => (n === undefined ? "?" : (n / 1024).toFixed(0) + " KB");
 const mb = (n?: number) => (n === undefined ? "?" : (n / 1024 / 1024).toFixed(1) + " MB");
 
 export default function Home() {
@@ -21,7 +23,8 @@ export default function Home() {
     persisted: "…", usage: "…", quota: "…", pending: 0, workOrders: 0, nextRetry: "",
   });
   const [events, setEvents] = useState<LogEntry[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<Compressed[]>([]);
+  const [photos, setPhotos] = useState<PhotoRecord[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [customer, setCustomer] = useState("Cliente ficticio S.L.");
   const [description, setDescription] = useState("Revisión de split de prueba");
@@ -30,20 +33,33 @@ export default function Home() {
   const persistRef = useRef("…");
 
   const refresh = useCallback(async () => {
-    const est = (await navigator.storage?.estimate?.()) ?? {};
-    const first = await db.outbox.orderBy("order").first();
-    setPanel({
-      persisted: persistRef.current,
-      usage: mb(est.usage),
-      quota: mb(est.quota),
-      pending: await db.outbox.count(),
-      workOrders: await db.work_orders.count(),
-      nextRetry: first?.attempts
-        ? `intentos ${first.attempts}, último error: ${first.lastError}`
-        : "",
-    });
-    setEvents(await db.events.orderBy("id").reverse().limit(40).toArray());
     setOnline(navigator.onLine);
+    // Cada bloque falla por separado: un error en uno no deja vacíos los demás.
+    const safe = async (what: string, fn: () => Promise<void>) => {
+      try {
+        await fn();
+      } catch (e) {
+        console.error(`refresh (${what}) falló`, e);
+      }
+    };
+    await safe("estado", async () => {
+      const est = (await navigator.storage?.estimate?.()) ?? {};
+      const first = await db.outbox.orderBy("order").first();
+      setPanel({
+        persisted: persistRef.current,
+        usage: mb(est.usage),
+        quota: mb(est.quota),
+        pending: await db.outbox.count(),
+        workOrders: await db.work_orders.count(),
+        nextRetry: first?.attempts
+          ? `intentos ${first.attempts}, último error: ${first.lastError}`
+          : "",
+      });
+    });
+    await safe("fotos", async () =>
+      setPhotos(await db.photos.orderBy("createdAt").reverse().limit(12).toArray()));
+    await safe("eventos", async () =>
+      setEvents(await db.events.orderBy("id").reverse().limit(40).toArray()));
   }, []);
 
   const loadFailMode = useCallback(async () => {
@@ -88,7 +104,7 @@ export default function Home() {
   }, [refresh, loadFailMode]);
 
   useEffect(() => {
-    const urls = files.map((f) => URL.createObjectURL(f));
+    const urls = files.map((f) => URL.createObjectURL(f.blob));
     setPreviews(urls);
     return () => urls.forEach((u) => URL.revokeObjectURL(u));
   }, [files]);
@@ -98,6 +114,7 @@ export default function Home() {
     try {
       await saveWorkOrder(customer.trim(), description.trim(), files);
       setFiles([]);
+      if (navigator.onLine) void runSync("al guardar");
     } finally {
       setBusy(false);
       void refresh();
@@ -131,10 +148,22 @@ export default function Home() {
           onChange={(e) => setDescription(e.target.value)} />
         <label htmlFor="photo">Añadir foto ({files.length} añadida/s)</label>
         <input id="photo" type="file" accept="image/*" capture="environment"
-          onChange={(e) => {
+          onChange={async (e) => {
             const f = e.target.files?.[0];
-            if (f) setFiles((prev) => [...prev, f]);
             e.target.value = "";
+            if (!f) return;
+            setBusy(true);
+            try {
+              const c = await compressPhoto(f);
+              setFiles((prev) => [...prev, c]);
+              await log(`Foto comprimida: ${kb(c.originalSize)} → ${kb(c.finalSize)}, ` +
+                `q ${c.quality}, ${c.compressMs} ms, EXIF ${c.exifBefore ? "sí" : "no"} → ` +
+                `${c.exifAfter ? "SÍ (mal)" : "no"}${c.overTarget ? ", POR ENCIMA de 300 KB" : ""}`);
+            } catch (err) {
+              await log(`Error al comprimir: ${err instanceof Error ? err.message : String(err)}`);
+            } finally {
+              setBusy(false);
+            }
           }} />
         <div className="thumbs">
           {previews.map((u, i) => (
@@ -174,6 +203,36 @@ export default function Home() {
           {failMode ? "Apagar modo de fallo" : "Activar modo de fallo"}
         </button>
         <a className="btn secondary" href="/received">Ver lo recibido</a>
+      </section>
+
+      <section aria-labelledby="h-ph">
+        <h2 id="h-ph">Fotos guardadas (últimas 12)</h2>
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Foto</th><th>Antes</th><th>Después</th><th>q</th><th>Compr.</th>
+                <th>Subida</th><th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {photos.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.id.slice(0, 6)}</td>
+                  <td>{kb(p.originalSize)}</td>
+                  <td>{kb(p.size)}{p.overTarget ? " ⚠" : ""}</td>
+                  <td>{p.quality}</td>
+                  <td>{p.compressMs} ms</td>
+                  <td>{p.uploadMs === undefined ? "–" : `${p.uploadMs} ms`}</td>
+                  <td className={p.uploadState === "subida" ? "ok" : p.uploadState === "error" ? "bad" : ""}>
+                    {p.uploadState}{p.uploadError ? ` (${p.uploadError})` : ""}
+                    {p.uploadAttempts ? ` · ${p.uploadAttempts} int.` : ""}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section aria-labelledby="h-log">

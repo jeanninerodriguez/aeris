@@ -1,4 +1,4 @@
-# Prototipo 1 · PWA offline con Dexie (T13)
+# Prototipo 1 · PWA offline con Dexie (T13) + Prototipo 2 · fotos con URL firmada (T12)
 
 **Código desechable. Solo datos ficticios.** Una OT ficticia y 2-3 fotos de la cámara se guardan
 en IndexedDB (Dexie) sin red, con una cola de operaciones (`create_wo`, luego un `add_photo` por
@@ -105,6 +105,46 @@ Usa la URL del túnel (o `http://localhost:3100`, que también cuenta como orige
 5. Desactiva el modo avión con la app abierta. Esperado: sincroniza sola (iOS no tiene Background
    Sync: solo funciona con la app abierta). Pendientes a 0; `/received` con 3 operaciones.
 6. Anota: `persist()` (concedido o no), cuota, tiempo de apertura sin red y cualquier fallo.
+
+## Prototipo 2 · compresión y subida de fotos (T12)
+
+Cada foto se comprime en el móvil (lado largo 1600 px, JPEG, calidad 0,8 → 0,6 hasta ~300 KB; si no
+llega se acepta y se marca ⚠), se calcula su SHA-256 y se sube a Garage con una URL prefirmada de
+PUT que emite `/api/presign` (caduca a los 5 min, `content-type` y `content-length` firmados). La
+clave `{tenant}/{ot}/{uuid}.jpg` la genera el servidor. La cola tiene ahora `upload_photo` antes de
+cada `add_photo`, con backoff. La pantalla muestra una tabla por foto (antes, después, calidad,
+ms de compresión, ms de subida, estado).
+
+Preparación (Garage debe estar en marcha: ver `infra/README.md`):
+
+```bash
+scripts/init-proto-storage.sh http://localhost:3100       # bucket aeris-proto + CORS (idempotente)
+pnpm build && scripts/start.sh                            # puerto 3100, lee ~/aeris/.env en el servidor
+node --no-warnings scripts/verify.mjs [--save]            # compara SHA-256; --save deja copias en .data/verify/
+```
+
+Para el móvil hacen falta **dos túneles** (PWA en 3100 y Garage en 3900), arrancar con
+`S3_PUBLIC_ENDPOINT=https://<túnel-garage> scripts/start.sh` y volver a lanzar
+`init-proto-storage.sh` con `http://localhost:3100` y la URL del túnel de la PWA.
+
+### Hallazgos para el ADR (Prototipo 2)
+
+- **Firma SigV4 a mano solo en el prototipo** (`src/lib/sigv4.ts`, `node:crypto`). En la API real:
+  **boto3 en FastAPI**, sin criptografía propia.
+- Las credenciales de Garage solo se leen en el servidor (`/api/presign`); ninguna `NEXT_PUBLIC_`.
+  Comprobado: tras `pnpm build`, ni la clave de acceso ni el secreto aparecen en `.next/static`.
+- Con `content-length` y `content-type` firmados, Garage v2.5.0 **rechaza** (403 «Invalid
+  signature») un PUT de 1 byte más, de 1 byte menos o con otro `content-type`. Con el tamaño exacto
+  responde 200. El tamaño máximo se valida en `/api/presign` (no se puede limitar de otro modo con
+  PUT prefirmado; un POST policy lo permitiría).
+- CORS de Garage: el preflight responde con el origen permitido; un origen ajeno recibe 403.
+- Si un PUT llega a Garage pero la respuesta se pierde, el reintento pide otra clave y el objeto
+  anterior queda huérfano. A resolver en el diseño real (clave decidida al crear la operación).
+- Descarte de una sospecha de redimensionado: una foto de 3.965 KB que sale a 63 KB (q 0,8) era un
+  panorámico oscuro y desenfocado (1600×560, imagen completa y sin recortes); no es un fallo.
+- Dexie: `orderBy` sobre un campo sin índice lanza `SchemaError` y rompía el refresco de la pantalla.
+  Hay que declarar todo índice por el que se ordene (aquí, v2 con `createdAt` en `photos`).
+- La hora de captura se guarda aparte (`File.lastModified`) porque el recodificado elimina el EXIF.
 
 ## Pendiente para staging
 
