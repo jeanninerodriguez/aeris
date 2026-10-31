@@ -97,6 +97,31 @@ function orientationMatrix(o: number, w: number, h: number): number[] {
   }
 }
 
+/**
+ * Quita del JPEG los segmentos APP1 (Exif y XMP) y APP13 (Photoshop/IPTC). Conserva el resto,
+ * en particular APP2 (perfil ICC), para no alterar los colores (Display P3 de iOS). Los datos
+ * de imagen (desde SOS) se copian tal cual. Si la estructura no es la esperada, devuelve el
+ * original sin tocar. Safari añade APP1 y APP13 al recodificar el canvas; Chrome no.
+ */
+export async function stripMetadata(blob: Blob): Promise<Blob> {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return blob;
+  const parts: Uint8Array[] = [buf.subarray(0, 2)];
+  let p = 2;
+  while (p + 4 <= buf.length) {
+    if (buf[p] !== 0xff) return blob;
+    const m = buf[p + 1];
+    if (m === 0xff) { p++; continue; } // relleno
+    if (m === 0xda) { parts.push(buf.subarray(p)); break; } // datos de imagen hasta el final
+    const end = p + 2 + ((buf[p + 2] << 8) | buf[p + 3]);
+    if (m === 0xd9 || end > buf.length) return blob;
+    if (m !== 0xe1 && m !== 0xed) parts.push(buf.subarray(p, end));
+    p = end;
+  }
+  if (parts.length < 2) return blob;
+  return new Blob(parts as BlobPart[], { type: "image/jpeg" });
+}
+
 function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob sin resultado"))),
@@ -144,7 +169,7 @@ export async function compressPhoto(file: File): Promise<Compressed> {
   let quality = QUALITIES[0];
   for (const q of QUALITIES) {
     quality = q;
-    blob = await toJpeg(canvas, q);
+    blob = await stripMetadata(await toJpeg(canvas, q));
     if (blob.size <= TARGET_BYTES) break;
   }
   const compressMs = Math.round(performance.now() - t0);

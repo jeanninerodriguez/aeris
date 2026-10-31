@@ -2,6 +2,7 @@
   "name": "aeris-prototipo-pwa-offline",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "Prototipo desechable T13: PWA offline con Dexie. Solo datos ficticios.",
   "scripts": {
     "dev": "next dev",
