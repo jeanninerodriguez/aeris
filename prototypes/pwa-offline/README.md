@@ -177,8 +177,9 @@ error).
   llegara un HEIC sin convertir, `createImageBitmap` fallaría y el registro mostraría «Error al
   comprimir»: anótalo.
 
-**Pendiente de comprobar en dispositivo** (no se ha podido hacer desde el entorno de desarrollo):
-orientación correcta de las fotos de cámara de iOS y que cloudflared conserve la cabecera `Host`.
+**Comprobado en dispositivo el 31/10/2026** (resultados en «Hallazgos para el ADR de
+sincronización»): orientación correcta en Android y en iPad, y cloudflared conserva la cabecera
+`Host`. Queda el iPhone real.
 
 ### Hallazgos para el ADR (Prototipo 2)
 
@@ -236,11 +237,43 @@ Resultados de las pruebas en dispositivos (29/10/2026):
     IndexedDB y en la subida. Es el argumento para comprimir en el dispositivo (Prototipo 2,
     objetivo ~300 KB por foto, regla 7 de CLAUDE.md).
 
-### iPhone: pendiente
+Resultados de las pruebas en dispositivos (31/10/2026), Prototipo 2:
 
-Sin probar. Falta la «PRUEBA CORTA PARA IPHONE» de arriba: `persist()` en PWA instalada, Blobs de
-fotos en IndexedDB tras cierre forzado, apertura sin red tras reinicio y sincronización solo con
-la app abierta (iOS no tiene Background Sync). No cerrar el ADR de sincronización sin este dato.
+Montaje: dos túneles cloudflared (Garage :3900 y PWA :3100); la URL firmada usa el host público
+(`S3_PUBLIC_ENDPOINT`). cloudflared conserva el `Host`: ningún 403 y sin `--http-host-header`.
+
+- **Android (Chrome, PWA instalada): OK.**
+  - `persist()` concedido; cuota ~10 GB.
+  - 6 fotos de cámara: 1,8–2,9 MB → 105–238 KB con q 0,8. Compresión 394–547 ms (en escritorio
+    hubo casos de ~6,8 s). Subida 197–1250 ms, 1 intento.
+  - Orientación correcta (1200×1600 / 1600×1200). Chrome entrega la orientación EXIF como 0: el
+    mapa de bits ya viene girado.
+  - Modo avión: 7 pendientes → 0 al volver la red; 8 operaciones, 0 duplicados.
+  - `verify.mjs`: 6/6 OK, sin EXIF.
+- **iPad (Safari, en pantalla de inicio): OK.** Vale como prueba de WebKit; el iPhone sigue
+  pendiente.
+  - `persist()` concedido; cuota ~33 GB.
+  - Fotos HEIC de cámara sin errores de compresión. Orientación correcta (EXIF 6 aplicada por el
+    navegador).
+  - 2,3–3,0 MB → 262–326 KB con q 0,6–0,65. Una de 326 KB queda por encima del objetivo aun con la
+    calidad mínima. Compresión 295–486 ms; subida 148–908 ms.
+  - Sin red: 5 pendientes. El cierre forzado sin red conserva la OT y la cola. Al volver la red
+    sincroniza con el evento `online` y la app en primer plano; 7 operaciones, 0 duplicados.
+- **Hallazgo EXIF.** Al recodificar, Safari añade un APP1 Exif (76 B: ColorSpace y
+  PixelX/YDimension; sin GPS, fecha, marca ni modelo) y un APP13 «Photoshop 3.0» (56 B).
+  `verify.mjs` lo detectó en Garage (5/5 MAL). Corregido en `83418b8`: `stripMetadata` quita APP1 y
+  APP13 en todos los navegadores y conserva el resto (ICC incluido); el tamaño, el SHA-256 y
+  `exifAfter` se calculan sobre el resultado limpio. Reprueba en el iPad: 2/2 OK, sin EXIF.
+
+Para el ADR y la app real (E4/E5):
+
+- Quitar los metadatos de forma explícita, sin fiarse del navegador, con tests en Vitest.
+- Decidir qué pasa si un JPEG tiene una estructura inesperada: ahora se devuelve sin tocar.
+- Las fotos de iOS pesan más que las de Android con la misma resolución (~262–326 KB frente a
+  105–238 KB): el objetivo de ~300 KB puede no cumplirse siempre en iOS.
+- Pendiente: iPhone real antes del cierre de E4 (la «PRUEBA CORTA PARA IPHONE» de arriba:
+  Blobs tras cierre forzado, apertura sin red tras reinicio, sincronización solo con la app abierta,
+  porque iOS no tiene Background Sync) y persistencia a 1/3/7 días cuando haya staging.
 
 Por verificar en dispositivos (T14):
 
