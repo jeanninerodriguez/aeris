@@ -38,6 +38,26 @@
       "system": "Sistema",
       "light": "Claro",
       "dark": "Oscuro"
+    },
+    "apiStatus": "Estado de la API"
+  },
+  "ApiStatus": {
+    "title": "Estado de la API",
+    "intro": "Comprueba si la API responde. La consulta se hace desde el servidor en cada visita.",
+    "current": "Estado actual",
+    "states": {
+      "available": {
+        "label": "Disponible",
+        "description": "La API responde con normalidad."
+      },
+      "degraded": {
+        "label": "Con problemas",
+        "description": "La API responde, pero no funciona del todo. Inténtalo de nuevo en unos minutos."
+      },
+      "unreachable": {
+        "label": "Sin conexión con la API",
+        "description": "No se ha podido contactar con la API. Inténtalo de nuevo en unos minutos."
+      }
     }
   }
 }

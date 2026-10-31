@@ -38,6 +38,26 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
+    },
+    "apiStatus": "API status"
+  },
+  "ApiStatus": {
+    "title": "API status",
+    "intro": "Checks whether the API is responding. The request is made from the server on every visit.",
+    "current": "Current status",
+    "states": {
+      "available": {
+        "label": "Available",
+        "description": "The API is responding normally."
+      },
+      "degraded": {
+        "label": "Having problems",
+        "description": "The API is responding, but not working fully. Please try again in a few minutes."
+      },
+      "unreachable": {
+        "label": "No connection to the API",
+        "description": "The API could not be reached. Please try again in a few minutes."
+      }
     }
   }
 }
