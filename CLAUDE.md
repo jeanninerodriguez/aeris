@@ -107,8 +107,107 @@ Módulos del backend: `tenants`, `users`, `customers`, `equipment`, `compliance`
 
 ## 6. Comandos
 
-[PENDIENTE] Se completan al cerrar E0 (arranque local, tests, lint, generación del cliente API,
-migraciones). No inventar comandos que no existan en el repositorio.
+Referencia rápida; el detalle está en [`infra/README.md`](infra/README.md),
+[`apps/api/README.md`](apps/api/README.md), [`apps/web/README.md`](apps/web/README.md) y
+[`prototypes/pwa-offline/README.md`](prototypes/pwa-offline/README.md). No inventar comandos que no
+existan en el repositorio. Todos los comandos de infraestructura se lanzan desde `~/aeris`.
+
+### Infraestructura (Docker: PostgreSQL y Garage)
+
+Siempre con `--env-file .env -f infra/docker-compose.yml`: sin `--env-file`, Compose no encuentra el
+`.env` de la raíz y un `up` recrearía los contenedores con variables vacías.
+
+```bash
+cd ~/aeris
+docker compose --env-file .env -f infra/docker-compose.yml ps         # ver el estado (deben estar «healthy»)
+docker compose --env-file .env -f infra/docker-compose.yml up -d      # arrancar en segundo plano
+docker compose --env-file .env -f infra/docker-compose.yml stop       # pausar sin borrar nada
+docker compose --env-file .env -f infra/docker-compose.yml start      # reanudar lo pausado
+docker compose --env-file .env -f infra/docker-compose.yml restart    # reiniciar ambos servicios
+docker compose --env-file .env -f infra/docker-compose.yml logs --tail 50 postgres   # últimas líneas del log (o garage)
+cp -n .env.example .env               # solo la primera vez; no sobrescribe si ya existe; .env no se sube a Git
+infra/scripts/init-storage.sh         # bucket, clave y CORS de Garage; idempotente; tras crear los volúmenes
+```
+
+> **`down -v` borra los datos** (volúmenes de PostgreSQL y Garage). No se usa sin decisión de la
+> fundadora. Tras un `down -v` habría que repetir `init-storage.sh` y `provision_roles.py`.
+> `down` sin `-v` quita los contenedores pero conserva los datos; para pausar basta `stop`.
+
+### API (`apps/api`)
+
+Con PostgreSQL en marcha y el `.env` creado.
+
+```bash
+cd ~/aeris/apps/api
+uv sync                                       # instala las dependencias (Python y herramientas)
+uv run python scripts/provision_roles.py      # crea los roles aeris_owner / aeris_app / aeris_auth (idempotente)
+uv run alembic upgrade head                   # aplica las migraciones, como aeris_owner
+uv run uvicorn aeris.main:app --reload        # arranca la API en http://127.0.0.1:8000 (Ctrl+C para parar)
+curl -i http://127.0.0.1:8000/api/v1/health   # comprueba que responde
+uv run pytest                                 # todos los tests
+uv run pytest tests/test_tenant_isolation.py tests/test_tenancy_http.py   # aislamiento entre empresas, como aeris_app
+```
+
+Los tests de migraciones y aislamiento usan testcontainers (necesitan Docker en marcha) y no tocan
+la base de desarrollo.
+
+> **Regla:** una migración ya aplicada no se edita. Cualquier cambio va en una migración nueva.
+> `alembic downgrade base` solo en desarrollo.
+
+### Web (`apps/web`)
+
+Desde la raíz del repositorio (pnpm lee el workspace).
+
+```bash
+cd ~/aeris
+pnpm install                              # instala las dependencias de todo el monorepo
+cp -n apps/web/.env.example apps/web/.env.local   # solo la primera vez; no sobrescribe si ya existe; define API_URL
+pnpm --filter @aeris/web dev              # arranca en http://localhost:3000 (Ctrl+C para parar)
+pnpm --filter @aeris/web typecheck        # comprueba los tipos de TypeScript
+pnpm --filter @aeris/web lint             # revisa el estilo del código
+pnpm --filter @aeris/web test             # tests (node --test sobre apps/web/test)
+pnpm --filter @aeris/web build            # compilación de producción
+```
+
+Si `localhost:3000` muestra páginas raras (restos del prototipo), quita el Service Worker antiguo:
+DevTools (F12) → Application → Service Workers → Unregister, y en Storage → «Clear site data».
+
+### Calidad antes de un commit
+
+Todo en verde antes de proponer el commit (según lo que se haya tocado):
+
+```bash
+cd ~/aeris/apps/api
+uv run ruff format --check . && uv run ruff check .   # formato y estilo de Python
+uv run mypy                                           # tipos de Python
+uv run pytest                                         # tests de la API
+
+cd ~/aeris
+pnpm --filter @aeris/web typecheck && pnpm --filter @aeris/web lint && pnpm --filter @aeris/web test
+git status && git diff                                # revisar qué cambia (solo lectura)
+```
+
+### Prototipo PWA (temporal: se borra o archiva al cerrar E0)
+
+Código desechable en `prototypes/pwa-offline`, solo datos ficticios, siempre en el puerto **3100**
+(el 3000 es de `apps/web`). Requiere Garage en marcha. Detalle y baterías de prueba en su README.
+
+```bash
+cd ~/aeris/prototypes/pwa-offline
+pnpm install --ignore-workspace      # solo la primera vez (no usa el workspace)
+pnpm build                           # compila (el Service Worker solo va en producción: nunca pnpm dev)
+
+# Cuatro terminales; la URL https://….trycloudflare.com cambia cada vez que se reinicia un túnel
+~/.local/bin/cloudflared tunnel --url http://localhost:3900     # 1. túnel de Garage
+S3_PUBLIC_ENDPOINT=https://<túnel-garage>.trycloudflare.com scripts/start.sh   # 2. servidor en :3100 (URL sin barra final)
+~/.local/bin/cloudflared tunnel --url http://localhost:3100     # 3. túnel de la PWA: esta URL se abre en el móvil
+scripts/init-proto-storage.sh http://localhost:3100 https://<túnel-pwa>.trycloudflare.com   # 4. CORS en Garage (una vez por URL nueva)
+
+node --no-warnings scripts/verify.mjs [--save]   # compara SHA-256 y comprueba que no queda EXIF
+```
+
+Parar siempre con **Ctrl+C** en cada terminal; nunca con `pkill`. Si cambia la URL del túnel, hay que
+repetir los pasos 1 a 4 y reinstalar la PWA en el dispositivo.
 
 ## 7. Reglas de arquitectura (no negociables)
 
