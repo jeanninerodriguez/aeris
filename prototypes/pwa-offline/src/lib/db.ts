@@ -24,6 +24,8 @@ export interface PhotoRecord {
   height?: number;
   compressMs?: number;
   capturedAt?: string;
+  orientation?: number;
+  orientedBy?: "navegador" | "manual";
   exifBefore?: boolean;
   exifAfter?: boolean;
   overTarget?: boolean;
@@ -118,6 +120,8 @@ export async function saveWorkOrder(
     height: c.height,
     compressMs: c.compressMs,
     capturedAt: c.capturedAt,
+    orientation: c.orientation,
+    orientedBy: c.orientedBy,
     exifBefore: c.exifBefore,
     exifAfter: c.exifAfter,
     overTarget: c.overTarget,

@@ -1,4 +1,5 @@
 // Descarga cada objeto subido (GET firmado) y compara su SHA-256 con el guardado por la app.
+// Comprueba además, por foto, que el objeto guardado en Garage es un JPEG sin segmento APP1/Exif.
 // Lee .data/received.json (add_photo) y ~/aeris/.env.
 // Uso: node scripts/verify.mjs [--save]
 //   --save  guarda las copias descargadas en .data/verify/ (ignorado por git) e imprime sus
@@ -52,21 +53,25 @@ for (const { payload: p } of photos) {
   const res = await fetch(url);
   const buf = Buffer.from(await res.arrayBuffer());
   const hash = createHash("sha256").update(buf).digest("hex");
-  const ok = res.ok && hash === p.sha256 && buf.length === p.size;
+  const j = res.ok ? inspectJpeg(buf) : null;
+  const hashOk = res.ok && hash === p.sha256 && buf.length === p.size;
+  const exifOk = j !== null && !j.exif; // objeto real en Garage, no lo que dice el cliente
+  const ok = hashOk && exifOk;
   if (!ok) bad++;
   let extra = "";
   if (save && res.ok) {
     const name = `${String(n++).padStart(2, "0")}-${p.key.split("/").pop()}`;
     writeFileSync(new URL(name, outDir), buf);
-    const j = inspectJpeg(buf);
-    extra = `\n    → .data/verify/${name}  ` +
-      (j ? `${j.width}x${j.height} px  EXIF ${j.exif ? "SÍ" : "no"}` : "no es un JPEG válido");
+    extra = `\n    → .data/verify/${name}`;
   }
+  const exifTxt = j === null ? "no es JPEG" : j.exif ? "SÍ" : "no";
   console.log(
     `${ok ? "OK " : "MAL"} ${p.key.slice(-12)}  antes ${kb(p.originalSize)}  después ${kb(p.size)}  ` +
-    `q ${p.quality}  compr ${p.compressMs} ms  subida ${p.uploadMs} ms  EXIF ${p.exifBefore ? "sí" : "no"}→${p.exifAfter ? "SÍ" : "no"}` +
-    (ok ? "" : `  [HTTP ${res.status}, hash ${hash.slice(0, 8)} vs ${String(p.sha256).slice(0, 8)}]`) + extra,
+    `${j ? `${j.width}x${j.height} px  ` : ""}q ${p.quality}  compr ${p.compressMs} ms  subida ${p.uploadMs} ms  ` +
+    `SHA-256 ${hashOk ? "ok" : "MAL"}  EXIF en Garage: ${exifTxt}` +
+    (res.ok ? "" : `  [HTTP ${res.status}]`) + extra,
   );
 }
-console.log(bad ? `\n${bad} foto(s) con discrepancia` : `\nTodas coinciden (${photos.length})`);
+console.log(bad ? `\n${bad} foto(s) con discrepancia (hash, tamaño o EXIF)`
+  : `\nTodas coinciden y ninguna tiene EXIF (${photos.length})`);
 process.exit(bad ? 1 : 0);

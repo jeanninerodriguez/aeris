@@ -158,7 +158,8 @@ export default function Home() {
               setFiles((prev) => [...prev, c]);
               await log(`Foto comprimida: ${kb(c.originalSize)} → ${kb(c.finalSize)}, ` +
                 `q ${c.quality}, ${c.compressMs} ms, EXIF ${c.exifBefore ? "sí" : "no"} → ` +
-                `${c.exifAfter ? "SÍ (mal)" : "no"}${c.overTarget ? ", POR ENCIMA de 300 KB" : ""}`);
+                `${c.exifAfter ? "SÍ (mal)" : "no"}, ${c.width}×${c.height} px, orientación EXIF ` +
+                `${c.orientation} (${c.orientedBy})${c.overTarget ? ", POR ENCIMA de 300 KB" : ""}`);
             } catch (err) {
               await log(`Error al comprimir: ${err instanceof Error ? err.message : String(err)}`);
             } finally {
@@ -167,8 +168,14 @@ export default function Home() {
           }} />
         <div className="thumbs">
           {previews.map((u, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={u} src={u} alt={`Foto ${i + 1}`} />
+            <figure key={u} style={{ margin: 0 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={u} alt={`Foto ${i + 1}`} />
+              <figcaption style={{ fontSize: "0.75rem" }}>
+                {kb(files[i]?.originalSize)} → {kb(files[i]?.finalSize)}<br />
+                compr. {files[i]?.compressMs} ms
+              </figcaption>
+            </figure>
           ))}
         </div>
         <button type="button" onClick={onSave} disabled={busy || !customer.trim()}>
@@ -211,7 +218,7 @@ export default function Home() {
           <table>
             <thead>
               <tr>
-                <th>Foto</th><th>Antes</th><th>Después</th><th>q</th><th>Compr.</th>
+                <th>Foto</th><th>px · orient.</th><th>Antes</th><th>Después</th><th>q</th><th>Compr.</th>
                 <th>Subida</th><th>Estado</th>
               </tr>
             </thead>
@@ -219,6 +226,7 @@ export default function Home() {
               {photos.map((p) => (
                 <tr key={p.id}>
                   <td>{p.id.slice(0, 6)}</td>
+                  <td>{p.width}×{p.height} · {p.orientation ?? "?"}{p.orientedBy === "manual" ? " (manual)" : ""}</td>
                   <td>{kb(p.originalSize)}</td>
                   <td>{kb(p.size)}{p.overTarget ? " ⚠" : ""}</td>
                   <td>{p.quality}</td>

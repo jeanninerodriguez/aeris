@@ -123,9 +123,62 @@ pnpm build && scripts/start.sh                            # puerto 3100, lee ~/a
 node --no-warnings scripts/verify.mjs [--save]            # compara SHA-256; --save deja copias en .data/verify/
 ```
 
-Para el móvil hacen falta **dos túneles** (PWA en 3100 y Garage en 3900), arrancar con
-`S3_PUBLIC_ENDPOINT=https://<túnel-garage> scripts/start.sh` y volver a lanzar
-`init-proto-storage.sh` con `http://localhost:3100` y la URL del túnel de la PWA.
+### Arranque para la prueba en Android e iPad (dos túneles)
+
+Garage debe estar en marcha (`infra/README.md`). Cuatro terminales (o pestañas):
+
+```bash
+# 1. Túnel de Garage (puerto 3900). Copia la URL https://….trycloudflare.com que imprime.
+~/.local/bin/cloudflared tunnel --url http://localhost:3900
+
+# 2. Servidor del prototipo. La URL del túnel de Garage va SIN barra final; con ella se firman las
+#    URLs de subida (también puede ir como S3_PUBLIC_ENDPOINT en ~/aeris/.env; la línea de comandos manda).
+cd prototypes/pwa-offline
+pnpm build
+S3_PUBLIC_ENDPOINT=https://<túnel-garage>.trycloudflare.com scripts/start.sh   # puerto 3100
+
+# 3. Túnel de la PWA (puerto 3100). Esta es la URL que se abre en el Android y en el iPad.
+~/.local/bin/cloudflared tunnel --url http://localhost:3100
+
+# 4. CORS de Garage para los orígenes de la PWA (una vez por cada URL nueva del túnel)
+scripts/init-proto-storage.sh http://localhost:3100 https://<túnel-pwa>.trycloudflare.com
+```
+
+`scripts/start.sh` imprime «Las URLs de subida se firman para: …»; si en su lugar avisa de que falta
+`S3_PUBLIC_ENDPOINT`, el móvil recibiría URLs con `localhost:3900`. **Por qué hace falta:** SigV4
+firma la cabecera `Host`, y Garage la valida tal como le llega; una URL firmada para
+`localhost:3900` y enviada a `…trycloudflare.com` da 403 (comprobado en local: firmada y enviada con
+el mismo host, 404 de objeto inexistente = firma válida; con otro host, 403). Si aun así hubiera
+403 con el túnel, comprueba que cloudflared no reescribe `Host` (opción `--http-host-header`).
+
+Al terminar, o si se cambia de URL: `scripts/verify.mjs` en el ordenador (ver arriba). Para parar,
+**Ctrl+C en cada terminal** (túnel de Garage, servidor y túnel de la PWA). Al reiniciar un túnel la
+URL cambia: repite los pasos 1 a 4, borra la PWA del dispositivo y reinstálala.
+
+**Qué se ve en pantalla, por foto:** al añadirla, miniatura con «tamaño original → final» y ms de
+compresión; en «Fotos guardadas», tamaño antes y después, dimensiones y orientación EXIF, calidad,
+ms de compresión, ms de subida y estado. `verify.mjs` descarga cada objeto de Garage y, además de
+comparar el SHA-256, comprueba en el propio objeto que no hay segmento APP1/Exif (si lo hay, sale con
+error).
+
+**Tres puntos a vigilar en el iPad:**
+
+- **User agent:** el código no detecta iOS ni ningún navegador por el user agent (revisado:
+  ninguna referencia a `userAgent`, `iPhone`, `iPad` ni `platform`). Safari en iPad se identifica como
+  macOS, así que cualquier detección así fallaría; el ADR debe decidirlo por capacidades
+  (`navigator.storage.persist`, `standalone`), no por user agent.
+- **Orientación:** `createImageBitmap(file, { imageOrientation: "from-image" })` aplica la etiqueta
+  EXIF. Como red de seguridad, `compress.ts` lee la etiqueta y, si es de 5 a 8 y el mapa de bits sale
+  sin girar, la aplica a mano (la pantalla lo marca «manual»). Las orientaciones 2 a 4 no cambian las
+  dimensiones y no se pueden detectar así. Prueba: una foto vertical y otra horizontal tomadas con la
+  cámara del iPad y del Android; la miniatura y `.data/verify/` (`verify.mjs --save`) deben verse
+  derechas, y la columna «px · orient.» debe mostrar dimensiones verticales para una foto vertical.
+- **HEIC:** Safari entrega el HEIC de la cámara como JPEG al seleccionar con `accept="image/*"`. Si
+  llegara un HEIC sin convertir, `createImageBitmap` fallaría y el registro mostraría «Error al
+  comprimir»: anótalo.
+
+**Pendiente de comprobar en dispositivo** (no se ha podido hacer desde el entorno de desarrollo):
+orientación correcta de las fotos de cámara de iOS y que cloudflared conserve la cabecera `Host`.
 
 ### Hallazgos para el ADR (Prototipo 2)
 
