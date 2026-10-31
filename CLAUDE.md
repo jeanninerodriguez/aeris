@@ -172,6 +172,18 @@ pnpm --filter @aeris/web build            # compilación de producción
 Si `localhost:3000` muestra páginas raras (restos del prototipo), quita el Service Worker antiguo:
 DevTools (F12) → Application → Service Workers → Unregister, y en Storage → «Clear site data».
 
+### Cliente de la API (`packages/api-client`)
+
+Se regenera cada vez que cambia un modelo o un endpoint de la API. No arranca servidores ni usa la BD.
+`openapi.json` y `src/generated/` van en Git y no se editan a mano.
+
+```bash
+cd ~/aeris
+pnpm api-client                                # exporta el OpenAPI y regenera el cliente (un solo paso)
+cd apps/api && uv run python scripts/export_openapi.py   # solo exporta a packages/api-client/openapi.json
+pnpm --filter @aeris/api-client generate       # solo regenera tipos, Zod y hooks desde openapi.json
+```
+
 ### Calidad antes de un commit
 
 Todo en verde antes de proponer el commit (según lo que se haya tocado):
@@ -184,6 +196,7 @@ uv run pytest                                         # tests de la API
 
 cd ~/aeris
 pnpm --filter @aeris/web typecheck && pnpm --filter @aeris/web lint && pnpm --filter @aeris/web test
+pnpm --filter @aeris/api-client typecheck             # si se ha tocado el cliente generado
 git status && git diff                                # revisar qué cambia (solo lectura)
 ```
 

@@ -1,0 +1,27 @@
+{
+  "name": "@aeris/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cliente generado desde el OpenAPI de la API de Aeris (no se edita a mano)",
+  "type": "module",
+  "exports": {
+    "./fetch": "./src/generated/fetch/index.ts",
+    "./zod": "./src/generated/zod/index.zod.ts",
+    "./query": "./src/generated/query/index.ts",
+    "./model": "./src/generated/model/index.ts"
+  },
+  "scripts": {
+    "generate": "orval --config orval.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "5.105.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "5.105.0",
+    "orval": "8.43.0",
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
+  }
+}

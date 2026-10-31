@@ -4,5 +4,8 @@
   "description": "Monorepo de Aeris: PWA del técnico y panel del gerente, API y paquetes compartidos.",
   "engines": {
     "node": ">=24"
+  },
+  "scripts": {
+    "api-client": "cd apps/api && uv run python scripts/export_openapi.py && cd ../.. && pnpm --filter @aeris/api-client generate"
   }
 }
