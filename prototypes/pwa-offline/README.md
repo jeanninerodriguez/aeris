@@ -11,14 +11,19 @@ cd prototypes/pwa-offline
 pnpm install --ignore-workspace
 ```
 
-## Arranque: dos comandos, en dos terminales
+## Arranque
+
+Para las pruebas con móvil o iPad (con subida de fotos a Garage) sigue la sección «Arranque para la
+prueba en Android e iPad (dos túneles)» más abajo: Garage en marcha, `scripts/start.sh` y dos túneles.
+**No uses `pnpm start` a secas**: el servidor no leería las credenciales de Garage ni
+`S3_PUBLIC_ENDPOINT` del `.env` de la raíz, y las subidas fallarían. En local, en el ordenador:
 
 ```bash
-pnpm build && pnpm start -p 3100                              # terminal 1 (puerto 3100)
-~/.local/bin/cloudflared tunnel --url http://localhost:3100   # terminal 2
+pnpm build && scripts/start.sh      # puerto 3100
 ```
 
-El túnel imprime una URL `https://….trycloudflare.com`: esa es la que se abre en el móvil.
+El túnel de la PWA (`cloudflared tunnel --url http://localhost:3100`) imprime una URL
+`https://….trycloudflare.com`: esa es la que se abre en el móvil.
 
 **Por qué el puerto 3100 y no el 3000:** en `http://localhost:3000` el Service Worker del
 prototipo y el de `apps/web` comparten origen y se mezclan (cachés y registro del SW). Con el 3100
@@ -29,8 +34,8 @@ escritorio, usa `http://localhost:3100` (u otra vez la URL del túnel).
 
 - La URL del túnel **cambia cada vez que se reinicia** el túnel. Si cambia, hay que borrar la PWA
   del móvil y reinstalarla (el origen es otro, también otra IndexedDB y otro Service Worker).
-- Mantén **los dos procesos vivos durante toda la prueba**. Si paras `pnpm start` o el túnel, el
-  móvil pierde el servidor simulado (la app abre desde la caché, pero no sincroniza).
+- Mantén **todos los procesos vivos durante toda la prueba** (servidor y túneles). Si paras
+  `scripts/start.sh` o un túnel, el móvil pierde el servidor simulado (la app abre desde la caché, pero no sincroniza).
 - El Service Worker solo se registra en producción: nunca pruebes con `pnpm dev`.
 - Lo recibido se guarda en `.data/received.json` (ignorado por Git). Se ve en `/received`
   (botón «Ver lo recibido») y se vacía con «Vaciar .data».
@@ -40,7 +45,9 @@ escritorio, usa `http://localhost:3100` (u otra vez la URL del túnel).
 - **Red**: estado de `navigator.onLine`.
 - **persist()**: resultado de `navigator.storage.persist()` al arrancar.
 - **Almacenamiento**: `navigator.storage.estimate()` (usado y cuota).
-- **Pendientes**: operaciones aún en la cola. Debe llegar a 0 al sincronizar.
+- **Pendientes**: operaciones aún en la cola. Debe llegar a 0 al sincronizar. Desde el Prototipo 2
+  cada foto suma 2 (`upload_photo` y `add_photo`): una OT con 3 fotos son 7 pendientes. `/received`
+  solo lista las operaciones que llegan a `/api/sync` (`create_wo` y `add_photo`): 4 para esa OT.
 - **Modo de fallo**: si está activado, el servidor guarda cada operación y responde 500.
   El móvil reintenta con espera creciente (1, 2, 4… hasta 30 s); al apagar el modo, los reintentos
   reciben «duplicada» (200) y la cola se vacía sin duplicar nada.
@@ -53,12 +60,13 @@ Antes de cada prueba pulsa «Vaciar .data» en `/received` y anota la hora de in
    Ábrela desde el icono. Anota `persist()` y la cuota. Crea una OT con 3 fotos **con red** y
    comprueba que en `/received` hay 4 operaciones (1 `create_wo` + 3 `add_photo`) y 0 pendientes.
 2. **Modo avión con OT y 3 fotos.** Activa el modo avión. Abre la app (anota si abre en < 2 s).
-   Crea una OT con 3 fotos. Esperado: **4 pendientes**, red «Sin conexión», las fotos se hicieron.
-3. **Cierre forzado.** Con 4 pendientes y sin red, cierra la app desde multitarea (deslizar).
-   Ábrela de nuevo: siguen **4 pendientes** y la OT sigue guardada.
-4. **Reinicio del móvil.** Sin red, reinicia el móvil. Abre la app: **4 pendientes**, abre sin red.
+   Crea una OT con 3 fotos. Esperado: **7 pendientes** (1 `create_wo` + 3 `upload_photo` + 3 `add_photo`), red «Sin conexión», las
+   fotos se hicieron.
+3. **Cierre forzado.** Con 7 pendientes y sin red, cierra la app desde multitarea (deslizar).
+   Ábrela de nuevo: siguen **7 pendientes** y la OT sigue guardada.
+4. **Reinicio del móvil.** Sin red, reinicia el móvil. Abre la app: **7 pendientes**, abre sin red.
 5. **Recuperar red.** Desactiva el modo avión con la app abierta. Esperado: se sincroniza sola
-   (evento «Red recuperada»), pendientes a 0, y en `/received` 4 operaciones únicas.
+   (evento «Red recuperada»), pendientes a 0, y en `/received` 4 operaciones únicas (las `upload_photo` no se listan).
 6. **Idempotencia con el modo de fallo.** Activa «modo de fallo» (con red). Crea una OT con 2 fotos
    y pulsa «Sincronizar ahora»: el registro muestra errores HTTP 500 y reintentos. Apaga el modo de
    fallo. Esperado: la cola se vacía sola; en `/received` cada operación aparece **una sola vez**
@@ -78,7 +86,7 @@ Usa la URL del túnel (o `http://localhost:3100`, que también cuenta como orige
 2. **Recargar una vez** (F5) para que el Service Worker controle la página.
 3. **Cache Storage frente a Network.** Application → Cache Storage → `aeris-proto-v1`. Debe haber
    `/`, `/received`, `/manifest.webmanifest`, 3 iconos y 8 recursos `/_next/static/chunks/*`
-   (7 `.js` y 1 `.css`) más 1 del chunk de `/received`. En Network, recarga y compara: todo
+   (7 `.js` y 1 `.css`) más 1 del chunk de `/received` (cifras del 29/10, sin recomprobar). En Network, recarga y compara: todo
    `/_next/static/*` que pida la página debe estar en la caché (Size: «ServiceWorker»). Anota
    cualquier URL de `_next/static` que salga en Network y no en la caché.
 4. **Offline.** Network → «No throttling» → «Offline» (o Application → Service Workers →
@@ -86,11 +94,11 @@ Usa la URL del túnel (o `http://localhost:3100`, que también cuenta como orige
 5. **Recargar.** La página debe abrir desde la caché (anota «DOMContentLoaded» en Network;
    objetivo < 2 s). El estado debe decir «Sin conexión».
 6. **Crear OT con 2 fotos de fichero.** En «Añadir foto» elige un fichero de imagen; repite con
-   otro; pulsa «Guardar OT en el móvil». Esperado: Pendientes = 3 (1 `create_wo` + 2 `add_photo`).
-   Application → IndexedDB → `aeris-proto-offline` → `outbox` (3 filas) y `photos` (2 Blobs).
-   Opcional: cierra la pestaña y reábrela (sigue Offline): siguen 3.
+   otro; pulsa «Guardar OT en el móvil». Esperado: Pendientes = 5 (1 `create_wo` + 2 `upload_photo` + 2 `add_photo`).
+   Application → IndexedDB → `aeris-proto-offline` → `outbox` (5 filas) y `photos` (2 Blobs).
+   Opcional: cierra la pestaña y reábrela (sigue Offline): siguen 5.
 7. **Volver online.** Desmarca «Offline». El registro debe mostrar «Red recuperada», tres líneas
-   «recibida» y «Cola vacía: todo enviado»; Pendientes = 0.
+   «recibida» y «Cola vacía: todo enviado»; Pendientes = 0 (con Garage y la firma de subida disponibles).
 8. **Ver /received.** Pulsa «Ver lo recibido»: 3 operaciones únicas (`create_wo` y 2 `add_photo`
    con SHA-256 y tamaño). Duplicados descartados = 0 (sube en la prueba 6 de Android).
    Al terminar, «Vaciar .data».
@@ -100,10 +108,10 @@ Usa la URL del túnel (o `http://localhost:3100`, que también cuenta como orige
 1. Abre la URL del túnel en **Safari** → Compartir → «Añadir a pantalla de inicio». Abre la app
    desde el icono (no desde Safari). Anota modelo, versión de iOS, `persist()` y cuota.
 2. Activa el modo avión (con la app instalada ya abierta una vez con red).
-3. Abre la app desde el icono y crea una OT con **2 fotos**. Esperado: 3 pendientes.
-4. Cierre forzado: desliza la app hacia arriba y vuelve a abrirla. Siguen 3 pendientes.
+3. Abre la app desde el icono y crea una OT con **2 fotos**. Esperado: 5 pendientes.
+4. Cierre forzado: desliza la app hacia arriba y vuelve a abrirla. Siguen 5 pendientes.
 5. Desactiva el modo avión con la app abierta. Esperado: sincroniza sola (iOS no tiene Background
-   Sync: solo funciona con la app abierta). Pendientes a 0; `/received` con 3 operaciones.
+   Sync: solo funciona con la app abierta). Pendientes a 0; `/received` con 3 operaciones (`create_wo` y 2 `add_photo`).
 6. Anota: `persist()` (concedido o no), cuota, tiempo de apertura sin red y cualquier fallo.
 
 ## Prototipo 2 · compresión y subida de fotos (T12)
@@ -121,6 +129,8 @@ Preparación (Garage debe estar en marcha: ver `infra/README.md`):
 scripts/init-proto-storage.sh http://localhost:3100       # bucket aeris-proto + CORS (idempotente)
 pnpm build && scripts/start.sh                            # puerto 3100, lee ~/aeris/.env en el servidor
 node --no-warnings scripts/verify.mjs [--save]            # compara SHA-256; --save deja copias en .data/verify/
+node scripts/inspect-exif.mjs .data/verify/*.jpg          # solo lectura: segmentos y etiquetas EXIF de las copias
+pnpm icons                                                # regenera los iconos ficticios de public/
 ```
 
 ### Arranque para la prueba en Android e iPad (dos túneles)
@@ -205,7 +215,7 @@ sincronización»): orientación correcta en Android y en iPad, y cloudflared co
 - **Persistencia a 1, 3 y 7 días** (sobre todo iOS: expulsión de datos por falta de uso, unos
   7 días en Safari sin instalar). No es medible aquí: el origen del túnel cambia al reiniciarlo.
   Hay que probarlo con un dominio estable.
-- Reinicio del móvil en iOS, si no se hace hoy.
+- Reinicio del móvil en iOS, pendiente de la prueba en iPhone real.
 - Comportamiento con la PWA instalada y varias actualizaciones del Service Worker.
 
 ## Hallazgos para el ADR de sincronización

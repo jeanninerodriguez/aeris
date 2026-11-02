@@ -3,18 +3,22 @@
 PWA del técnico y panel del gerente (Next.js, App Router, TypeScript, Tailwind). Una sola app con
 rutas por rol.
 
-## Estado (T08, entrega 2)
+## Estado
 
-Base de arranque: Next.js 16.4.3, React 19.3.1, TypeScript estricto, Tailwind 4.3.3 y
-`@aeris/tokens` (workspace). Fuera de esta entrega: next-intl, Service Worker/PWA, cliente OpenAPI,
-Vitest, selector de idioma y de tema, página de estado de la API.
+Next.js 16.4.3, React 19.3.1, TypeScript estricto, Tailwind 4.3.3, next-intl 4.14.9 (catálogos es /
+en), `@aeris/tokens` y `@aeris/api-client` (workspace). Todavía no hay Service Worker/PWA, ni uso de
+TanStack Query (falta el `QueryClientProvider`), ni Vitest: los tests actuales usan `node --test`.
 
 - Tipografías: `next/font/google` autoalojadas (Montserrat 600/700 en `--font-titulos`, Inter
   400/600/700 en `--font-texto`). Se descargan al compilar; no hay llamadas a Google al ejecutar.
-- Tema: sigue a `prefers-color-scheme`; `<html data-theme="light|dark">` lo fuerza.
+- Tema: sigue a `prefers-color-scheme`; `<html data-theme="light|dark">` lo fuerza. La elección del
+  selector se guarda en la cookie `aeris_theme`.
+- Idioma: selector en la cabecera; la elección se guarda en la cookie `NEXT_LOCALE`.
 - Puntos de corte: `sm` 360, `md` 768, `lg` 1024 px (sustituyen a los de Tailwind).
 - Foco visible de 2 px (`--focus-ring`) y utilidad `touch-target` (mínimo 44 px).
-- Los textos de `src/app/page.tsx` son provisionales; irán a los catálogos con next-intl.
+- Los textos visibles están en `messages/es.json` y `messages/en.json`, nunca en el código.
+- `/status` muestra si la API responde (consulta `API_URL` en cada petición, solo desde el servidor);
+  necesita la API en marcha para mostrar «disponible».
 
 ## Comandos
 
@@ -22,8 +26,10 @@ Desde la raíz del repositorio:
 
 ```bash
 pnpm install
+cp -n apps/web/.env.example apps/web/.env.local   # solo la primera vez; define API_URL
 pnpm --filter @aeris/web dev          # http://localhost:3000
 pnpm --filter @aeris/web lint
 pnpm --filter @aeris/web typecheck
+pnpm --filter @aeris/web test         # node --test sobre apps/web/test
 pnpm --filter @aeris/web build
 ```

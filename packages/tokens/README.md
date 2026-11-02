@@ -19,7 +19,7 @@ tema claro y oscuro. Paquete privado, sin dependencias.
 ## Uso
 
 Desde una app con Tailwind 4: `@import "tailwindcss"; @import "@aeris/tokens/tokens.css";`
-(cuando el paquete se enlace en el workspace). Utilidades: `bg-surface`, `bg-surface-raised`,
+(`apps/web` ya lo usa así desde el workspace). Utilidades: `bg-surface`, `bg-surface-raised`,
 `text-ink`, `text-ink-muted`, `border-line`, `border-border-control`, `text-link`, `bg-action`,
 `text-on-action`, `ring-focus-ring`, `bg-estado-ok-fondo text-estado-ok`, `rounded-md`,
 `text-body`, etc.
@@ -28,8 +28,8 @@ Desde una app con Tailwind 4: `@import "tailwindcss"; @import "@aeris/tokens/tok
 
 - Por defecto sigue al sistema (`prefers-color-scheme`).
 - `<html data-theme="light">` fuerza el claro; `data-theme="dark"` fuerza el oscuro.
-- Cómo se guarda la elección del usuario lo decide T08 (no son datos sensibles, pero no es
-  cometido de este paquete).
+- Cómo se guarda la elección del usuario no es cometido de este paquete. `apps/web` la guarda en la
+  cookie `aeris_theme`.
 
 ### Tipografías
 
@@ -37,9 +37,9 @@ Desde una app con Tailwind 4: `@import "tailwindcss"; @import "@aeris/tokens/tok
 normalmente con la opción `variable` de `next/font`. Las utilidades `font-heading`, `font-body` y
 `font-sans` las leen y, si no existen, usan la pila de reserva del sistema.
 
-Esta entrega no carga fuentes: no hay `next/font` todavía, así que `preview.html` y los valores de
-reserva usan fuentes del sistema, y no hay llamadas a Google Fonts. Autoalojar Montserrat e Inter
-(propuesta: sí, por RGPD y offline) queda para T08, pendiente de que lo decida la fundadora.
+Este paquete no carga fuentes: `preview.html` y los valores de reserva usan fuentes del sistema, y
+no hay llamadas a Google Fonts. `apps/web` rellena las variables con `next/font` y las autoaloja
+(se descargan al compilar, sin llamadas a Google al ejecutar).
 
 ### Naranja
 
@@ -51,9 +51,9 @@ archivo de `apps/` o `packages/` fuera de este paquete (`tokens.css`, `tokens.js
 ## Comandos
 
 ```bash
-cd packages/tokens
-npm test            # o: node --test "test/*.test.mjs"
-npm run contrast    # o: node scripts/contrast.mjs   (--md para tabla Markdown)
+cd ~/aeris
+pnpm --filter @aeris/tokens test        # o: node --test "test/*.test.mjs" dentro de packages/tokens
+pnpm --filter @aeris/tokens contrast    # o: node scripts/contrast.mjs   (--md para tabla Markdown)
 ```
 
 Para ver las muestras, abre `packages/tokens/preview.html` en el navegador y usa el selector
@@ -128,6 +128,6 @@ valor a unos pocos. Para el resto se usa **provisionalmente el valor del prototi
    16 px, incluidos), pero la escala completa de «tokens de tipo» (`titulo-pantalla`,
    `titulo-app`, `dato`) y `space-*` no tiene valores en los documentos leídos, y no se incluyen.
    Tailwind ya usa pasos de 4 px. El Manual dice cargar las fuentes desde Google Fonts; aquí no
-   se carga ninguna (ver «Tipografías»).
+   se carga ninguna en el paquete (la app sí; ver «Tipografías»).
 6. **Pilas de reserva:** el prototipo pone `'Montserrat', Inter, …` y `'Inter', system-ui, …`.
    Aquí la reserva no nombra las familias porque las apps rellenan las variables con `next/font`.

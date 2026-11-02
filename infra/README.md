@@ -1,6 +1,6 @@
 # infra
 
-Docker Compose local (PostgreSQL y almacenamiento S3) y scripts de despliegue. Los volúmenes
+Docker Compose local (PostgreSQL y almacenamiento S3) y scripts de apoyo. Los volúmenes
 locales no se versionan. **Todo lo de este directorio es solo para desarrollo local.**
 
 ## Servicios
@@ -19,26 +19,36 @@ nombre son `aeris_postgres_data`, `aeris_garage_meta` y `aeris_garage_data`.
 Desde la raíz del repositorio:
 
 ```bash
-cp .env.example .env        # solo la primera vez; .env está ignorado por git
-docker compose -f infra/docker-compose.yml --env-file .env up -d
+cp -n .env.example .env     # solo la primera vez; no sobrescribe si ya existe; .env está ignorado por git
+docker compose --env-file .env -f infra/docker-compose.yml up -d
 infra/scripts/init-storage.sh   # layout, bucket aeris-dev privado, clave de desarrollo y CORS
-docker compose -f infra/docker-compose.yml --env-file .env ps   # ambos «healthy»
+docker compose --env-file .env -f infra/docker-compose.yml ps   # ambos «healthy»
 ```
 
 `init-storage.sh` es idempotente: se puede ejecutar cuantas veces haga falta. Hay que lanzarlo una
 vez tras crear los volúmenes (primer arranque o tras `down -v`).
 
-## Parada
+Siempre con `--env-file .env -f infra/docker-compose.yml`: sin `--env-file`, Compose no encuentra el
+`.env` de la raíz y un `up` recrearía los contenedores con variables vacías.
+
+## Parada y reinicio
 
 ```bash
-docker compose -f infra/docker-compose.yml --env-file .env down       # conserva los datos
-docker compose -f infra/docker-compose.yml --env-file .env down -v    # borra también los volúmenes
+docker compose --env-file .env -f infra/docker-compose.yml stop       # pausa sin borrar nada (lo habitual)
+docker compose --env-file .env -f infra/docker-compose.yml start      # reanuda lo pausado
+docker compose --env-file .env -f infra/docker-compose.yml restart    # reinicia ambos servicios
+docker compose --env-file .env -f infra/docker-compose.yml logs --tail 50 postgres   # o garage
+docker compose --env-file .env -f infra/docker-compose.yml down       # quita los contenedores, conserva los datos
+docker compose --env-file .env -f infra/docker-compose.yml down -v    # borra también los volúmenes
 ```
+
+**`down -v` borra los datos** (PostgreSQL y Garage) y no se usa sin decisión de la fundadora. Tras un
+`down -v` hay que repetir `infra/scripts/init-storage.sh` y `provision_roles.py`.
 
 ## Conectar con PostgreSQL
 
 ```bash
-docker compose -f infra/docker-compose.yml --env-file .env exec postgres psql -U aeris_dev -d aeris
+docker compose --env-file .env -f infra/docker-compose.yml exec postgres psql -U aeris_dev -d aeris
 # o, con psql instalado en tu máquina:
 PGPASSWORD=dev-only-change-me psql -h 127.0.0.1 -p 5432 -U aeris_dev -d aeris
 ```
@@ -81,6 +91,7 @@ de la empresa nueva (`SELECT set_config('app.tenant_id', '<uuid>', true)` en la 
 El 26/10/2026 la imagen oficial de MinIO no se puede descargar (`minio/minio` en Docker Hub:
 «pull access denied»; `quay.io/minio/minio`: `no such manifest` / `401`, también con tags antiguos).
 No se usan imágenes de terceros sin procedencia clara. La fundadora decidió usar **Garage** con
-la imagen oficial `dxflrs/garage` y tag fijo. Es **solo para desarrollo local**: el almacenamiento
-de producción se elige en T15 (hosting). Detalle en
+la imagen oficial `dxflrs/garage` y tag fijo. Es **solo para desarrollo local**. Decisión de la
+fundadora del 2/11/2026: «todo en local (PostgreSQL, Garage y Mailpit) hasta antes de E8; producción
+pendiente, coste cero y configuración solo por entorno». Detalle en
 [`docs/adr/0005-almacenamiento-local.md`](../docs/adr/0005-almacenamiento-local.md).

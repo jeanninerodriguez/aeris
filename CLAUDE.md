@@ -72,11 +72,12 @@ registro autoservicio, otros idiomas. Lista completa: Maestro, secciones 9 y 13.
 | Trabajos | Tabla de trabajos en PostgreSQL o BackgroundTasks; Redis solo si el volumen lo justifica |
 | Tests | pytest, httpx, testcontainers, factory_boy; Vitest, Testing Library, MSW; Playwright |
 | CI/CD | GitHub Actions |
-| Hosting y email transaccional | [PENDIENTE] se decide en E0, todo en región UE |
+| Hosting y email transaccional | [PENDIENTE] hasta antes de E8: todo en local (PostgreSQL, Garage y Mailpit); producción con coste cero, región UE y configuración solo por entorno (decisión de la fundadora del 2/11/2026) |
 
 Nota sobre CORS en Garage local (ADR 0005): Garage compara las cabeceras de CORS sin ignorar
 mayúsculas; las reglas se escriben en minúsculas (`content-type`), como las envía el navegador.
-El almacenamiento de producción sigue [PENDIENTE] para el cierre de E0 (9/11).
+Decisión de la fundadora del 2/11/2026: todo en local (PostgreSQL, Garage y Mailpit) hasta antes de
+E8; producción [PENDIENTE], coste cero y configuración solo por entorno.
 
 Sin Kubernetes ni microservicios. Monolito modular. No añadir dependencias sin justificarlo y
 proponerlo antes.

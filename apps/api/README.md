@@ -17,13 +17,22 @@ curl -i http://127.0.0.1:8000/api/v1/health
 curl http://127.0.0.1:8000/openapi.json
 
 uv run pytest
+uv run pytest tests/test_tenant_isolation.py tests/test_tenancy_http.py   # aislamiento entre empresas, como aeris_app
 uv run ruff format --check . && uv run ruff check .
 uv run mypy
+
+uv run python scripts/export_openapi.py     # escribe packages/api-client/openapi.json
 ```
 
 La API conecta como `aeris_app` y Alembic como `aeris_owner` (`AERIS_*` del `.env`); `POSTGRES_*`
 (superusuario) solo lo usa `provision_roles.py`. Los tests de migraciones y aislamiento usan
 testcontainers (necesitan Docker) y no tocan la base de desarrollo.
+
+Cuando cambia un modelo o un endpoint hay que regenerar el cliente de `packages/api-client`: desde
+la raíz, `pnpm api-client` (exporta el OpenAPI y regenera tipos, Zod y hooks en un paso).
+
+**Una migración ya aplicada no se edita**: cualquier cambio va en una migración nueva.
+`alembic downgrade base` solo en desarrollo.
 
 La configuración sale de variables de entorno (las `POSTGRES_*` del `.env` de la raíz, y
 opcionalmente `POSTGRES_HOST`, `POSTGRES_PORT`, `LOG_LEVEL`). El test que usa la BD real se omite
