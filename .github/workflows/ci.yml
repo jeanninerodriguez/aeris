@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Valores de desarrollo ficticios (mismos nombres que .env.example). Sin secretos.
+env:
+  POSTGRES_USER: aeris_dev
+  POSTGRES_PASSWORD: dev-only-change-me
+  POSTGRES_DB: aeris
+  POSTGRES_HOST: 127.0.0.1
+  POSTGRES_PORT: "5432"
+  AERIS_OWNER_PASSWORD: dev-only-owner-change-me
+  AERIS_APP_PASSWORD: dev-only-app-change-me
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @aeris/web lint
+      - run: pnpm --filter @aeris/web typecheck
+      - run: pnpm --filter @aeris/web test
+      - run: pnpm --filter @aeris/tokens test
+
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_USER: aeris_dev
+          POSTGRES_PASSWORD: dev-only-change-me
+          POSTGRES_DB: aeris
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aeris_dev -d aeris"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: 0.13.5
+          python-version-file: .python-version
+      - run: uv sync --frozen
+      - run: uv run python scripts/provision_roles.py
+      - run: uv run alembic upgrade head
+      # -rs lista lo omitido; test_tenant_isolation.py corre como aeris_app (testcontainers).
+      - run: uv run pytest -rs
+
+  api-client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: 0.13.5
+          python-version-file: .python-version
+      - run: pnpm install --frozen-lockfile
+      - run: cd apps/api && uv sync --frozen
+      - run: pnpm api-client
+      - run: git diff --exit-code

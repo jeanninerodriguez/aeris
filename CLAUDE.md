@@ -205,6 +205,36 @@ pnpm --filter @aeris/api-client typecheck             # si se ha tocado el clien
 git status && git diff                                # revisar qué cambia (solo lectura)
 ```
 
+### Reproducir el CI en local
+
+El CI (`.github/workflows/ci.yml`, en push y pull request a `main`) ejecuta estos tres trabajos;
+`prototypes/` queda fuera. Para repetirlos, desde `~/aeris` y con Docker en marcha:
+
+```bash
+# web
+pnpm install --frozen-lockfile
+pnpm --filter @aeris/web lint && pnpm --filter @aeris/web typecheck
+pnpm --filter @aeris/web test && pnpm --filter @aeris/tokens test
+
+# api: PostgreSQL desechable (el CI usa un service container con la misma imagen), en el puerto 5433
+docker run -d --rm --name ci-pg -e POSTGRES_USER=aeris_dev -e POSTGRES_PASSWORD=dev-only-change-me \
+  -e POSTGRES_DB=aeris -p 127.0.0.1:5433:5432 postgres:17.6-alpine
+cd apps/api
+export POSTGRES_USER=aeris_dev POSTGRES_PASSWORD=dev-only-change-me POSTGRES_DB=aeris \
+  POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5433 \
+  AERIS_OWNER_PASSWORD=dev-only-owner-change-me AERIS_APP_PASSWORD=dev-only-app-change-me
+uv sync --frozen && uv run python scripts/provision_roles.py && uv run alembic upgrade head
+uv run pytest -rs          # los 19 tests de aislamiento corren como aeris_app; no debe haber omitidos
+docker stop ci-pg; cd ../..
+
+# api-client: debe terminar sin diferencias
+pnpm api-client && git diff --exit-code
+```
+
+Los tests de la API levantan su propio PostgreSQL con testcontainers; el contenedor de arriba solo
+comprueba la provisión de roles y las migraciones como en el CI. Las acciones de GitHub van fijadas
+por SHA completo; al actualizarlas, comprueba el SHA en el repositorio oficial de cada acción.
+
 ### Prototipo PWA (temporal: se borra o archiva al cerrar E0)
 
 Código desechable en `prototypes/pwa-offline`, solo datos ficticios, siempre en el puerto **3100**
