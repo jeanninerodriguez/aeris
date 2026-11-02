@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>{{ labels.doc_title }} {{ header.wo_number }}</title>
+</head>
+<body>
+  <header class="head">
+    {% if logo_url %}<img src="{{ logo_url }}" alt="Aeris">{% else %}<span class="logo-text">Aeris</span>{% endif %}
+    <div class="meta">
+      <h1>{{ labels.doc_title }}</h1>
+      <div>{{ labels.wo_number }}: <strong>{{ header.wo_number }}</strong></div>
+      <div>{{ labels.date }}: {{ header.date }} · {{ labels.technician }}: {{ header.technician }}</div>
+    </div>
+  </header>
+  <p class="subtitle">{{ labels.doc_subtitle }}</p>
+
+  <section class="grid3" style="margin-top: 5mm;">
+    <div class="card"><h3>{{ labels.customer }}</h3><dl>
+      <dt>{{ labels.customer_name }}</dt><dd>{{ customer.name }}</dd>
+      <dt>{{ labels.customer_tax_id }}</dt><dd>{{ customer.tax_id }}</dd>
+      <dt>{{ labels.customer_contact }}</dt><dd>{{ customer.contact }}</dd></dl></div>
+    <div class="card"><h3>{{ labels.installation }}</h3><dl>
+      <dt>{{ labels.installation_address }}</dt><dd>{{ installation.address }}</dd></dl></div>
+    <div class="card"><h3>{{ labels.equipment }}</h3><dl>
+      <dt>{{ labels.equipment_model }}</dt><dd>{{ equipment.model }}</dd>
+      <dt>{{ labels.equipment_serial }}</dt><dd>{{ equipment.serial }}</dd>
+      <dt>{{ labels.equipment_gas }}</dt><dd>{{ equipment.gas }}</dd></dl></div>
+  </section>
+
+  <h2>{{ labels.measurements }}</h2>
+  <table>
+    <thead><tr><th>{{ labels.meas_point }}</th><th>{{ labels.meas_value }}</th><th>{{ labels.meas_unit }}</th>
+      <th>{{ labels.meas_ref }}</th><th>{{ labels.meas_state }}</th></tr></thead>
+    <tbody>
+    {% for name, value, unit, ref, state in measurements %}
+      <tr><td>{{ name }}</td><td><strong>{{ value }}</strong></td><td>{{ unit }}</td><td>{{ ref }}</td>
+        <td><span class="chip {{ state }}">{{ labels['state_' ~ state] }}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>{{ labels.checklist }}</h2>
+  {% for group, items in checklist.items() %}
+  <div class="checklist-group">
+    <h3>{{ group }}</h3>
+    <table>
+      <tbody>
+      {% for item, state in items %}
+        <tr><td>{{ item }}</td><td style="width: 24mm;"><span class="chip {{ state }}">{{ labels['state_' ~ state] }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+
+  <h2>{{ labels.observations }}</h2>
+  <div class="obs">
+    {% for p in observations %}<p>{{ p }}</p>{% endfor %}
+  </div>
+
+  <h2>{{ labels.signature }}</h2>
+  <div class="sign">
+    <div class="box">
+      <img src="{{ signature_url }}" alt="{{ labels.signature }}">
+      <div class="who">{{ labels.signed_by }}: {{ header.signed_by }} · {{ labels.signed_at }}: {{ header.signed_at }}</div>
+    </div>
+  </div>
+
+  <h2>{{ labels.photos }} ({{ photos|length }})</h2>
+  {% if photos %}
+  <div class="photos">
+    {% for ph in photos %}
+    <figure class="photo">
+      <img src="{{ ph.url }}" alt="{{ labels.photo }} {{ loop.index }}">
+      <figcaption>{{ labels.photo }} {{ loop.index }} · {{ ph.caption }}<br>SHA-256 {{ ph.sha }}…</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">{{ labels.photos_none }}</p>
+  {% endif %}
+  <p class="muted" style="margin-top: 5mm; font-size: 7.5pt;">{{ labels.footer_note }}</p>
+</body>
+</html>

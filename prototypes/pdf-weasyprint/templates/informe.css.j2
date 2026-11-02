@@ -1,0 +1,91 @@
+/* WeasyPrint no admite rangos en font-weight de @font-face ni font-variation-settings en el
+   descriptor: una regla por peso sobre el mismo archivo variable. */
+{% for family, file, weights in [("Montserrat", fonts.montserrat, (600, 700)), ("Inter", fonts.inter, (400, 600))] %}
+{% for w in weights %}@font-face {
+  font-family: "{{ family }}";
+  src: url("{{ file }}");
+  font-weight: {{ w }};
+  font-style: normal;
+}
+{% endfor %}{% endfor %}
+:root {
+{% for name, value in colors.items() %}  --{{ name }}: {{ value }};
+{% endfor %}}
+
+@page {
+  size: A4;
+  margin: 16mm 16mm 22mm 16mm;
+  @bottom-left {
+    content: "{{ labels.hash_label }}: {{ part_hash }}";
+    font: 400 6.5pt "Inter", sans-serif;
+    color: var(--ink-muted);
+    vertical-align: top;
+    padding-top: 4mm;
+    border-top: 0.5pt solid var(--line);
+  }
+  @bottom-right {
+    content: "{{ labels.page }} " counter(page) " {{ labels.of }} " counter(pages);
+    font: 600 8pt "Inter", sans-serif;
+    color: var(--ink-muted);
+    vertical-align: top;
+    padding-top: 4mm;
+    border-top: 0.5pt solid var(--line);
+    width: 30mm;
+  }
+}
+
+html { font: 400 9.5pt/1.45 "Inter", sans-serif; color: var(--ink); }
+h1, h2, h3 { font-family: "Montserrat", sans-serif; margin: 0; color: var(--ink); }
+h1 { font-weight: 700; font-size: 16pt; margin-bottom: 1mm; }
+h2 {
+  font-weight: 600; font-size: 11.5pt; margin: 7mm 0 2.5mm;
+  padding-bottom: 1.2mm; border-bottom: 1pt solid var(--brand-cian);
+  break-after: avoid;
+}
+
+.head { display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 4mm; border-bottom: 1.5pt solid var(--brand-cian); }
+.head img { height: 13mm; width: auto; }
+.head .logo-text { font: 700 20pt "Montserrat", sans-serif; color: var(--brand-cian); }
+.head .meta { text-align: right; font-size: 8.5pt; color: var(--ink-muted); line-height: 1.5; }
+.head .meta strong { color: var(--ink); }
+.subtitle { color: var(--ink-muted); margin: 3mm 0 0; font-size: 9pt; }
+
+.grid3 { display: flex; gap: 4mm; }
+.card { flex: 1; border: 0.75pt solid var(--line); border-radius: 2mm; padding: 3mm 3.5mm;
+  background: var(--surface-raised); break-inside: avoid; }
+.card h3 { font-weight: 600; font-size: 9pt; color: var(--azul-profundo); margin-bottom: 1.5mm; }
+.card dl { margin: 0; }
+.card dt { font-size: 7.5pt; color: var(--ink-muted); margin-top: 1.2mm; }
+.card dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+th { text-align: left; font: 600 7.5pt "Inter", sans-serif; color: var(--ink-muted);
+  background: var(--estado-neutro-fondo); padding: 1.6mm 2mm; border-bottom: 0.75pt solid var(--line); }
+td { padding: 1.5mm 2mm; border-bottom: 0.5pt solid var(--line); }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+
+.chip { display: inline-block; padding: 0.4mm 2mm; border-radius: 2mm; font: 600 7.5pt "Inter", sans-serif; }
+.chip.ok { background: var(--estado-ok-fondo); color: var(--estado-ok); }
+.chip.warn { background: var(--estado-aviso-fondo); color: var(--estado-aviso); }
+.chip.alert { background: var(--estado-alerta-fondo); color: var(--estado-alerta); }
+.chip.na { background: var(--estado-neutro-fondo); color: var(--estado-neutro); }
+
+.checklist-group { margin-bottom: 3mm; break-inside: avoid; }
+.checklist-group h3 { font-weight: 600; font-size: 9pt; margin: 2mm 0 1mm; }
+
+.obs p { margin: 0 0 2.6mm; text-align: left; hyphens: auto; }
+
+.sign { display: flex; gap: 6mm; align-items: flex-end; break-inside: avoid; margin-top: 2mm; }
+.sign .box { flex: 1; border: 0.75pt solid var(--line); border-radius: 2mm; padding: 3mm; }
+.sign img { height: 22mm; width: auto; display: block; }
+.sign .who { font-size: 8pt; color: var(--ink-muted); margin-top: 1.5mm; }
+
+.photos { display: flex; flex-wrap: wrap; gap: 4mm; }
+.photo { width: calc(50% - 2mm); break-inside: avoid; }
+.photo img { width: 100%; height: 62mm; object-fit: cover; border-radius: 1.5mm;
+  border: 0.5pt solid var(--line); display: block; }
+.photo figcaption { font-size: 7.5pt; color: var(--ink-muted); margin-top: 1mm; line-height: 1.35; }
+.photo figure, figure.photo { margin: 0; }
+.muted { color: var(--ink-muted); }
