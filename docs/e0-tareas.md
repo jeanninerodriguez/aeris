@@ -252,11 +252,12 @@ archivos; los commits los haces tú (§11).
 
 - **Objetivo:** ver si WeasyPrint genera un informe con fotos en un tiempo razonable.
 - **Agente:** backend-dev.
-- **Archivos (desechables):** `prototypes/pdf/` (plantilla Jinja2 mínima con cabecera de marca,
-  datos ficticios, 12 y 40 fotos de ejemplo), `Dockerfile` con las librerías del sistema,
-  medición de tiempo y tamaño.
+- **Archivos (desechables):** `prototypes/pdf-weasyprint/` (plantilla Jinja2 con cabecera de marca,
+  datos ficticios, casos de 0, 12, 20 y 40 fotos de ejemplo), `Dockerfile` con las librerías del
+  sistema, medición de tiempo, tamaño y memoria.
 - **Cómo compruebo:** el PDF se abre bien, con tipografías de marca y fotos; tiempo y tamaño con 12 y
-  40 fotos anotados; se genera en segundo plano sin bloquear la API.
+  40 fotos anotados (también 0 y 20). **«Se genera en segundo plano sin bloquear la API» se traslada
+  a E6** (decisión de la fundadora del 2/11/2026): requiere integrarlo en la API real.
 - **Depende de:** T02, T04.
 - **Necesito de ti:** fotos de ejemplo **ficticias o propias**; nunca la carpeta «Fotos referencia»
   (`CLAUDE.md` §10). Un umbral que consideres aceptable (propongo < 30 s con 12 fotos).

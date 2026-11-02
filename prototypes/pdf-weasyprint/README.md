@@ -1,6 +1,6 @@
 # Prototipo 3 · PDF con WeasyPrint (E0, riesgo «PDF lento o pesado con muchas fotos»)
 
-**Código desechable. Solo datos ficticios.** Genera un «Informe de intervención» A4 con 0, 20 y 40
+**Código desechable. Solo datos ficticios.** Genera un «Informe de intervención» A4 con 0, 12, 20 y 40
 fotos y mide tiempo, páginas, tamaño, memoria y fuentes embebidas. Se borra o archiva al cerrar E0.
 Proyecto uv aparte (`pyproject.toml` y `uv.lock` propios), fuera del workspace de pnpm y del CI,
 como `prototypes/pwa-offline`.
@@ -34,7 +34,7 @@ Salida: `out/informe-00-fotos.pdf`, `informe-20-fotos.pdf`, `informe-40-fotos.pd
 de lado largo, ~300 KB; no hay imágenes reales). `out/` no entra en Git.
 
 Variables de entorno opcionales (`-e NOMBRE=valor` en `docker run`): `PDF_PHOTO_COUNTS` (por defecto
-`0,20,40`), `PDF_REPEATS` (repeticiones por caso, `2`), `PDF_TARGET_SECONDS` (`30`),
+`0,12,20,40`), `PDF_REPEATS` (repeticiones por caso, `2`), `PDF_TARGET_SECONDS` (`30`),
 `PDF_TARGET_PHOTOS` (`20`), `PDF_PHOTO_TARGET_KB` (`300`), `PDF_PHOTO_LONG_SIDE` (`1600`),
 `PDF_OUT_DIR` y `PROTO_ROOT`.
 
@@ -90,19 +90,22 @@ prueba para comprobar que salen escapados.
 
 ## Resultados para el ADR de PDF
 
-Ejecución del 2/11/2026 con la orden de arriba. Host: WSL2 con 24 CPU lógicas, sin límite de CPU ni
+Ejecución del 2/11/2026 con la orden de arriba (casos de la ficha T11: 0, 12, 20 y 40 fotos). Host: WSL2 con 24 CPU lógicas, sin límite de CPU ni
 de memoria en el contenedor. «1.ª vez» incluye la caché de fuentes vacía; «Repetida» es la mejor de
 las siguientes en el mismo proceso. La memoria es el pico del proceso (`ru_maxrss`).
 
 | Fotos | Páginas | PDF (KB) | 1.ª vez (s) | Repetida (s) | Maquetación (s) | Escritura (s) | Memoria máx. (MB) | Fuentes embebidas |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 4 | 78 | 0,78 | 0,56 | 0,26 | 0,31 | 105 | 4/4 |
-| 20 | 9 | 6.030 | 0,92 | 0,94 | 0,55 | 0,38 | 107 | 4/4 |
-| 40 | 12 | 11.985 | 1,46 | 1,30 | 0,99 | 0,31 | 111 | 4/4 |
+| 0 | 4 | 78 | 0,82 | 0,55 | 0,24 | 0,31 | 105 | 4/4 |
+| 12 | 7 | 3.644 | 0,91 | 0,83 | 0,42 | 0,40 | 106 | 4/4 |
+| 20 | 9 | 6.030 | 1,08 | 0,83 | 0,53 | 0,29 | 107 | 4/4 |
+| 40 | 12 | 11.985 | 1,33 | 1,17 | 0,86 | 0,32 | 111 | 4/4 |
 
-- **Objetivo (20 fotos en menos de 30 s): cumple con mucho margen** (0,92 s).
-- Otra ejecución con las fuentes ya correctas dio 0,90 s (20 fotos) y 1,26 s (40 fotos): la
-  variación entre ejecuciones es de unas décimas de segundo y no cambia la conclusión.
+- **Objetivo (20 fotos en menos de 30 s): cumple con mucho margen** (1,08 s). Con 12 fotos, el caso
+  de la ficha T11, 0,91 s.
+- Las ejecuciones anteriores con las fuentes ya correctas dieron entre 0,90 y 1,08 s (20 fotos) y
+  entre 1,26 y 1,46 s (40 fotos): la variación entre ejecuciones es de unas décimas de segundo y no
+  cambia la conclusión.
 - **El riesgo real es el peso, no el tiempo:** ≈300 KB por foto, 6 MB con 20 fotos y 12 MB con 40.
   Un informe de 40 fotos puede rozar el límite de adjuntos de algunos correos (10–25 MB según el
   servidor). Para el ADR: decidir un tope de fotos por informe, un enlace de descarga en lugar de
@@ -116,5 +119,7 @@ las siguientes en el mismo proceso. La memoria es el pico del proceso (`ru_maxrs
 - **Máquina de desarrollo con 24 CPU.** En el hosting de producción (coste cero, pocas CPU) los
   tiempos pueden ser varias veces mayores; no se ha medido con límites de CPU (`--cpus`).
 - **Un solo informe a la vez.** No se ha probado concurrencia ni informes seguidos en producción.
+- **Generación en segundo plano sin bloquear la API:** no se prueba aquí; se traslada a E6 (decisión
+  de la fundadora del 2/11/2026), porque requiere integrarlo en la API real.
 - No se ha probado `optimize_images`, PDF/A ni el envío por email.
 - Plantilla de prototipo: no es la plantilla final del Manual de marca ni incluye el informe real.
