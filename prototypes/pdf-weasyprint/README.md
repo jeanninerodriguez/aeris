@@ -38,6 +38,41 @@ Variables de entorno opcionales (`-e NOMBRE=valor` en `docker run`): `PDF_PHOTO_
 `PDF_TARGET_PHOTOS` (`20`), `PDF_PHOTO_TARGET_KB` (`300`), `PDF_PHOTO_LONG_SIDE` (`1600`),
 `PDF_OUT_DIR` y `PROTO_ROOT`.
 
+## Enviar el PDF por correo (Mailpit)
+
+`src/send_pdf.py` envía por SMTP (`smtplib`, sin SDK de proveedor) el PDF de 20 fotos como adjunto.
+Lee la configuración solo del entorno: `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `EMAIL_FROM` y
+`EMAIL_TO` son obligatorias (si falta alguna, termina con un mensaje claro); `SMTP_USER` y
+`SMTP_PASSWORD` son opcionales (con las dos se hace login); `PDF_SEND_FILE` cambia el PDF.
+`SMTP_TLS=true` usa STARTTLS (puerto 587); el SSL implícito (465) no está soportado.
+
+```bash
+# 1. Mailpit en marcha (desde ~/aeris; solo ese servicio, no recrea postgres ni garage).
+docker compose --env-file .env -f infra/docker-compose.yml up -d mailpit
+
+# 2. Desde prototypes/pdf-weasyprint, con el PDF de 20 fotos ya generado (run_cases.py) y la
+#    imagen reconstruida (docker build ...). Opciones nuevas respecto al caso anterior:
+#    --network aeris_default   se une solo a la red de Compose donde está Mailpit (no usa el host)
+#    -v ...:ro                 la carpeta out/ en solo lectura (el script solo lee el PDF)
+#    -e ...                    configuración por entorno, con los valores locales de .env.example
+docker run --rm --network aeris_default --read-only --tmpfs /tmp --cap-drop ALL \
+  --security-opt no-new-privileges -v "$PWD/out:/app/out:ro" \
+  -e SMTP_HOST=mailpit -e SMTP_PORT=1025 -e SMTP_TLS=false \
+  -e SMTP_USER=dev-user -e SMTP_PASSWORD=dev-only-smtp-password \
+  -e EMAIL_FROM=aeris@example.test -e EMAIL_TO=destino@example.test \
+  aeris-proto-pdf python src/send_pdf.py
+```
+
+Dentro del contenedor el host es `SMTP_HOST=mailpit` y el puerto el interno, 1025. Desde el host
+(sin contenedor) sería `SMTP_HOST=127.0.0.1` y `SMTP_PORT=1025` (el de `MAILPIT_SMTP_PORT`). El
+correo se ve en `http://127.0.0.1:8025`. No se pasa el `.env` entero al contenedor, para no
+exponerle credenciales que no necesita.
+
+**Resultado (2/11/2026):** el correo con el PDF de 20 fotos (6.030 KB) llegó a Mailpit con 1 adjunto
+y el SHA-256 del adjunto descargado de la API de Mailpit coincide con el del archivo enviado. El
+mensaje completo pesa 8,45 MB, porque el adjunto viaja en base64 (~+37 %): un PDF de 6 MB cuenta
+como ~8,2 MB frente al límite del servidor de correo. Con 40 fotos (12 MB) serían ~16,5 MB.
+
 ## Qué hay
 
 | Ruta | Contenido |
@@ -49,6 +84,7 @@ Variables de entorno opcionales (`-e NOMBRE=valor` en `docker run`): `PDF_PHOTO_
 | `assets/logo-a.svg` | Logo A, decodificado sin modificar de `LOGOS.a` en `docs/referencia/Aeris_prototipo_pantallas_v10.html` (línea 1922). Sin referencias externas: solo `xmlns` de W3C, sin `href`, `url()`, `<image>`, `<script>` ni `<style>` |
 | `fonts/` | Montserrat e Inter variables (OFL), con `OFL-Montserrat.txt` y `OFL-Inter.txt` |
 | `src/fetcher.py` | `url_fetcher` restringido |
+| `src/send_pdf.py` | Envío del PDF por SMTP (ver arriba) |
 | `src/render.py`, `generate.py`, `run_cases.py` | Render, medición de un caso (proceso aparte) y orquestación |
 
 El informe lleva cabecera con logo, cliente, instalación y equipo, tabla de mediciones, checklist,
@@ -121,5 +157,6 @@ las siguientes en el mismo proceso. La memoria es el pico del proceso (`ru_maxrs
 - **Un solo informe a la vez.** No se ha probado concurrencia ni informes seguidos en producción.
 - **Generación en segundo plano sin bloquear la API:** no se prueba aquí; se traslada a E6 (decisión
   de la fundadora del 2/11/2026), porque requiere integrarlo en la API real.
-- No se ha probado `optimize_images`, PDF/A ni el envío por email.
+- No se ha probado `optimize_images` ni PDF/A. El envío por email solo se ha probado contra Mailpit
+  (sin TLS), no contra un proveedor real.
 - Plantilla de prototipo: no es la plantilla final del Manual de marca ni incluye el informe real.

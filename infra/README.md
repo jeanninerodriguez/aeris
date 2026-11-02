@@ -1,6 +1,6 @@
 # infra
 
-Docker Compose local (PostgreSQL y almacenamiento S3) y scripts de apoyo. Los volúmenes
+Docker Compose local (PostgreSQL, almacenamiento S3 y bandeja de correo) y scripts de apoyo. Los volúmenes
 locales no se versionan. **Todo lo de este directorio es solo para desarrollo local.**
 
 ## Servicios
@@ -10,9 +10,13 @@ locales no se versionan. **Todo lo de este directorio es solo para desarrollo lo
 | PostgreSQL 17 | `postgres:17.6-alpine` | `127.0.0.1:5432` |
 | Garage (API S3) | `dxflrs/garage:v2.5.0` | `http://127.0.0.1:3900` |
 | Garage (API de administración) | igual | `http://127.0.0.1:3903` (`/health` sin token) |
+| Mailpit (SMTP) | `axllent/mailpit:v1.32.0` | `127.0.0.1:1025` |
+| Mailpit (bandeja web) | igual | `http://127.0.0.1:8025` |
 
 Todos los puertos se publican solo en `127.0.0.1`. Garage no tiene consola web. Los volúmenes con
-nombre son `aeris_postgres_data`, `aeris_garage_meta` y `aeris_garage_data`.
+nombre son `aeris_postgres_data`, `aeris_garage_meta` y `aeris_garage_data`. Mailpit no tiene
+volumen. Los puertos de Mailpit son `MAILPIT_SMTP_PORT` y `MAILPIT_WEB_PORT` (por defecto 1025 y
+8025; `SMTP_PORT` es solo de la aplicación).
 
 ## Arranque
 
@@ -22,7 +26,7 @@ Desde la raíz del repositorio:
 cp -n .env.example .env     # solo la primera vez; no sobrescribe si ya existe; .env está ignorado por git
 docker compose --env-file .env -f infra/docker-compose.yml up -d
 infra/scripts/init-storage.sh   # layout, bucket aeris-dev privado, clave de desarrollo y CORS
-docker compose --env-file .env -f infra/docker-compose.yml ps   # ambos «healthy»
+docker compose --env-file .env -f infra/docker-compose.yml ps   # los servicios «healthy»
 ```
 
 `init-storage.sh` es idempotente: se puede ejecutar cuantas veces haga falta. Hay que lanzarlo una
@@ -95,3 +99,21 @@ la imagen oficial `dxflrs/garage` y tag fijo. Es **solo para desarrollo local**.
 fundadora del 2/11/2026: «todo en local (PostgreSQL, Garage y Mailpit) hasta antes de E8; producción
 pendiente, coste cero y configuración solo por entorno». Detalle en
 [`docs/adr/0005-almacenamiento-local.md`](../docs/adr/0005-almacenamiento-local.md).
+
+## Correo (Mailpit)
+
+Bandeja de correo solo para desarrollo: recibe por SMTP y **no envía nada fuera**. Los mensajes
+viven en el contenedor y se pierden al recrearlo. Se puede levantar solo, sin tocar PostgreSQL ni
+Garage:
+
+```bash
+docker compose --env-file .env -f infra/docker-compose.yml up -d mailpit
+```
+
+- Bandeja: `http://127.0.0.1:8025`. SMTP desde el host: `127.0.0.1:1025` (`SMTP_HOST=127.0.0.1`).
+- Desde un contenedor unido a la red de Compose (`aeris_default`): `SMTP_HOST=mailpit`, puerto 1025.
+- Sin cifrado y aceptando cualquier usuario y contraseña (`MP_SMTP_AUTH_ACCEPT_ANY`): así se prueba
+  el mismo camino de login que usará producción. Solo local.
+- La aplicación lee `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD` y
+  `EMAIL_FROM` del entorno. En producción cambian host, puerto, TLS, credenciales y remitente
+  (ver comentario en `.env.example`).

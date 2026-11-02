@@ -113,7 +113,7 @@ Referencia rápida; el detalle está en [`infra/README.md`](infra/README.md),
 [`prototypes/pwa-offline/README.md`](prototypes/pwa-offline/README.md). No inventar comandos que no
 existan en el repositorio. Todos los comandos de infraestructura se lanzan desde `~/aeris`.
 
-### Infraestructura (Docker: PostgreSQL y Garage)
+### Infraestructura (Docker: PostgreSQL, Garage y Mailpit)
 
 Siempre con `--env-file .env -f infra/docker-compose.yml`: sin `--env-file`, Compose no encuentra el
 `.env` de la raíz y un `up` recrearía los contenedores con variables vacías.
@@ -124,11 +124,15 @@ docker compose --env-file .env -f infra/docker-compose.yml ps         # ver el e
 docker compose --env-file .env -f infra/docker-compose.yml up -d      # arrancar en segundo plano
 docker compose --env-file .env -f infra/docker-compose.yml stop       # pausar sin borrar nada
 docker compose --env-file .env -f infra/docker-compose.yml start      # reanudar lo pausado
-docker compose --env-file .env -f infra/docker-compose.yml restart    # reiniciar ambos servicios
-docker compose --env-file .env -f infra/docker-compose.yml logs --tail 50 postgres   # últimas líneas del log (o garage)
+docker compose --env-file .env -f infra/docker-compose.yml restart    # reiniciar los servicios
+docker compose --env-file .env -f infra/docker-compose.yml up -d mailpit   # solo la bandeja de correo; no toca postgres ni garage
+docker compose --env-file .env -f infra/docker-compose.yml logs --tail 50 postgres   # últimas líneas del log (o garage, mailpit)
 cp -n .env.example .env               # solo la primera vez; no sobrescribe si ya existe; .env no se sube a Git
 infra/scripts/init-storage.sh         # bucket, clave y CORS de Garage; idempotente; tras crear los volúmenes
 ```
+
+Bandeja de correo (Mailpit, solo local): http://127.0.0.1:8025. Recibe por SMTP en `127.0.0.1:1025`;
+desde un contenedor de la red de Compose (`aeris_default`) el host es `mailpit`. No envía nada fuera.
 
 > **`down -v` borra los datos** (volúmenes de PostgreSQL y Garage). No se usa sin decisión de la
 > fundadora. Tras un `down -v` habría que repetir `init-storage.sh` y `provision_roles.py`.
@@ -255,6 +259,12 @@ repetir los pasos 1 a 4 y reinstalar la PWA en el dispositivo.
     (ajuste de usuario), °C, V, A, kg. Tiempo guardado en minutos, mostrado en horas decimales.
 11. **Plantillas de checklist:** son datos versionados, no código. La OT guarda código y versión de
     la plantilla usada.
+12. **Configuración por entorno:** ninguna URL, host, puerto o credencial escrita en el código;
+    todo sale de variables de entorno (`.env` en local, el entorno del servicio en producción) y
+    cambiar de entorno no obliga a tocar código. Almacenamiento: S3 por boto3 con `endpoint_url`
+    (Garage en local, el proveedor en producción). Correo: SMTP estándar (`smtplib`), sin SDK de
+    proveedor; `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD` y `EMAIL_FROM`
+    (en local los recibe Mailpit).
 
 ## 8. Reglas de dominio que más cuesta cambiar
 

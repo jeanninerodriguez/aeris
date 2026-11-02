@@ -35,5 +35,7 @@
   "page": "Página",
   "of": "de",
   "hash_label": "Hash del parte",
-  "footer_note": "Prototipo desechable · datos ficticios"
+  "footer_note": "Prototipo desechable · datos ficticios",
+  "email_subject": "Informe de intervención (prueba del prototipo)",
+  "email_body": "Adjuntamos el Informe de intervención. Correo de prueba con datos ficticios."
 }
