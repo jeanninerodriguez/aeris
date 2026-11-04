@@ -1,6 +1,6 @@
 # infra
 
-Docker Compose local (PostgreSQL, almacenamiento S3 y bandeja de correo) y scripts de apoyo. Los volúmenes
+Docker Compose local (PostgreSQL, almacenamiento S3, bandeja de correo y, con el perfil `stack`, la API) y scripts de apoyo. Los volúmenes
 locales no se versionan. **Todo lo de este directorio es solo para desarrollo local.**
 
 ## Servicios
@@ -81,6 +81,35 @@ uv run alembic downgrade base              # deshace la 0001 (solo en desarrollo
 Si falta el aprovisionamiento, la API no conecta y `test_health` se omite con un mensaje que lo indica.
 Para dar de alta una empresa a mano como `aeris_owner` hay que fijar antes `app.tenant_id` con el UUID
 de la empresa nueva (`SELECT set_config('app.tenant_id', '<uuid>', true)` en la misma transacción).
+
+## API en contenedor (perfil `stack`, T14)
+
+La API tiene su imagen (`apps/api/Dockerfile`: `python:3.14-slim`, multi-stage con uv y
+`uv sync --frozen`, usuario sin root `aeris` uid 10001, sin uv ni compiladores en la imagen final,
+uvicorn en el 8000). El contexto de build es la raíz; `.dockerignore` excluye `.env*`, `.git`,
+`node_modules`, `.venv`, `prototypes/`, `docs/` y «Fotos referencia».
+
+El servicio `api` solo existe con el perfil `stack`: un `up -d` sin perfil no lo toca. Conecta a
+PostgreSQL por la red de Compose (`postgres:5432`) como `aeris_app` y solo recibe `POSTGRES_DB`,
+`AERIS_APP_*` y `API_LOG_LEVEL`. Puerto publicado solo en `127.0.0.1:${API_PORT}` (8000 por
+defecto). Healthcheck contra `/api/v1/health`: 200 con PostgreSQL arriba, 503 si cae.
+
+```bash
+# Imagen y arranque sin tocar postgres, garage ni mailpit (PostgreSQL ya debe estar sano)
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack build api
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack up -d --no-deps api
+curl -i http://127.0.0.1:8000/api/v1/health
+
+# Migraciones: NO se ejecutan al arrancar. Comando aparte, como aeris_owner (idempotente)
+docker compose --env-file .env -f infra/docker-compose.yml --profile migrate run --rm migrate
+docker compose --env-file .env -f infra/docker-compose.yml --profile migrate run --rm migrate alembic current
+
+# Parar solo la API
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack stop api
+```
+
+Los roles (`provision_roles.py`) se siguen creando desde el anfitrión, con `uv run` en `apps/api`.
+Si PostgreSQL se para con `stop`, la API responde 503 y vuelve a 200 al reanudarlo, sin reiniciarla.
 
 ## Almacenamiento S3 (Garage)
 

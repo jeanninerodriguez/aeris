@@ -131,6 +131,16 @@ cp -n .env.example .env               # solo la primera vez; no sobrescribe si y
 infra/scripts/init-storage.sh         # bucket, clave y CORS de Garage; idempotente; tras crear los volúmenes
 ```
 
+API en contenedor (perfil `stack`; un `up` sin perfil no la toca). Las migraciones no se ejecutan
+al arrancar: van en el servicio `migrate`, aparte. Detalle en `infra/README.md`.
+
+```bash
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack build api
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack up -d --no-deps api   # http://127.0.0.1:8000 (API_PORT)
+docker compose --env-file .env -f infra/docker-compose.yml --profile migrate run --rm migrate    # alembic upgrade head, como aeris_owner
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack stop api
+```
+
 Bandeja de correo (Mailpit, solo local): http://127.0.0.1:8025. Recibe por SMTP en `127.0.0.1:1025`;
 desde un contenedor de la red de Compose (`aeris_default`) el host es `mailpit`. No envía nada fuera.
 

@@ -1,0 +1,41 @@
+# Contexto de build de Docker (la raíz del repositorio). Lo que no se necesita o no debe entrar
+# en una imagen se excluye aquí. Las imágenes copian solo rutas concretas (p. ej. apps/api/src).
+
+# Secretos y entorno (.env.example sigue versionado en Git; en la imagen no hace falta)
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+
+# Material de referencia que nunca entra en una imagen
+Fotos referencia
+**/Fotos referencia
+**/Fotos*referencia*
+
+# Control de versiones, prototipos y documentación
+.git
+.github
+.claude
+prototypes
+docs
+
+# Dependencias y compilación
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.next
+**/dist
+**/build
+**/*.tsbuildinfo
+
+# Caches y cobertura
+**/.ruff_cache
+**/.mypy_cache
+**/.pytest_cache
+**/.coverage
+**/htmlcov
+
+# Datos locales
+infra/volumes

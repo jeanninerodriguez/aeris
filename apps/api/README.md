@@ -37,3 +37,5 @@ la raíz, `pnpm api-client` (exporta el OpenAPI y regenera tipos, Zod y hooks en
 La configuración sale de variables de entorno (las `POSTGRES_*` del `.env` de la raíz, y
 opcionalmente `POSTGRES_HOST`, `POSTGRES_PORT`, `LOG_LEVEL`). El test que usa la BD real se omite
 si PostgreSQL no está disponible.
+
+También hay imagen Docker (`Dockerfile`, perfil `stack` del Compose); ver `infra/README.md`.
