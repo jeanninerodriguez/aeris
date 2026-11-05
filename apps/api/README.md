@@ -38,4 +38,11 @@ La configuración sale de variables de entorno (las `POSTGRES_*` del `.env` de l
 opcionalmente `POSTGRES_HOST`, `POSTGRES_PORT`, `LOG_LEVEL`). El test que usa la BD real se omite
 si PostgreSQL no está disponible.
 
+`HEALTH_DB_TIMEOUT_S` (2 por defecto; entre 0 y 10) es el límite de la comprobación de base de
+datos de `GET /health`, resolución del nombre incluida: `connect_timeout` de psycopg no cubre el DNS.
+Pasado el límite responde 503 sin detalles. **Es un arreglo solo de `/health`.** Pendiente para E1:
+que cualquier petición falle rápido sin base de datos (resolución del nombre incluida), revisando
+también los hilos abandonados: la comprobación corre en un ejecutor propio de 4 hilos y un hilo
+bloqueado en libpq no se puede cancelar, solo termina cuando libpq acaba.
+
 También hay imagen Docker (`Dockerfile`, perfil `stack` del Compose); ver `infra/README.md`.

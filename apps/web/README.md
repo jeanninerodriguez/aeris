@@ -20,6 +20,12 @@ TanStack Query (falta el `QueryClientProvider`), ni Vitest: los tests actuales u
 - `/status` muestra si la API responde (consulta `API_URL` en cada petición, solo desde el servidor);
   necesita la API en marcha para mostrar «disponible».
 
+## En contenedor
+
+`apps/web/Dockerfile` construye la web con salida `standalone` (perfil `stack` de Compose, puerto
+`127.0.0.1:3000`). En el contenedor `API_URL` es `http://api:8000`. Detalle y pruebas en
+[`infra/README.md`](../../infra/README.md).
+
 ## Comandos
 
 Desde la raíz del repositorio:

@@ -139,6 +139,8 @@ docker compose --env-file .env -f infra/docker-compose.yml --profile stack build
 docker compose --env-file .env -f infra/docker-compose.yml --profile stack up -d --no-deps api   # http://127.0.0.1:8000 (API_PORT)
 docker compose --env-file .env -f infra/docker-compose.yml --profile migrate run --rm migrate    # alembic upgrade head, como aeris_owner
 docker compose --env-file .env -f infra/docker-compose.yml --profile stack stop api
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack build web
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack up -d --no-deps web   # http://127.0.0.1:3000 (WEB_PORT); /status
 ```
 
 Bandeja de correo (Mailpit, solo local): http://127.0.0.1:8025. Recibe por SMTP en `127.0.0.1:1025`;
@@ -367,6 +369,7 @@ Detalle en el Maestro (secciones 4, 6, 7 y 12) y en la Definición (sección 5).
   `switch`, `push`, `reset`, `revert` ni nada que cambie el historial o las ramas. Al terminar cada
   tarea proponen el mensaje de commit en formato Conventional Commits y la lista de archivos que
   deberían entrar en él.
+- Los mensajes de commit propuestos no llevan la línea `Co-Authored-By`.
 - `.editorconfig`: UTF-8, LF, línea final, 2 espacios (web) y 4 (Python), máximo 100 caracteres.
 - Convenciones de nombres [DECISIÓN 21/10/2026]:
   - Identificadores de código, tablas, columnas, endpoints y módulos **en inglés**, coherentes con el

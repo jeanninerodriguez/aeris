@@ -1,11 +1,16 @@
 import io
 import json
 import logging
+import time
+from contextlib import contextmanager
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import Engine, create_engine, text
 
+from aeris.config import Settings, get_settings
 from aeris.db import get_engine
 from aeris.logging import JsonFormatter
 from aeris.main import app
@@ -33,6 +38,37 @@ def broken_db():
     app.dependency_overrides.clear()
 
 
+class _SlowEngine:
+    """Motor falso cuyo connect() bloquea: simula una resolución DNS o un TCP colgados."""
+
+    def __init__(self, delay_s: float) -> None:
+        self.delay_s = delay_s
+
+    @contextmanager
+    def connect(self) -> Any:
+        time.sleep(self.delay_s)
+        yield _FakeConnection()
+
+
+class _FakeConnection:
+    def execute(self, *args: object, **kwargs: object) -> None:
+        return None
+
+
+def _use_engine_and_limit(engine: object, limit_s: float | None) -> None:
+    app.dependency_overrides[get_engine] = lambda: engine
+    if limit_s is not None:
+        app.dependency_overrides[get_settings] = lambda: Settings(
+            _env_file=None, health_db_timeout_s=limit_s
+        )
+
+
+@pytest.fixture(autouse=True)
+def _clear_overrides():
+    yield
+    app.dependency_overrides.clear()
+
+
 @pytest.mark.skipif(
     not _db_available(),
     reason=(
@@ -53,6 +89,52 @@ def test_health_degraded_without_leaking_details(broken_db: None) -> None:
     assert response.json()["database"] == "down"
     assert "secret-pw" not in response.text
     assert "psycopg" not in response.text
+
+
+def test_health_returns_503_within_limit_when_database_hangs() -> None:
+    _use_engine_and_limit(_SlowEngine(delay_s=2.0), limit_s=0.3)
+    started = time.monotonic()
+    response = client.get("/api/v1/health")
+    elapsed = time.monotonic() - started
+    assert response.status_code == 503
+    assert elapsed < 1.0
+    assert set(response.json()) == {"status", "database", "version"}
+    assert response.json()["database"] == "down"
+
+
+def test_health_returns_503_within_default_limit_when_host_does_not_resolve() -> None:
+    engine = create_engine(
+        "postgresql+psycopg://x:secret-pw@no-such-host.invalid:5432/none",
+        connect_args={"connect_timeout": 30},
+    )
+    started = time.monotonic()
+    app.dependency_overrides[get_engine] = lambda: engine
+    response = client.get("/api/v1/health")
+    elapsed = time.monotonic() - started
+    assert response.status_code == 503
+    assert elapsed <= 2.5
+    for leaked in ("secret-pw", "psycopg", "no-such-host"):
+        assert leaked not in response.text
+
+
+def test_health_slow_but_within_limit_is_ok() -> None:
+    _use_engine_and_limit(_SlowEngine(delay_s=0.1), limit_s=1.0)
+    response = client.get("/api/v1/health")
+    assert response.status_code == 200
+    assert response.json()["database"] == "up"
+
+
+def test_health_limit_comes_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Settings(_env_file=None).health_db_timeout_s == 2.0
+    monkeypatch.setenv("HEALTH_DB_TIMEOUT_S", "1.5")
+    assert Settings(_env_file=None).health_db_timeout_s == 1.5
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "11"])
+def test_health_limit_rejects_invalid_values(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("HEALTH_DB_TIMEOUT_S", value)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
 
 
 def test_openapi_is_available() -> None:

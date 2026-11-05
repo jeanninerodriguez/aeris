@@ -1,6 +1,6 @@
 # infra
 
-Docker Compose local (PostgreSQL, almacenamiento S3, bandeja de correo y, con el perfil `stack`, la API) y scripts de apoyo. Los volúmenes
+Docker Compose local (PostgreSQL, almacenamiento S3, bandeja de correo y, con el perfil `stack`, la API y la web) y scripts de apoyo. Los volúmenes
 locales no se versionan. **Todo lo de este directorio es solo para desarrollo local.**
 
 ## Servicios
@@ -109,7 +109,37 @@ docker compose --env-file .env -f infra/docker-compose.yml --profile stack stop 
 ```
 
 Los roles (`provision_roles.py`) se siguen creando desde el anfitrión, con `uv run` en `apps/api`.
-Si PostgreSQL se para con `stop`, la API responde 503 y vuelve a 200 al reanudarlo, sin reiniciarla.
+Si PostgreSQL se para con `stop`, la API responde 503 (como máximo en 2 s, `HEALTH_DB_TIMEOUT_S`) y
+vuelve a 200 al reanudarlo, sin reiniciarla.
+
+## Web en contenedor (perfil `stack`, T16)
+
+La web tiene su imagen (`apps/web/Dockerfile`: `node:24.22.1-trixie-slim`, multi-etapa, pnpm por
+corepack con `--frozen-lockfile`, salida `standalone` de Next, usuario sin root `aeris` uid 10001).
+Incluye `packages/tokens` y `packages/api-client` del workspace; no copia `.env`, `.env.local` ni
+`node_modules` del anfitrión. El build descarga las tipografías de Google Fonts y pnpm, así que
+necesita red; al ejecutarse no llama a Google.
+
+El servicio `web` solo existe con el perfil `stack` y espera a que la API esté sana. `API_URL` vale
+`http://api:8000` (red de Compose) y es solo de servidor (sin `NEXT_PUBLIC_`): no llega al
+navegador. Puerto publicado solo en `127.0.0.1:${WEB_PORT}` (3000 por defecto, el mismo que
+`pnpm dev`: no se usan a la vez). El healthcheck consulta `/`, que no depende de la API.
+
+```bash
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack build web
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack up -d --no-deps web
+curl -s http://127.0.0.1:3000/status      # «Disponible» con la API y PostgreSQL arriba
+docker compose --env-file .env -f infra/docker-compose.yml --profile stack stop web
+```
+
+Estados de `/status`: con `stop postgres` muestra «Con problemas» (la API responde 503) y con
+`stop api` «Sin conexión con la API»; al reanudar vuelve a «Disponible».
+
+Para abrirla en un móvil (solo datos ficticios), un túnel rápido de Cloudflare, parado con Ctrl+C:
+
+```bash
+~/.local/bin/cloudflared tunnel --url http://localhost:3000   # abre https://….trycloudflare.com/status
+```
 
 ## Almacenamiento S3 (Garage)
 
