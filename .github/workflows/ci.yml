@@ -63,8 +63,10 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: 0.13.5
+      # uv no lee el .python-version de la raíz desde apps/api: se pasa a uv de forma explícita.
+      - run: echo "UV_PYTHON=$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/.python-version")" >> "$GITHUB_ENV"
       - run: uv sync --frozen
-      # Python lo elige uv desde .python-version; este paso falla si el entorno o el Dockerfile difieren.
+      # Falla si el entorno o el Dockerfile difieren de .python-version.
       - run: ../../infra/scripts/check-python-version.sh
       - run: uv run python scripts/provision_roles.py
       - run: uv run alembic upgrade head
@@ -84,6 +86,8 @@ jobs:
         with:
           version: 0.13.5
       - run: pnpm install --frozen-lockfile
+      # uv no lee el .python-version de la raíz desde apps/api: se pasa a uv de forma explícita.
+      - run: echo "UV_PYTHON=$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/.python-version")" >> "$GITHUB_ENV"
       - run: cd apps/api && uv sync --frozen
       - run: infra/scripts/check-python-version.sh
       - run: pnpm api-client
