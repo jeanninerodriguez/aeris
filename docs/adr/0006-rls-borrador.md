@@ -1,7 +1,11 @@
 # ADR 0006 · Aislamiento multiempresa con RLS (borrador)
 
-- **Estado:** Borrador (no cerrado; se completa y cierra en T17)
+- **Estado:** Sustituido por [ADR 0001](0001-aislamiento-rls.md) (antes: borrador de T06)
 - **Fecha:** 2026-10-28
+
+> **Aviso (2026-11-05):** este borrador queda como historial. La decisión vigente, con las pruebas
+> y los pendientes, está en el [ADR 0001](0001-aislamiento-rls.md). El texto de abajo no se ha
+> modificado.
 
 ## Contexto
 
