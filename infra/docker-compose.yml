@@ -97,6 +97,33 @@ services:
       retries: 5
       start_period: 10s
 
+  # Web de Aeris (T16, parte 2). Solo con el perfil «stack». API_URL es solo de servidor (sin
+  # NEXT_PUBLIC_) y apunta a la API por la red de Compose. No recibe ningún secreto.
+  web:
+    profiles: ["stack"]
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    image: aeris-web:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
   # Migraciones de Alembic, a mano y como aeris_owner (perfil «migrate», nunca con `up`):
   #   docker compose --env-file .env -f infra/docker-compose.yml --profile migrate run --rm migrate
   migrate:
