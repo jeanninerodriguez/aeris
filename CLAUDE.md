@@ -236,6 +236,7 @@ export POSTGRES_USER=aeris_dev POSTGRES_PASSWORD=dev-only-change-me POSTGRES_DB=
 uv sync --frozen && uv run python scripts/provision_roles.py && uv run alembic upgrade head
 uv run pytest -rs          # los 19 tests de aislamiento corren como aeris_app; no debe haber omitidos
 docker stop ci-pg; cd ../..
+infra/scripts/check-python-version.sh   # Python en uso y FROM del Dockerfile = .python-version (api y api-client)
 
 # api-client: debe terminar sin diferencias
 pnpm api-client && git diff --exit-code
