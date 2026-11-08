@@ -128,7 +128,7 @@ pruebas pasadas, ninguna omitida**. La recogida completa de la API tiene 56 test
   tests lo sustituyen con `dependency_overrides`. Falta la emisión y verificación reales del token con
   el claim `tenant_id`.
 - **[PENDIENTE] E1 · Login real con `login_lookup`,** límite de intentos y bloqueo (ADR 0004,
-  prevista).
+  propuesta).
 - **[PENDIENTE] E2 · Borrar `rls_probe`.** La propuesta de T05
   (`docs/db/t05-propuesta-0001.md`, §2.6) la fija para la primera migración de E2. Hay que borrarla
   en una migración nueva y mover sus pruebas a tablas de negocio, sin perder cobertura; la migración
@@ -136,5 +136,6 @@ pruebas pasadas, ninguna omitida**. La recogida completa de la API tiene 56 test
 - **[PENDIENTE] Revisión de seguridad al cierre de E0 (T18)** y, en cada etapa, test de aislamiento
   en cada endpoint nuevo.
 - **[PENDIENTE] Rendimiento de RLS y copias:** medir con tablas reales y probar una restauración.
-- **[PENDIENTE] Numeración de ADR.** El ADR 0005 y la ficha de T15 reservan «ADR 0006» para hosting,
-  pero ese número lo ocupa el borrador sustituido. Decidir la numeración.
+- **[RESUELTO 8/11/2026] Numeración de ADR.** El ADR 0005 y la ficha de T15 reservaban «ADR 0006»
+  para hosting, pero ese número lo ocupa el borrador sustituido. Decidido: el ADR de hosting será el
+  0007 y el 0006 queda como borrador sustituido por este ADR.

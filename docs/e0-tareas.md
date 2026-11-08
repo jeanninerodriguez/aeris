@@ -51,29 +51,56 @@ No queda ninguna duda abierta en E0.
 
 ## 2. Resumen y orden
 
-| Tarea | Título | Agente | Horas | Depende de |
-|---|---|---|---|---|
-| T01 | Esqueleto del monorepo y herramientas | backend-dev | 1,5 | tu commit de este documento |
-| T02 | Docker Compose local (PostgreSQL + Garage) | backend-dev | 1,5 | T01 |
-| T03 | Diagrama entidad-relación | db-security | 2 | T01 |
-| T04 | API: esqueleto FastAPI, salud y calidad | backend-dev | 2 | T01, T02 |
-| T05 | Migración inicial, roles de BD y políticas RLS | db-security | 2 | T02, T03, T04 |
-| T06 | Sesión con `SET LOCAL` y test de aislamiento por HTTP | db-security | 2 | T05 |
-| T07 | `packages/tokens` y tema | frontend-dev | 2 | T01 |
-| T08 | Web: Next.js base, layout e i18n | frontend-dev | 2 | T07, T04 |
-| T09 | Cliente generado desde el OpenAPI | frontend-dev | 1,5 | T04, T08 |
-| T10 | Repositorio remoto y CI en GitHub Actions | backend-dev + tú | 2 | T04, T09 |
-| T11 | Prototipo 3: PDF con WeasyPrint | backend-dev | 2 | T02, T04 |
-| T12 | Prototipo 2: fotos con URL firmada | frontend-dev + backend-dev | 2 | T02, T04, T08 |
-| T13 | Prototipo 1: PWA offline con Dexie (construir) | frontend-dev | 2,5 | T08, T12 |
-| T14 | Prototipo 1: prueba en iPhone y Android | tú (con frontend-dev) | 2 | T13 |
-| T15 | Decisión de hosting y prueba de email con PDF | tú + backend-dev | 2 | T11 |
-| T16 | Staging con el esqueleto completo | backend-dev | 2,5 | T10, T12, T15 |
-| T17 | ADR (RLS, sincronización, PDF, auth) | db-security + backend-dev | 2 | T06, T11, T14 |
-| T18 | Cierre: comandos, revisión de seguridad y medición | db-security + tú | 2 | todas |
+| Tarea | Título | Agente | Horas | Depende de | Estado |
+|---|---|---|---|---|---|
+| T01 | Esqueleto del monorepo y herramientas | backend-dev | 1,5 | tu commit de este documento | Hecha (`cd85ad5`) |
+| T02 | Docker Compose local (PostgreSQL + Garage) | backend-dev | 1,5 | T01 | Hecha (`d938810`, ADR 0005) |
+| T03 | Diagrama entidad-relación | db-security | 2 | T01 | Hecha (`2cd1199`, `docs/db/er.md`) |
+| T04 | API: esqueleto FastAPI, salud y calidad | backend-dev | 2 | T01, T02 | Hecha (`921e647`) |
+| T05 | Migración inicial, roles de BD y políticas RLS | db-security | 2 | T02, T03, T04 | Hecha (`27bdac9`) |
+| T06 | Sesión con `SET LOCAL` y test de aislamiento por HTTP | db-security | 2 | T05 | Hecha (`d166d3e`) |
+| T07 | `packages/tokens` y tema | frontend-dev | 2 | T01 | Hecha (`90f3d06`) |
+| T08 | Web: Next.js base, layout e i18n | frontend-dev | 2 | T07, T04 | Hecha (`8e10562`, `9a0a035`) |
+| T09 | Cliente generado desde el OpenAPI | frontend-dev | 1,5 | T04, T08 | Hecha (`fa1a760`) |
+| T10 | Repositorio remoto y CI en GitHub Actions | backend-dev + tú | 2 | T04, T09 | Hecha (`0f84ae9`; CI #3 en verde el 5/11 y CI de `93b7c55` en verde) |
+| T11 | Prototipo 3: PDF con WeasyPrint | backend-dev | 2 | T02, T04 | Hecha (`33276fd`, ADR 0003); «segundo plano» trasladado a E6 |
+| T12 | Prototipo 2: fotos con URL firmada | frontend-dev + backend-dev | 2 | T02, T04, T08 | Hecha (`673dfab`; Android e iPad el 31/10) |
+| T13 | Prototipo 1: PWA offline con Dexie (construir) | frontend-dev | 2,5 | T08, T12 | Hecha (`7edaf75`) |
+| T14 | Prototipo 1: prueba en iPhone y Android | tú (con frontend-dev) | 2 | T13 | Hecha (D91, 31/10): el iPad vale como prueba de WebKit en E0; iPhone real antes del cierre de E4 |
+| T15 | Decisión de hosting y prueba de email con PDF | tú + backend-dev | 2 | T11 | Hecha (aplazada con equivalentes locales): envío del PDF a Mailpit (`ecb0819`); hosting aplazado a antes de E8 |
+| T16 | Staging con el esqueleto completo | backend-dev | 2,5 | T10, T12, T15 | Hecha (staging local): Compose y túnel (`e471ffc`, `a2fb04d`, `93b7c55`) |
+| T17 | ADR (RLS, sincronización, PDF, auth) | db-security + backend-dev | 2 | T06, T11, T14 | Hecha (decisión del 8/11): ADR 0001-0003 aceptados y 0004 en «Propuesta» |
+| T18 | Cierre: comandos, revisión de seguridad y medición | db-security + tú | 2 | todas | Pendiente |
+
+**Estado a 08/11/2026** (según `git log`, ADR y archivos; solo lo comprobable en el repositorio): ver la
+columna «Estado» y la sección 2.1.
 
 Total: **~37 h** de tareas, más ~6 h de preparación previa que se anotan en el cierre (Q1).
 A 12,5 h/semana, de 26/10 a 16/11 caben ~37,5 h.
+
+### 2.1 Evidencia y dudas del estado
+
+- **T10:** hecha. CI #3 en verde el 5/11 (Python 3.14.4, 49 tests) y CI de `93b7c55` en verde
+  (56 tests), según el registro de avance de la fundadora. El PR de prueba no es necesario.
+- **T14:** hecha por decisión D91 (31/10): el iPad vale como prueba de WebKit en E0; el iPhone real
+  queda para antes del cierre de E4. `docs/e0-prueba-dispositivos.md` **no se crea**. Los resultados
+  están en `prototypes/pwa-offline/README.md` (secciones de resultados del 29/10 y del 31/10 y «Por
+  verificar en dispositivos») y en el [ADR 0002](adr/0002-sincronizacion-offline.md). Pendiente de
+  verificar con el iPhone: reinicio del móvil y apertura sin red < 2 s.
+- **T15:** hecha (aplazada con equivalentes locales). Decisión del 2/11: sin hosting hasta antes de
+  E8. El envío del PDF está en `prototypes/pdf-weasyprint/send_pdf.py` (`ecb0819`). El ADR de hosting
+  será el **0007**, no el 0006 (ocupado por el borrador sustituido por el ADR 0001); no existe aún.
+  Producción sigue [PENDIENTE] (CLAUDE.md §4).
+- **T16:** hecha (staging local). Decisión del 2/11 (Compose y túnel), cerrada el 5/11 (`a2fb04d`,
+  `93b7c55`). El despliegue en un proveedor queda para antes de E8 junto con T15.
+- **T17:** hecha por decisión del 8/11: el ADR 0004 en «Propuesta» basta para cerrar E0; sus
+  decisiones se confirman en E1. Nombres reales: `0001-aislamiento-rls.md`,
+  `0002-sincronizacion-offline.md`, `0003-generacion-pdf.md` y `0004-autenticacion.md`.
+- **T18:** no existe `docs/e0-cierre.md`. La sección «Comandos» de `CLAUDE.md` ya se completó
+  (`c9427fe`), pero el resto sigue pendiente.
+- **Numeración de los commits:** algunos mensajes usan otro número de tarea que este documento
+  (`e471ffc` dice «T14» y es el contenedor de la API; `c9427fe` dice «tarea 16»; `33276fd` dice «TXX»).
+  Aquí manda la numeración de la sección 2.
 
 Orden recomendado (se pueden alternar las dos ramas según tu energía):
 
@@ -292,7 +319,9 @@ archivos; los commits los haces tú (§11).
 
 - **Objetivo:** confirmar en dispositivos reales lo que más riesgo tiene (plan, sección 6).
 - **Agente:** tú, con frontend-dev para arreglar lo que falle.
-- **Archivos:** `docs/e0-prueba-dispositivos.md` con la tabla de resultados.
+- **Archivos:** no se crea `docs/e0-prueba-dispositivos.md` (decisión del 08/11/2026). Los resultados
+  van en `prototypes/pwa-offline/README.md` y en el [ADR 0002](adr/0002-sincronizacion-offline.md).
+- **Estado:** hecha (D91, 31/10). Android e iPad probados (29/10 y 31/10); iPhone real antes del cierre de E4.
 - **Cómo compruebo:** con la PWA instalada: modo avión, guardar OT y fotos, cierre forzado, reinicio
   del móvil, recuperar red. Cero pérdida de datos; se anota si iOS borra IndexedDB y tras cuánto
   tiempo; se mide el tiempo de apertura sin red (< 2 s).
@@ -305,7 +334,7 @@ archivos; los commits los haces tú (§11).
 - **Objetivo:** elegir proveedor (UE) de hosting, PostgreSQL gestionado, almacenamiento de objetos y
   email transaccional, y probar el envío del PDF de T11.
 - **Agente:** tú decides; backend-dev prepara la comparativa y la prueba.
-- **Archivos:** `docs/adr/0006-hosting-y-servicios.md`, `prototypes/email/`.
+- **Archivos:** `docs/adr/0007-hosting-y-servicios.md` (aplazado), `prototypes/pdf-weasyprint/send_pdf.py`.
 - **Cómo compruebo:** el PDF llega por email a una bandeja tuya, con adjunto y remitente correcto;
   la comparativa incluye región UE, precio mensual, copias diarias con 30 días de retención,
   encargado del tratamiento (art. 28 RGPD) y salida del servicio.
@@ -328,7 +357,8 @@ archivos; los commits los haces tú (§11).
 
 - **Objetivo:** las cuatro decisiones del criterio de cierre, con lo aprendido en los prototipos.
 - **Agente:** db-security (RLS y auth) y backend-dev (sincronización y PDF).
-- **Archivos:** `docs/adr/0001-rls.md`, `0002-sincronizacion.md`, `0003-pdf.md`, `0004-auth.md`.
+- **Archivos:** `docs/adr/0001-aislamiento-rls.md`, `0002-sincronizacion-offline.md`,
+  `0003-generacion-pdf.md`, `0004-autenticacion.md`.
 - **Cómo compruebo:** cada ADR tiene contexto, decisión, alternativas descartadas y consecuencias, y
   cita su prueba (T06, T13/T14, T11). Los lees y confirmas.
 - **Depende de:** T06, T11, T14.

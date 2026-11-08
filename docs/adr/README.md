@@ -7,6 +7,7 @@ Una página por decisión técnica relevante. Se parte de [`0000-plantilla.md`](
 | [0001](0001-aislamiento-rls.md) | Aislamiento multiempresa con RLS | Aceptada (con pendientes) | T17 |
 | [0002](0002-sincronizacion-offline.md) | Sincronización offline | Aceptada (con pendientes) | T17 |
 | [0003](0003-generacion-pdf.md) | Generación de PDF y envío por email | Aceptada (con pendientes) | T11 |
-| 0004 | Autenticación | Prevista | T17 |
+| [0004](0004-autenticacion.md) | Autenticación | Propuesta (decisiones abiertas para E1) | T17 |
 | 0005 | Almacenamiento S3 local de desarrollo (Garage) | Aceptada | T02 |
 | [0006](0006-rls-borrador.md) | Aislamiento multiempresa con RLS (borrador de T06, absorbido por el 0001) | Sustituido por 0001 | T06 |
+| 0007 | Hosting y servicios (reservado; antes de E8) | Prevista | T15 |
