@@ -70,7 +70,7 @@ No queda ninguna duda abierta en E0.
 | T15 | Decisión de hosting y prueba de email con PDF | tú + backend-dev | 2 | T11 | Hecha (aplazada con equivalentes locales): envío del PDF a Mailpit (`ecb0819`); hosting aplazado a antes de E8 |
 | T16 | Staging con el esqueleto completo | backend-dev | 2,5 | T10, T12, T15 | Hecha (staging local): Compose y túnel (`e471ffc`, `a2fb04d`, `93b7c55`) |
 | T17 | ADR (RLS, sincronización, PDF, auth) | db-security + backend-dev | 2 | T06, T11, T14 | Hecha (decisión del 8/11): ADR 0001-0003 aceptados y 0004 en «Propuesta» |
-| T18 | Cierre: comandos, revisión de seguridad y medición | db-security + tú | 2 | todas | Pendiente |
+| T18 | Cierre: comandos, revisión de seguridad y medición | db-security + tú | 2 | todas | En curso: revisión de seguridad hecha (8/11); falta medición, demo y etiqueta |
 
 **Estado a 08/11/2026** (según `git log`, ADR y archivos; solo lo comprobable en el repositorio): ver la
 columna «Estado» y la sección 2.1.
@@ -96,8 +96,9 @@ A 12,5 h/semana, de 26/10 a 16/11 caben ~37,5 h.
 - **T17:** hecha por decisión del 8/11: el ADR 0004 en «Propuesta» basta para cerrar E0; sus
   decisiones se confirman en E1. Nombres reales: `0001-aislamiento-rls.md`,
   `0002-sincronizacion-offline.md`, `0003-generacion-pdf.md` y `0004-autenticacion.md`.
-- **T18:** no existe `docs/e0-cierre.md`. La sección «Comandos» de `CLAUDE.md` ya se completó
-  (`c9427fe`), pero el resto sigue pendiente.
+- **T18:** en curso. La sección «Comandos» de `CLAUDE.md` ya se completó (`c9427fe`) y la revisión
+  de seguridad está hecha (8/11): ver [`e0-cierre.md`](e0-cierre.md), sección 1. Falta la medición
+  (sección 2 de ese documento, el 9/11), la demo y la etiqueta de versión.
 - **Numeración de los commits:** algunos mensajes usan otro número de tarea que este documento
   (`e471ffc` dice «T14» y es el contenedor de la API; `c9427fe` dice «tarea 16»; `33276fd` dice «TXX»).
   Aquí manda la numeración de la sección 2.

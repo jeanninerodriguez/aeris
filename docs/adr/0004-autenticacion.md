@@ -191,3 +191,7 @@ Las alternativas de los seis puntos abiertos están en cada apartado de la Decis
 - **[PENDIENTE]** Proveedor de email de producción para invitaciones y recuperación (ADR 0003);
   en local, Mailpit.
 - **[PENDIENTE]** Revisión de seguridad básica de db-security al cierre de E1 (plan, E1).
+- **[PENDIENTE] E1 · H2 y H10 de la revisión T18** (`docs/e0-cierre.md`, sección 1): H2, que el token
+  de invitación o recuperación no viaje en la ruta ni en la query y no acabe en el log de acceso;
+  H10, UPDATE por columnas (o funciones acotadas) para `password_hash`, `roles` y bloqueo en
+  `app_user`.

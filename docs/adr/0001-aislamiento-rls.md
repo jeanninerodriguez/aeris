@@ -95,7 +95,8 @@ pruebas pasadas, ninguna omitida**. La recogida completa de la API tiene 56 test
 - Commits: `27bdac9` (T05: migración 0001, roles, políticas y tests de aislamiento) y `d166d3e` (T06:
   sesión con el tenant del token y aislamiento por HTTP).
 - CI: el flujo `ci.yml` (commit `0f84ae9`, T10) ejecuta los tests de la API con provisión de roles y
-  migraciones. No he ejecutado ni consultado ese CI en esta sesión: [PENDIENTE] confirmar su estado.
+  migraciones. Estado confirmado por la fundadora en GitHub: CI #3 en verde el 5/11 (Python 3.14.4,
+  49 tests) y CI de `93b7c55` en verde (56 tests).
 
 ## Consecuencias
 
@@ -134,7 +135,11 @@ pruebas pasadas, ninguna omitida**. La recogida completa de la API tiene 56 test
   en una migración nueva y mover sus pruebas a tablas de negocio, sin perder cobertura; la migración
   0001 no se edita.
 - **[PENDIENTE] Revisión de seguridad al cierre de E0 (T18)** y, en cada etapa, test de aislamiento
-  en cada endpoint nuevo.
+  en cada endpoint nuevo. La revisión del 8/11/2026 está hecha; sus hallazgos en
+  [`docs/e0-cierre.md`](../e0-cierre.md).
+- **[PENDIENTE] E1 · H1 y H10 de la revisión T18** (`docs/e0-cierre.md`, sección 1): H1, primero de
+  E1 y en la migración 0002, antes de crear funciones: revocar EXECUTE a PUBLIC por defecto con test;
+  H10: privilegios por columna sobre `app_user`.
 - **[PENDIENTE] Rendimiento de RLS y copias:** medir con tablas reales y probar una restauración.
 - **[RESUELTO 8/11/2026] Numeración de ADR.** El ADR 0005 y la ficha de T15 reservaban «ADR 0006»
   para hosting, pero ese número lo ocupa el borrador sustituido. Decidido: el ADR de hosting será el

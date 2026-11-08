@@ -15,7 +15,7 @@ con tags antiguos `RELEASE.*`. No se usan imágenes de terceros sin procedencia 
 - En desarrollo local se usa **Garage** (Deuxfleurs, licencia AGPL) con la imagen oficial
   `dxflrs/garage`, tag fijo `v2.5.0` (nunca `latest`).
 - Es **solo para desarrollo local**. El almacenamiento de producción y staging se elige en T15
-  (hosting, región UE) y se registrará en el ADR 0006.
+  (hosting, región UE) y se registrará en el ADR 0007.
 - El código de la aplicación habla S3 estándar con URLs firmadas SigV4; no depende de Garage.
 - Un script idempotente (`infra/scripts/init-storage.sh`) crea el layout, el bucket privado
   `aeris-dev`, una clave de desarrollo y la configuración CORS.
