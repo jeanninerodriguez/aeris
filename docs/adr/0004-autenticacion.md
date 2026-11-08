@@ -1,6 +1,7 @@
 # ADR 0004 · Autenticación
 
-- **Estado:** Propuesta (con decisiones abiertas marcadas [PARA CONFIRMAR EN E1])
+- **Estado:** Propuesta (con decisiones abiertas marcadas [PARA CONFIRMAR EN E1] y las ya tomadas por
+  la fundadora marcadas [DECIDIDO 8/11/2026])
 - **Fecha:** 2026-11-08
 
 ## Contexto
@@ -23,14 +24,16 @@ de endpoints en la sección 8 (`POST /auth/login`, `/auth/refresh`, `/auth/logou
 - Invitación por el Administrador con enlace de un solo uso, caduca en 72 h. Recuperación de
   contraseña con enlace de un solo uso, caduca en 1 h. Un email pertenece a una sola empresa.
 - Contraseñas con Argon2id, mínimo 10 caracteres, bloqueo temporal tras 5 intentos fallidos
-  (Definición §9; CLAUDE.md §10).
+  (Definición §9; CLAUDE.md §10). Las vías de desbloqueo se decidieron el 8/11/2026 (punto 6).
 - Token de acceso de 15 min y refresco rotativo, ambos en cookies httpOnly, Secure, SameSite=Lax;
   CSRF de doble envío en peticiones que modifican datos. Nunca tokens ni datos personales en
   `localStorage` (CLAUDE.md §10).
-- PWA: refresco válido 30 días «con uso». Sin red, la app abre con los datos locales; al sincronizar,
-  si la sesión ha caducado, pide la contraseña y conserva la cola pendiente.
+- PWA: sin red, la app abre con los datos locales; al sincronizar, si la sesión ha caducado, pide la
+  contraseña y conserva la cola pendiente. **La Definición §9 dice además «refresco válido 30 días con
+  uso»: esa cifra la sustituye la sesión diaria [DECIDIDO 8/11/2026] (punto 5).**
 - Cierre de sesión: revoca el refresco y borra los datos locales, avisando antes si hay operaciones
-  sin sincronizar. Desactivar un usuario revoca sus sesiones y no lo borra (auditoría).
+  sin sincronizar (no se puede cerrar sesión con operaciones pendientes sin aviso). Desactivar un
+  usuario revoca sus sesiones y no lo borra (auditoría).
 - Límite de peticiones en auth, errores sin trazas, HTTPS, CSP y HSTS (CLAUDE.md §10).
 - Roles acumulables (Gerente y Técnico) y auditoría operativa dentro del alcance de E1.
 
@@ -60,13 +63,17 @@ de endpoints en la sección 8 (`POST /auth/login`, `/auth/refresh`, `/auth/logou
 
 ## Decisión
 
-Se adopta como base lo fijado arriba y se propone, sin darlas por cerradas, las decisiones de cada
-punto abierto. Todas se confirman en E1 antes de escribir código de auth.
+Se adopta como base lo fijado arriba. Los puntos 5 y 6 los decidió la fundadora el 8/11/2026, con
+validación de campo del técnico experto (máximo un día sin señal; una sesión diaria sirve de cierre de
+jornada) y están marcados [DECIDIDO 8/11/2026]. Los puntos 1 a 4 siguen siendo propuestas; los 1 a 3
+están ajustados para que sean coherentes con la sesión diaria. Todo lo marcado [PARA CONFIRMAR EN E1]
+se confirma antes de escribir código de auth.
 
 ### 1. Formato y duración del token de acceso [PARA CONFIRMAR EN E1]
 
 - Fijado: 15 min, en cookie httpOnly; el claim `tenant_id` es la única fuente del contexto de
-  empresa (ADR 0001).
+  empresa (ADR 0001). El token se renueva con el refresco solo mientras dure la sesión diaria
+  (punto 5): pasadas las 23:59 (Europe/Madrid) no se renueva.
 - Opciones: (a) JWT firmado con claims mínimos (`sub`, `tenant_id`, `exp`, `jti`); (b) token opaco
   guardado en base de datos y consultado en cada petición.
 - **Recomendación: (a)**, firma simétrica con clave solo en variable de entorno, y los roles y el
@@ -78,16 +85,19 @@ punto abierto. Todas se confirman en E1 antes de escribir código de auth.
 
 ### 2. Refresco: rotación, almacenamiento y revocación [PARA CONFIRMAR EN E1]
 
-- Fijado: rotativo, en cookie httpOnly/Secure/SameSite=Lax, 30 días con uso en la PWA, revocable al
-  cerrar sesión o desactivar al usuario.
+- Fijado: rotativo, en cookie httpOnly/Secure/SameSite=Lax, revocable al cerrar sesión o desactivar al
+  usuario. **Ajustado el 8/11/2026:** su caducidad es la de la sesión diaria, las 23:59 de
+  Europe/Madrid (punto 5), no «30 días con uso». La rotación no prolonga la sesión más allá de esa
+  hora (consecuencia directa de que la sesión sea diaria; a confirmar al implementar).
 - Opciones: (a) valor aleatorio opaco, guardado solo como hash en `auth_session` (con `family_id`
   y `replaced_by`, como propone `er.md`), rotado en cada uso; (b) JWT de refresco sin estado en
   servidor (no permite revocar, choca con el requisito).
 - **Recomendación: (a)**, con detección de reutilización (un refresco ya usado revoca toda la
-  familia). Cookie con `Path` limitado a las rutas de auth.
-- Abierto y no definido en las fuentes: si «30 días con uso» es una ventana deslizante o tiene un
-  tope absoluto; si se admite un margen de gracia para dos refrescos casi simultáneos (varias
-  pestañas, reintentos de red).
+  familia). Cookie con `Path` limitado a las rutas de auth. La hora de caducidad se calcula en
+  Europe/Madrid y se guarda en UTC (CLAUDE.md §7, regla 10), incluidos los cambios de hora.
+- Abierto y no definido en las fuentes: si se admite un margen de gracia para dos refrescos casi
+  simultáneos (varias pestañas, reintentos de red). Ya no queda abierta la ventana deslizante frente
+  al tope: la sesión caduca a las 23:59 del día.
 
 ### 3. Algoritmo de hash de contraseñas [PARA CONFIRMAR EN E1]
 
@@ -116,42 +126,71 @@ Pendiente desde T09. Hoy `apps/web` no tiene `rewrites` y `API_URL` es solo de s
   de la PWA no debe guardar en caché las rutas de auth (ADR 0002, pendiente de elegir SW).
 - El prefijo ya existente es `/api/v1` (`apps/api/src/aeris/main.py`); falta decidir si el navegador
   usa `/api/v1/*` tal cual o un prefijo propio.
+- Si los `rewrites` de Next 16 con `standalone` leen `API_URL` al compilar, la alternativa es una ruta
+  proxy `/api/[...path]` que lo lea en tiempo de ejecución (ver Pendientes).
 
-### 5. Sesión del técnico en la PWA sin red [PARA CONFIRMAR EN E1]
+### 5. Sesión del técnico en la PWA sin red [DECIDIDO 8/11/2026]
 
-- Fijado: refresco de 30 días con uso; sin red abre con datos locales; al sincronizar con la sesión
-  caducada pide la contraseña y conserva la cola; el cierre de sesión borra los datos locales tras
-  avisar si hay pendientes.
-- Abierto: cuánto puede trabajar el técnico sin red. El token de 15 min caduca en cualquier caso sin
-  conexión, así que la pregunta real es cuánto tiempo sin conexión se permite abrir la app y
-  encolar operaciones con un refresco que no se ha podido renovar. La Definición no fija un límite
-  sin red distinto de los 30 días del refresco.
-- **Recomendación:** al recuperar la red, el cliente intenta renovar antes de enviar la cola. Si el
-  refresco ha caducado o fue revocado: no se borra nada, se pide la contraseña y la cola solo se
-  envía si el usuario que entra es el mismo que la creó (si no, se conserva y se avisa; no se
-  envía bajo otra cuenta). El servidor valida igualmente que el técnico sea el asignado (CLAUDE.md
-  §7 regla 6; ADR 0002).
-- Casos sin definir en las fuentes: usuario desactivado con operaciones en la cola (la regla 6
-  habla de OT reasignada, no de usuario desactivado); si el uso sin red cuenta para renovar los 30
-  días; apertura de la app tras 30 días sin red y sin sesión.
+Decisión de la fundadora, con validación de campo del técnico experto: el técnico indica un máximo de
+un día sin señal y que una sesión diaria sirve de cierre de jornada.
+
+- **Sesión diaria:** caduca a las 23:59 (Europe/Madrid). El técnico entra con red al empezar la
+  jornada. **Sustituye a los «30 días con uso»** de la Definición §9.
+- **Si caduca sin señal:** el técnico sigue trabajando y todo queda en la cola. Al recuperar la red,
+  la app pide la contraseña **antes de sincronizar**. **La cola nunca se borra.**
+- **Tablet compartida:** permitida, con la sesión del técnico principal.
+- **Cierre de sesión:** no se puede cerrar sesión con operaciones pendientes sin aviso (ya fijado en
+  la Definición §9).
+- **Usuario desactivado con operaciones en la cola** [DECIDIDO 8/11/2026]: el servidor las acepta
+  **solo cuando llegan por la vía de recuperación** de abajo, no porque el usuario desactivado se
+  autentique, y las marca para revisión del gerente; no se descartan. Completa la regla 6 de
+  CLAUDE.md §7, que solo hablaba de OT reasignada. El servidor sigue validando la asignación de la OT
+  (ADR 0002).
+- **Un usuario desactivado no puede autenticarse para nada** [DECIDIDO 8/11/2026], tampoco con un
+  login restringido «solo para sincronizar». Alternativa descartada: reabre el acceso a alguien que ya
+  no está en la empresa.
+- **Recuperación de la cola de un usuario desactivado** [DECIDIDO 8/11/2026], solo por dos vías:
+  1. **Antes de desactivar:** el proceso de desvinculación incluye comprobar que ha sincronizado. La
+     pantalla de desactivar avisa si su última sincronización es antigua.
+  2. **En un dispositivo de la empresa:** un gerente o administrador de la misma empresa inicia
+     sesión y la cola se sube marcada para revisión. Cada operación conserva su **autor original** y
+     **quién la subió**.
+- **Riesgo aceptado** [DECIDIDO 8/11/2026]: un móvil personal que no se sincronizó antes de la baja
+  no es recuperable; lo mitiga el proceso de desvinculación.
+- **Cambio de usuario en un dispositivo** [DECIDIDO 8/11/2026]: solo con la cola vacía, salvo la
+  recuperación anterior. En la tablet compartida solo inicia sesión el técnico principal.
+- **Fecha de última sincronización por técnico en «Personas»** [DECIDIDO 8/11/2026]: entra en el
+  alcance de E1 (la pantalla de desactivar la usa para avisar).
 - Aviso: depende de la prueba en iPhone real, aún pendiente (ADR 0002), y de la persistencia de
   IndexedDB.
+- **Sin definir (en Pendientes):** cómo se marca y se muestra «para revisión» (diseño de la
+  sincronización en E4, ADR 0002), y cómo se atribuye en la auditoría el trabajo hecho en una tablet
+  compartida (solo inicia sesión el técnico principal).
 
-### 6. Limitación de intentos de login [PARA CONFIRMAR EN E1]
+### 6. Bloqueo y limitación de intentos de login [DECIDIDO 8/11/2026 el bloqueo; PARA CONFIRMAR EN E1 el límite por IP]
 
-- Fijado: bloqueo temporal tras 5 intentos fallidos y límite de peticiones en auth. **No fijado:**
-  duración del bloqueo, cuándo se reinicia el contador y qué se limita por IP.
-- Opciones: (a) contador por cuenta en `app_user` (`failed_login_count`, `locked_until`, ya
-  previstos en `er.md`) más límite por IP en PostgreSQL o en memoria del proceso; (b) solo límite por
-  IP; (c) servicio externo o Redis (CLAUDE.md §4: solo si el volumen lo justifica).
-- **Recomendación: (a) sin Redis.** Duración del bloqueo y ventana por IP a fijar en E1; propuesta
-  inicial, 15 min, sujeta a confirmar. Contador a cero tras un login correcto.
+- Fijado: bloqueo temporal tras 5 intentos fallidos y límite de peticiones en auth.
+- **[DECIDIDO 8/11/2026] Tres vías de desbloqueo** (decisión de la fundadora, con validación del
+  técnico experto):
+  1. **Recuperación por email:** enlace de un solo uso, caduca en 1 h.
+  2. **El administrador:** envía el enlace de recuperación o, como alternativa, asigna una
+     **contraseña provisional** con cambio obligatorio en el siguiente login, caducidad de 24 h y
+     registro en la auditoría.
+  3. **Desbloqueo automático a los 15 min.**
+- Opciones para el contador: (a) contador por cuenta en `app_user` (`failed_login_count`,
+  `locked_until`, ya previstos en `er.md`) más límite por IP en PostgreSQL o en memoria del proceso;
+  (b) solo límite por IP; (c) servicio externo o Redis (CLAUDE.md §4: solo si el volumen lo justifica).
+- **Recomendación: (a) sin Redis.** `locked_until` = 15 min desde el quinto fallo. Contador a cero tras
+  un login correcto (propuesta). **[PARA CONFIRMAR EN E1]** la ventana y el límite por IP, y cuándo
+  se reinicia el contador sin login correcto: no constan en las fuentes.
+- La contraseña provisional exige marcar el cambio obligatorio y su caducidad (campos por definir en
+  E1) y que el cambio y la asignación queden auditados sin guardar la contraseña.
 - Requisitos técnicos: el contador se escribe fuera de la transacción que se deshace en un fallo (si
   no, el rollback lo borra), y la actualización necesita un camino sin contexto de empresa (función
   `SECURITY DEFINER` acotada, o abrir sesión de empresa con el `tenant_id` que devuelve el
   `login_lookup`). La respuesta al usuario es la misma si el email no existe, la contraseña falla o la
-  cuenta está bloqueada (`docs/db/decisiones-modelo.md`: no revelar si el email existe). Cada fallo y
-  bloqueo se audita sin guardar la contraseña.
+  cuenta está bloqueada (`docs/db/decisiones-modelo.md`: no revelar si el email existe). Cada fallo,
+  bloqueo y desbloqueo se audita sin guardar la contraseña.
 
 ## Alternativas descartadas
 
@@ -170,7 +209,8 @@ Las alternativas de los seis puntos abiertos están en cada apartado de la Decis
   token no aporta empresa. `login_lookup` es la única lectura de `app_user` sin contexto y devuelve
   solo cuatro columnas.
 - **Se complica:** el bloqueo por cuenta permite que un tercero bloquee a un usuario legítimo
-  fallando a propósito; mitigación posible, el límite por IP, sin elegir. El login por correo con
+  fallando a propósito; queda acotado por el desbloqueo automático a los 15 min y por las vías de
+  desbloqueo; el límite por IP, sin elegir. El login por correo con
   `login_lookup` puede dejar diferencias de tiempo entre email existente y no existente; a medir en
   la revisión de seguridad de E1.
 - **Deuda y riesgo:** el verificador de token real, el login y los cuatro cambios de esquema (columnas
@@ -179,14 +219,14 @@ Las alternativas de los seis puntos abiertos están en cada apartado de la Decis
   auth no existe.
 - **Pruebas exigidas por el plan (E1):** aislamiento por API y por SQL con RLS, matriz de permisos
   parametrizada, caducidad de enlaces de invitación y recuperación. Se añade lo propio de este ADR:
-  rotación y reutilización del refresco, bloqueo a los 5 intentos y desactivación con revocación.
+  rotación y reutilización del refresco, caducidad de la sesión a las 23:59 (con cambio de hora),
+  bloqueo a los 5 intentos y sus tres desbloqueos (incluida la contraseña provisional de 24 h),
+  desactivación con revocación y aceptación de la cola de un usuario desactivado.
 
 ## Pendientes
 
-- **[PARA CONFIRMAR EN E1]** Los seis puntos de la Decisión.
-- **[PENDIENTE]** Duración del bloqueo tras 5 intentos y política de reinicio (no está en las
-  fuentes).
-- **[PENDIENTE]** Si el uso sin red renueva los 30 días del refresco (no está en las fuentes).
+- **[PARA CONFIRMAR EN E1]** Los puntos 1 a 4 de la Decisión (token de acceso, refresco, hash y cómo
+  llama el navegador a la API) y el límite por IP del punto 6.
 - **[PENDIENTE]** Prueba en iPhone real antes del cierre de E4 (ADR 0002), que condiciona el punto 5.
 - **[PENDIENTE]** Proveedor de email de producción para invitaciones y recuperación (ADR 0003);
   en local, Mailpit.
@@ -195,3 +235,19 @@ Las alternativas de los seis puntos abiertos están en cada apartado de la Decis
   de invitación o recuperación no viaje en la ruta ni en la query y no acabe en el log de acceso;
   H10, UPDATE por columnas (o funciones acotadas) para `password_hash`, `roles` y bloqueo en
   `app_user`.
+- **[PENDIENTE] Técnico auxiliar en la OT:** comprobar el alcance en la Definición antes de E3; si
+  no está, [BACKLOG]. Afecta a la tablet compartida (punto 5).
+- **[PENDIENTE] Proxy web → API:** verificar si los `rewrites` de Next 16 con `standalone` leen
+  `API_URL` al compilar; si es así, usar una ruta proxy `/api/[...path]` en tiempo de ejecución
+  (regla 12 de CLAUDE.md §7).
+- **[PENDIENTE] Corregir en la próxima versión de la Definición del Aplicativo** (§9, fila «PWA»):
+  dice «refresco válido 30 días con uso: el técnico no tiene que volver a entrar cada día», que
+  contradice la sesión diaria decidida el 8/11/2026. No se edita porque `docs/referencia/` es
+  documentación de referencia.
+- **[DECIDIDO 8/11/2026] Alcance de E1:** fecha de última sincronización por técnico en «Personas» y
+  aviso en la pantalla de desactivar si es antigua.
+- **[PENDIENTE] «Para revisión»:** cómo se marca y se muestra (campo, pantalla del gerente), y cómo se
+  registran autor original y quién subió la cola. Para el diseño de la sincronización en E4
+  (ADR 0002); posible ajuste de la regla 6 y del ADR 0002.
+- **[PENDIENTE] Tablet compartida:** cómo se atribuye en la auditoría el trabajo de un técnico
+  auxiliar, que no inicia sesión (ver «Técnico auxiliar en la OT»).

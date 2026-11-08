@@ -343,9 +343,15 @@ Detalle en el Maestro (secciones 4, 6, 7 y 12) y en la Definición (sección 5).
 
 ## 10. Seguridad y datos
 
-- Contraseñas con Argon2id; mínimo 10 caracteres; bloqueo tras 5 intentos.
+- Contraseñas con Argon2id; mínimo 10 caracteres; bloqueo tras 5 intentos, con tres vías de
+  desbloqueo: recuperación por email (enlace de 1 h); el administrador envía el enlace o asigna una
+  contraseña provisional (cambio obligatorio, caduca en 24 h, auditada); y desbloqueo automático a
+  los 15 min.
 - Token de acceso de 15 min y refresco rotativo en cookies httpOnly, Secure, SameSite=Lax; CSRF de
   doble envío. Nunca tokens ni datos personales en `localStorage`.
+- Sesión diaria: caduca a las 23:59 (Europe/Madrid) [DECISIÓN 8/11/2026]. Sin señal, el técnico sigue
+  trabajando, la cola nunca se borra y la app pide la contraseña al recuperar la red, antes de
+  sincronizar. Sustituye a los «30 días con uso». Detalle en `docs/adr/0004-autenticacion.md`.
 - HTTPS, CSP, HSTS, límite de peticiones en auth, consultas parametrizadas, errores sin trazas.
 - Secretos solo en variables de entorno; nada de secretos en el repositorio ni en logs.
 - Logs estructurados con `request_id` y `tenant_id`, sin datos personales innecesarios.
