@@ -2,7 +2,7 @@
 
 - **Estado:** Propuesta (con decisiones abiertas marcadas [PARA CONFIRMAR EN E1] y las ya tomadas por
   la fundadora marcadas [DECIDIDO 8/11/2026])
-- **Fecha:** 2026-11-08
+- **Fecha:** 2026-11-08 (completado el 2026-11-09: puntos 7 y 8, sección de pruebas y etiquetas «Decidido»)
 
 ## Contexto
 
@@ -17,25 +17,28 @@ de endpoints en la sección 8 (`POST /auth/login`, `/auth/refresh`, `/auth/logou
 `/auth/invite/accept`, `/auth/password/forgot`, `/auth/password/reset`); CLAUDE.md §7 (regla 1) y
 §10; ADR 0001 (aislamiento) y ADR 0002 (sincronización).
 
-### Ya fijado en la documentación (no se reabre)
+### Decidido (no se reabre)
 
-- Login con correo y contraseña (D19). Sin enlace mágico, sin código de empresa, sin Google ni
+- **[DECIDIDO]** Login con correo y contraseña (D19). Sin enlace mágico, sin código de empresa, sin Google ni
   Microsoft. Sin registro autoservicio: Aeris da de alta la empresa y su primer Administrador.
-- Invitación por el Administrador con enlace de un solo uso, caduca en 72 h. Recuperación de
+- **[DECIDIDO]** Invitación por el Administrador con enlace de un solo uso, caduca en 72 h. Recuperación de
   contraseña con enlace de un solo uso, caduca en 1 h. Un email pertenece a una sola empresa.
-- Contraseñas con Argon2id, mínimo 10 caracteres, bloqueo temporal tras 5 intentos fallidos
+- **[DECIDIDO]** Contraseñas con Argon2id, mínimo 10 caracteres, bloqueo temporal tras 5 intentos fallidos
   (Definición §9; CLAUDE.md §10). Las vías de desbloqueo se decidieron el 8/11/2026 (punto 6).
-- Token de acceso de 15 min y refresco rotativo, ambos en cookies httpOnly, Secure, SameSite=Lax;
+- **[DECIDIDO]** Token de acceso de 15 min y refresco rotativo, ambos en cookies httpOnly, Secure, SameSite=Lax;
   CSRF de doble envío en peticiones que modifican datos. Nunca tokens ni datos personales en
   `localStorage` (CLAUDE.md §10).
-- PWA: sin red, la app abre con los datos locales; al sincronizar, si la sesión ha caducado, pide la
+- **[DECIDIDO]** PWA: sin red, la app abre con los datos locales; al sincronizar, si la sesión ha caducado, pide la
   contraseña y conserva la cola pendiente. **La Definición §9 dice además «refresco válido 30 días con
   uso»: esa cifra la sustituye la sesión diaria [DECIDIDO 8/11/2026] (punto 5).**
-- Cierre de sesión: revoca el refresco y borra los datos locales, avisando antes si hay operaciones
+- **[DECIDIDO]** Cierre de sesión: revoca el refresco y borra los datos locales, avisando antes si hay operaciones
   sin sincronizar (no se puede cerrar sesión con operaciones pendientes sin aviso). Desactivar un
   usuario revoca sus sesiones y no lo borra (auditoría).
-- Límite de peticiones en auth, errores sin trazas, HTTPS, CSP y HSTS (CLAUDE.md §10).
-- Roles acumulables (Gerente y Técnico) y auditoría operativa dentro del alcance de E1.
+- **[DECIDIDO]** Límite de peticiones en auth, errores sin trazas, HTTPS, CSP y HSTS (CLAUDE.md §10).
+- **[DECIDIDO]** Roles acumulables (Administrador, Gerente, Técnico) y auditoría operativa dentro del
+  alcance de E1. La matriz de permisos se prueba en E1 como test parametrizado.
+- **[DECIDIDO]** El `tenant_id` de la sesión sale siempre del token, nunca del cliente;
+  `SET LOCAL app.tenant_id` por transacción (ya implementado en `get_tenant_session`; ADR 0001).
 
 ### Ya existe en el repositorio (verificado, solo lectura)
 
@@ -65,7 +68,7 @@ de endpoints en la sección 8 (`POST /auth/login`, `/auth/refresh`, `/auth/logou
 
 Se adopta como base lo fijado arriba. Los puntos 5 y 6 los decidió la fundadora el 8/11/2026, con
 validación de campo del técnico experto (máximo un día sin señal; una sesión diaria sirve de cierre de
-jornada) y están marcados [DECIDIDO 8/11/2026]. Los puntos 1 a 4 siguen siendo propuestas; los 1 a 3
+jornada) y están marcados [DECIDIDO 8/11/2026]. Los puntos 1 a 4, 7 y 8 siguen siendo propuestas; los 1 a 3
 están ajustados para que sean coherentes con la sesión diaria. Todo lo marcado [PARA CONFIRMAR EN E1]
 se confirma antes de escribir código de auth.
 
@@ -167,7 +170,7 @@ un día sin señal y que una sesión diaria sirve de cierre de jornada.
   sincronización en E4, ADR 0002), y cómo se atribuye en la auditoría el trabajo hecho en una tablet
   compartida (solo inicia sesión el técnico principal).
 
-### 6. Bloqueo y limitación de intentos de login [DECIDIDO 8/11/2026 el bloqueo; PARA CONFIRMAR EN E1 el límite por IP]
+### 6. Bloqueo y limitación de intentos de login (e) [DECIDIDO 8/11/2026 el bloqueo; PARA CONFIRMAR EN E1 el límite por IP]
 
 - Fijado: bloqueo temporal tras 5 intentos fallidos y límite de peticiones en auth.
 - **[DECIDIDO 8/11/2026] Tres vías de desbloqueo** (decisión de la fundadora, con validación del
@@ -191,6 +194,71 @@ un día sin señal y que una sesión diaria sirve de cierre de jornada.
   `login_lookup`). La respuesta al usuario es la misma si el email no existe, la contraseña falla o la
   cuenta está bloqueada (`docs/db/decisiones-modelo.md`: no revelar si el email existe). Cada fallo,
   bloqueo y desbloqueo se audita sin guardar la contraseña.
+- **Bloqueo malicioso** (un tercero falla a propósito para dejar fuera a un usuario legítimo). Es un
+  riesgo inherente al bloqueo por cuenta; se acota con: (1) bloqueo corto y automático (15 min); (2)
+  las tres vías de desbloqueo, incluida la recuperación por email, que no exige estar autenticado; (3)
+  [PARA CONFIRMAR EN E1] límite por IP en la ruta de login, de modo que un solo origen no pueda
+  bloquear muchas cuentas; (4) el bloqueo no cierra una sesión ya abierta ni impide sincronizar la
+  cola de un técnico que ya está autenticado; (5) aviso por email al usuario al bloquearse (propuesta,
+  sin revelar nada a quien falla) y cada bloqueo auditado. Con IP y cuenta a la vez, ninguna de las dos
+  basta por sí sola para bloquear una cuenta ajena de forma sostenida.
+- **Resumen de opciones (e):** por cuenta (protege contra adivinar una contraseña, pero permite
+  bloqueo malicioso), por IP (no bloquea cuentas, pero un atacante con muchas IP sigue probando) o
+  ambos. **Recomendación: ambos**, sin Redis; duración 15 min por cuenta.
+
+### 7. Tokens de invitación y de recuperación (f) [PARA CONFIRMAR EN E1]
+
+- **Decidido** (Definición §9): enlace de un solo uso; la invitación caduca en 72 h y la recuperación
+  en 1 h.
+- Propuesta de base, sin opciones reales: valor aleatorio de alta entropía generado en el servidor;
+  en la BD se guarda **solo su hash** (`auth_token`, prevista en `er.md`), con tipo, usuario,
+  caducidad y fecha de uso; el valor en claro solo viaja en el email. Un solo uso: se marca como
+  usado en la misma transacción que cambia la contraseña. Solicitar uno nuevo invalida los anteriores
+  del mismo tipo y usuario.
+- **Respuesta idéntica** exista o no el email: `/auth/password/forgot` devuelve siempre el mismo
+  mensaje y el mismo código; el envío y el trabajo real van en segundo plano para que el tiempo de
+  respuesta no delate si el email está dado de alta. Un token inválido, caducado o usado da la misma
+  respuesta genérica.
+- Abierto, con opciones:
+  - **Consulta por token sin contexto de empresa:** (a) función `SECURITY DEFINER` acotada, como
+    `login_lookup`; (b) abrir sesión de empresa con el `tenant_id` devuelto por una función previa.
+    **Recomendación: (a)**, que devuelva solo lo necesario.
+  - **Dónde viaja el token:** (a) en el fragmento de la URL (`#`) y se envía en el cuerpo de un POST;
+    (b) en la ruta o la query. **Recomendación: (a)** (no llega al log de acceso ni a `Referer`); es
+    la H2 de la revisión T18.
+  - **Invitación a un email que ya pertenece a otra empresa:** el email es único global, así que se
+    rechaza sin revelar a quién pertenece. Texto del mensaje, por definir en E1.
+
+### 8. PWA con la sesión caducada y sin red (g) [DECIDIDO 8/11/2026 lo esencial; PARA CONFIRMAR EN E1 los bloqueos]
+
+Desarrolla el punto 5 y es coherente con el [ADR 0002](0002-sincronizacion-offline.md): el trabajo de
+campo vive en el dispositivo y la cola nunca se borra.
+
+- **Sesión diaria:** caduca a las 23:59 de Europe/Madrid. El token de acceso (15 min) no se puede
+  renovar sin red, así que sin señal la app trabaja con la sesión local, sin llamar al servidor.
+- **Si la sesión caduca durante una intervención sin cobertura** [DECIDIDO 8/11/2026]: el técnico
+  puede **terminar el parte en local** (checklist, mediciones, fotos y firma). La caducidad no cierra la
+  app ni borra nada: datos, fotos comprimidas y cola permanecen en IndexedDB.
+- **Al volver la red:** la app **pide la contraseña antes de sincronizar**; con ella se abre sesión
+  nueva y entonces se envía la cola en orden, con sus `op_id`. La cola no se pierde aunque se cierre la
+  app o se reinicie el móvil. Si el usuario no entra, la cola sigue intacta.
+- **Mientras la sesión está caducada** [PARA CONFIRMAR EN E1]:
+  - Siempre disponible: abrir la app, ver las OT ya descargadas y editar los datos de campo de las
+    suyas, firmar y guardar en local.
+  - Bloqueado: `GET /sync/pull` (bajar OT nuevas o cambios), `POST /sync/push`, descargar el
+    Informe de intervención, ver datos del servidor no descargados y cambiar de usuario o cerrar sesión
+    sin aviso (con la cola no vacía).
+  - Opciones: (a) lo anterior, bloqueo estricto de toda llamada al servidor; (b) permitir además
+    **crear** registros nuevos offline con UUID local (que ya es lo normal en el ADR 0002) pero no
+    leer nada nuevo; (c) pedir contraseña también sin red para desbloquear la app (valida contra un
+    hash local, y obliga a guardarlo en el dispositivo). **Recomendación: (a) con lo ya permitido
+    arriba**; (c) se descarta por guardar un hash de contraseña en el móvil.
+  - El aviso al técnico, con la identidad verbal (p. ej. «Sin conexión. Los datos se guardan en el
+    móvil y se envían al recuperar la señal»), añade que tendrá que escribir la contraseña al
+    recuperar la señal.
+- **Servidor al recibir la cola:** valida la asignación de la OT como siempre (regla 6 de CLAUDE.md §7).
+  Si el usuario fue desactivado, se aplica el punto 5 (solo por la vía de recuperación).
+- Depende de la prueba en iPhone real (ADR 0002) y de la persistencia de IndexedDB.
 
 ## Alternativas descartadas
 
@@ -201,7 +269,7 @@ Solo las que constan en la documentación (Definición §9):
 - Registro autoservicio: fuera del MVP; el alta la hace Aeris.
 - Tokens o datos personales en `localStorage`: prohibido por CLAUDE.md §10.
 
-Las alternativas de los seis puntos abiertos están en cada apartado de la Decisión.
+Las alternativas de los puntos abiertos están en cada apartado de la Decisión.
 
 ## Consecuencias
 
@@ -217,16 +285,46 @@ Las alternativas de los seis puntos abiertos están en cada apartado de la Decis
   de bloqueo, `auth_session`, `auth_token`, funciones de consulta) llegan en E1 con migraciones
   nuevas. Hasta entonces hay que mantener `dependency_overrides` en los tests y la ruta de
   auth no existe.
-- **Pruebas exigidas por el plan (E1):** aislamiento por API y por SQL con RLS, matriz de permisos
-  parametrizada, caducidad de enlaces de invitación y recuperación. Se añade lo propio de este ADR:
-  rotación y reutilización del refresco, caducidad de la sesión a las 23:59 (con cambio de hora),
-  bloqueo a los 5 intentos y sus tres desbloqueos (incluida la contraseña provisional de 24 h),
-  desactivación con revocación y aceptación de la cola de un usuario desactivado.
+- **Pruebas:** ver la sección «Pruebas previstas en E1».
+
+## Pruebas previstas en E1
+
+Todas se escriben antes o junto con el código de auth y deben estar en verde en el CI.
+
+1. **Aislamiento entre empresas:** por API y por SQL como `aeris_app`; un `tenant_id` en el cuerpo o
+   la cabecera se ignora; sin token no se lee nada.
+2. **Matriz de permisos por rol:** test parametrizado de endpoint × rol (Administrador, Gerente,
+   Técnico y las combinaciones Gerente+Técnico); nadie aprueba sus propias OT salvo el ajuste de empresa.
+3. **Caducidad de enlaces:** invitación a las 72 h y recuperación a 1 h (rechazados), un solo uso (el
+   segundo uso falla), y un enlace nuevo invalida el anterior.
+4. **Respuesta idéntica** de `/auth/password/forgot` (código, cuerpo y orden de tiempo) exista o no
+   el email.
+5. **Rotación del refresco:** cada uso emite uno nuevo e invalida el anterior; la reutilización de uno
+   ya usado revoca toda la familia.
+6. **Bloqueo por intentos:** bloqueo al 5.º fallo, desbloqueo automático a los 15 min, por enlace
+   y por el administrador (con contraseña provisional de 24 h y cambio obligatorio), misma respuesta
+   para email inexistente, contraseña errónea y cuenta bloqueada; el contador se conserva aunque la
+   transacción haga rollback; el límite por IP no bloquea cuentas ajenas.
+7. **CSRF:** una petición que modifica datos sin el token de doble envío, o con uno distinto, se
+   rechaza; las de lectura no lo exigen.
+8. **Revocación al desactivar un usuario:** el refresco y el acceso dejan de valer de inmediato; el
+   usuario no se borra y la auditoría se conserva.
+9. **Caducidad de la sesión diaria, con red:** a las 23:59 de Europe/Madrid el refresco no renueva,
+   incluidos los días de cambio de hora.
+10. **Caducidad de la sesión diaria, sin red:** el técnico termina el parte en local (checklist,
+    mediciones, fotos, firma) sin perder nada; al recuperar la red se pide la contraseña antes de
+    sincronizar y la cola llega completa y sin duplicados; mientras tanto el pull y el push están
+    bloqueados.
+11. **Cola de un usuario desactivado:** solo se acepta por la vía de recuperación y se guarda con su
+    autor original y quien la subió.
+12. **Cookies y cabeceras:** httpOnly, Secure y SameSite=Lax; ningún token en `localStorage`; errores
+    sin trazas.
 
 ## Pendientes
 
 - **[PARA CONFIRMAR EN E1]** Los puntos 1 a 4 de la Decisión (token de acceso, refresco, hash y cómo
-  llama el navegador a la API) y el límite por IP del punto 6.
+  llama el navegador a la API), el límite por IP del punto 6, los tokens de invitación y recuperación
+  (punto 7) y lo bloqueado con la sesión caducada y sin red (punto 8).
 - **[PENDIENTE]** Prueba en iPhone real antes del cierre de E4 (ADR 0002), que condiciona el punto 5.
 - **[PENDIENTE]** Proveedor de email de producción para invitaciones y recuperación (ADR 0003);
   en local, Mailpit.

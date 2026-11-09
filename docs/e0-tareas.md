@@ -70,7 +70,7 @@ No queda ninguna duda abierta en E0.
 | T14 | Prototipo 1: prueba en iPhone y Android | tú (con frontend-dev) | 2 | T13 | **Hecho** · 29/10–31/10 (D91; `43c755a`, `d163a4d`): el iPad vale como prueba de WebKit en E0; iPhone real pendiente antes del cierre de E4. Resultados en `prototypes/pwa-offline/README.md` y ADR 0002 |
 | T15 | Decisión de hosting y prueba de email con PDF | tú + backend-dev | 2 | T11 | **Aplazada** · decisión del 2/11: hosting, BD, almacenamiento y email con equivalentes locales (PostgreSQL, Garage y Mailpit) hasta antes de E8. Hecho: envío del PDF a Mailpit (`ecb0819`, 02/11) |
 | T16 | Staging con el esqueleto completo | backend-dev | 2,5 | T10, T12, T15 | **Hecho** · 04/11–05/11 (`e471ffc`, `a2fb04d`, `93b7c55`): staging local con Compose y túnel; archivos, PDF y email cubiertos por los prototipos y Mailpit; integración en E5–E6 |
-| T17 | ADR (RLS, sincronización, PDF, auth) | db-security + backend-dev | 2 | T06, T11, T14 | **En curso** · hechos 0001 RLS (`eb425b1`, 05/11; sustituye al borrador 0006), 0002 sincronización (`555e85c`, 05/11) y 0003 PDF y email (`1b041dd`, 02/11); falta cerrar el 0004 (autenticación), tarea aparte del 9/11 |
+| T17 | ADR (RLS, sincronización, PDF, auth) | db-security + backend-dev | 2 | T06, T11, T14 | **Hecho** · 09/11: los cuatro ADR escritos. 0001 RLS (`eb425b1`, 05/11; sustituye al borrador 0006), 0002 sincronización (`555e85c`, 05/11) y 0003 PDF y email (`1b041dd`, 02/11) aceptados; 0004 autenticación (`078d7f9`, `459c95d` y completado el 09/11) en «Propuesta», con decisiones para confirmar en E1 |
 | T18 | Cierre: comandos, revisión de seguridad y medición | db-security + tú | 2 | todas | **En curso** · revisión de seguridad hecha (8/11); demo de 20 min con el técnico experto hecha y aprobada el 8/11. Pendientes, ambas para el 9/11: medición de E0 y etiqueta `v0.1.0-e0` |
 
 **Estado a 08/11/2026** (según `git log`, ADR y archivos; solo lo comprobable en el repositorio): ver la
@@ -94,8 +94,8 @@ A 12,5 h/semana, de 26/10 a 16/11 caben ~37,5 h.
   Producción sigue [PENDIENTE] (CLAUDE.md §4).
 - **T16:** hecha (staging local). Decisión del 2/11 (Compose y túnel), cerrada el 5/11 (`a2fb04d`,
   `93b7c55`). El despliegue en un proveedor queda para antes de E8 junto con T15.
-- **T17:** en curso a 9/11. Hechos los ADR 0001–0003; el 0004 (autenticación) está en «Propuesta»
-  y se cierra en una tarea aparte. Nombres reales: `0001-aislamiento-rls.md`,
+- **T17:** hecha el 9/11. ADR 0001–0003 aceptados y 0004 en «Propuesta»; sus decisiones abiertas se
+  confirman al empezar E1. Nombres reales: `0001-aislamiento-rls.md`,
   `0002-sincronizacion-offline.md`, `0003-generacion-pdf.md` y `0004-autenticacion.md`.
 - **T18:** en curso. La sección «Comandos» de `CLAUDE.md` ya se completó (`c9427fe`) y la revisión
   de seguridad está hecha (8/11): ver [`e0-cierre.md`](e0-cierre.md), sección 1. La demo de 20
