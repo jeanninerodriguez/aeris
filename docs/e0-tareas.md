@@ -1,13 +1,13 @@
 # Aeris · E0 dividida en tareas
 
-Versión 0.3 · 26/10/2026 · Fuentes: `CLAUDE.md` v1.2, `docs/plan-desarrollo.md` v1.2 (sección 3, E0),
+Versión 0.4 · 09/11/2026 · Fuentes: `CLAUDE.md` v1.2, `docs/plan-desarrollo.md` v1.2 (sección 3, E0),
 Definición del Aplicativo v1.4 (secciones 6, 7, 9, 12 y 13) y Manual de marca v1.3 (paleta y tipografía).
 
 Estado: **v0.3, con todas las respuestas de la fundadora del 26/10/2026**. No quedan dudas abiertas. No hay código ni instalaciones todavía; T01 no
 empieza hasta que hagas el commit de este documento. Las horas son estimaciones mías de **tiempo
 tuyo** (dirigir, revisar, probar), no del tiempo de los agentes, y se miden en E0 (plan, sección 2.3).
 
-**Cambios de la v0.3:** Q5, Q9 y Q13 resueltas (sección 1.2). **Cambios de la v0.2:** Q1–Q4, Q6–Q8, Q10–Q12 y Q14 resueltas (sección 1); E0 se extiende hasta
+**Cambios de la v0.4:** estado de T01–T18 para el cierre de E0. **Cambios de la v0.3:** Q5, Q9 y Q13 resueltas (sección 1.2). **Cambios de la v0.2:** Q1–Q4, Q6–Q8, Q10–Q12 y Q14 resueltas (sección 1); E0 se extiende hasta
 ~16/11; el trabajo previo de entorno (~6 h) se anota en el cierre; prototipos en `prototypes/` sobre
 `main`; sin GitHub hasta T10; tokens tomados del `:root` del prototipo v10.
 
@@ -36,6 +36,7 @@ tuyo** (dirigir, revisar, probar), no del tiempo de los agentes, y se miden en E
 | Q5 | **No hay dominio todavía.** | T15 usa el remitente de pruebas del proveedor de email. El dominio real queda para después de la búsqueda de marca (plan, sección 5). |
 | Q9 | **iPhone con iOS 18 y un Android.** iOS 18 cumple el mínimo (16.4+). Falta saber si el Android es de gama media y su versión (el plan pide Android 10+ con Chrome). | T13 y T14 sin bloqueo. Túnel HTTPS temporal con datos ficticios: propuesta de túnel rápido de Cloudflare, que apruebas tú antes de instalarlo. En T14 se anotan modelo y versión de ambos móviles. |
 | Q13 | **Solo la fundadora** en la demo de cierre de E0. | T18 sin bloqueo. El plan (sección 4) exige demo a la fundadora y al técnico experto en cada etapa; en E0 se hace solo con ella por decisión suya. |
+| | *Superada el 8/11/2026: la demo se hizo con la fundadora y el técnico experto, como pide el Plan de desarrollo (sección 4).* | |
 
 No queda ninguna duda abierta en E0.
 
@@ -53,24 +54,24 @@ No queda ninguna duda abierta en E0.
 
 | Tarea | Título | Agente | Horas | Depende de | Estado |
 |---|---|---|---|---|---|
-| T01 | Esqueleto del monorepo y herramientas | backend-dev | 1,5 | tu commit de este documento | Hecha (`cd85ad5`) |
-| T02 | Docker Compose local (PostgreSQL + Garage) | backend-dev | 1,5 | T01 | Hecha (`d938810`, ADR 0005) |
-| T03 | Diagrama entidad-relación | db-security | 2 | T01 | Hecha (`2cd1199`, `docs/db/er.md`) |
-| T04 | API: esqueleto FastAPI, salud y calidad | backend-dev | 2 | T01, T02 | Hecha (`921e647`) |
-| T05 | Migración inicial, roles de BD y políticas RLS | db-security | 2 | T02, T03, T04 | Hecha (`27bdac9`) |
-| T06 | Sesión con `SET LOCAL` y test de aislamiento por HTTP | db-security | 2 | T05 | Hecha (`d166d3e`) |
-| T07 | `packages/tokens` y tema | frontend-dev | 2 | T01 | Hecha (`90f3d06`) |
-| T08 | Web: Next.js base, layout e i18n | frontend-dev | 2 | T07, T04 | Hecha (`8e10562`, `9a0a035`) |
-| T09 | Cliente generado desde el OpenAPI | frontend-dev | 1,5 | T04, T08 | Hecha (`fa1a760`) |
-| T10 | Repositorio remoto y CI en GitHub Actions | backend-dev + tú | 2 | T04, T09 | Hecha (`0f84ae9`; CI #3 en verde el 5/11 y CI de `93b7c55` en verde) |
-| T11 | Prototipo 3: PDF con WeasyPrint | backend-dev | 2 | T02, T04 | Hecha (`33276fd`, ADR 0003); «segundo plano» trasladado a E6 |
-| T12 | Prototipo 2: fotos con URL firmada | frontend-dev + backend-dev | 2 | T02, T04, T08 | Hecha (`673dfab`; Android e iPad el 31/10) |
-| T13 | Prototipo 1: PWA offline con Dexie (construir) | frontend-dev | 2,5 | T08, T12 | Hecha (`7edaf75`) |
-| T14 | Prototipo 1: prueba en iPhone y Android | tú (con frontend-dev) | 2 | T13 | Hecha (D91, 31/10): el iPad vale como prueba de WebKit en E0; iPhone real antes del cierre de E4 |
-| T15 | Decisión de hosting y prueba de email con PDF | tú + backend-dev | 2 | T11 | Hecha (aplazada con equivalentes locales): envío del PDF a Mailpit (`ecb0819`); hosting aplazado a antes de E8 |
-| T16 | Staging con el esqueleto completo | backend-dev | 2,5 | T10, T12, T15 | Hecha (staging local): Compose y túnel (`e471ffc`, `a2fb04d`, `93b7c55`) |
-| T17 | ADR (RLS, sincronización, PDF, auth) | db-security + backend-dev | 2 | T06, T11, T14 | Hecha (decisión del 8/11): ADR 0001-0003 aceptados y 0004 en «Propuesta» |
-| T18 | Cierre: comandos, revisión de seguridad y medición | db-security + tú | 2 | todas | En curso: revisión de seguridad hecha (8/11); falta medición, demo y etiqueta |
+| T01 | Esqueleto del monorepo y herramientas | backend-dev | 1,5 | tu commit de este documento | **Hecho** · 26/10 (`cd85ad5`) |
+| T02 | Docker Compose local (PostgreSQL + Garage) | backend-dev | 1,5 | T01 | **Hecho** · 26/10 (`d938810`; Mailpit en `ecb0819`, 02/11; ADR 0005) |
+| T03 | Diagrama entidad-relación | db-security | 2 | T01 | **Hecho** · 26/10 (`2cd1199`, `docs/db/er.md`) |
+| T04 | API: esqueleto FastAPI, salud y calidad | backend-dev | 2 | T01, T02 | **Hecho** · 27/10 (`921e647`; límite propio de `/health` en `93b7c55`, 05/11) |
+| T05 | Migración inicial, roles de BD y políticas RLS | db-security | 2 | T02, T03, T04 | **Hecho** · 27/10 (`27bdac9`) |
+| T06 | Sesión con `SET LOCAL` y test de aislamiento por HTTP | db-security | 2 | T05 | **Hecho** · 28/10 (`d166d3e`) |
+| T07 | `packages/tokens` y tema | frontend-dev | 2 | T01 | **Hecho** · 28/10 (`90f3d06`) |
+| T08 | Web: Next.js base, layout e i18n | frontend-dev | 2 | T07, T04 | **Hecho** · 28/10–31/10 (`4d7b5c7`, `8e10562`, `9a0a035`) |
+| T09 | Cliente generado desde el OpenAPI | frontend-dev | 1,5 | T04, T08 | **Hecho** · 31/10 (`fa1a760`) |
+| T10 | Repositorio remoto y CI en GitHub Actions | backend-dev + tú | 2 | T04, T09 | **Hecho** · 02/11–05/11 (`0f84ae9`, `cf0fe34`, `58d3712`); CI en verde en GitHub con Python 3.14.4 |
+| T11 | Prototipo 3: PDF con WeasyPrint | backend-dev | 2 | T02, T04 | **Hecho** · 02/11 (`33276fd`, `8e6ceb3`; ADR 0003); «segundo plano» trasladado a E6 |
+| T12 | Prototipo 2: fotos con URL firmada | frontend-dev + backend-dev | 2 | T02, T04, T08 | **Hecho** · 30/10–31/10 (`673dfab`, `b39995b`, `83418b8`, `d163a4d`); Android e iPad el 31/10 |
+| T13 | Prototipo 1: PWA offline con Dexie (construir) | frontend-dev | 2,5 | T08, T12 | **Hecho** · 29/10 (`7edaf75`) |
+| T14 | Prototipo 1: prueba en iPhone y Android | tú (con frontend-dev) | 2 | T13 | **Hecho** · 29/10–31/10 (D91; `43c755a`, `d163a4d`): el iPad vale como prueba de WebKit en E0; iPhone real pendiente antes del cierre de E4. Resultados en `prototypes/pwa-offline/README.md` y ADR 0002 |
+| T15 | Decisión de hosting y prueba de email con PDF | tú + backend-dev | 2 | T11 | **Aplazada** · decisión del 2/11: hosting, BD, almacenamiento y email con equivalentes locales (PostgreSQL, Garage y Mailpit) hasta antes de E8. Hecho: envío del PDF a Mailpit (`ecb0819`, 02/11) |
+| T16 | Staging con el esqueleto completo | backend-dev | 2,5 | T10, T12, T15 | **Hecho** · 04/11–05/11 (`e471ffc`, `a2fb04d`, `93b7c55`): staging local con Compose y túnel; archivos, PDF y email cubiertos por los prototipos y Mailpit; integración en E5–E6 |
+| T17 | ADR (RLS, sincronización, PDF, auth) | db-security + backend-dev | 2 | T06, T11, T14 | **En curso** · hechos 0001 RLS (`eb425b1`, 05/11; sustituye al borrador 0006), 0002 sincronización (`555e85c`, 05/11) y 0003 PDF y email (`1b041dd`, 02/11); falta cerrar el 0004 (autenticación), tarea aparte del 9/11 |
+| T18 | Cierre: comandos, revisión de seguridad y medición | db-security + tú | 2 | todas | **En curso** · revisión de seguridad hecha (8/11); demo de 20 min con el técnico experto hecha y aprobada el 8/11. Pendientes, ambas para el 9/11: medición de E0 y etiqueta `v0.1.0-e0` |
 
 **Estado a 08/11/2026** (según `git log`, ADR y archivos; solo lo comprobable en el repositorio): ver la
 columna «Estado» y la sección 2.1.
@@ -87,18 +88,20 @@ A 12,5 h/semana, de 26/10 a 16/11 caben ~37,5 h.
   están en `prototypes/pwa-offline/README.md` (secciones de resultados del 29/10 y del 31/10 y «Por
   verificar en dispositivos») y en el [ADR 0002](adr/0002-sincronizacion-offline.md). Pendiente de
   verificar con el iPhone: reinicio del móvil y apertura sin red < 2 s.
-- **T15:** hecha (aplazada con equivalentes locales). Decisión del 2/11: sin hosting hasta antes de
+- **T15:** aplazada con equivalentes locales. Decisión del 2/11: sin hosting hasta antes de
   E8. El envío del PDF está en `prototypes/pdf-weasyprint/send_pdf.py` (`ecb0819`). El ADR de hosting
   será el **0007**, no el 0006 (ocupado por el borrador sustituido por el ADR 0001); no existe aún.
   Producción sigue [PENDIENTE] (CLAUDE.md §4).
 - **T16:** hecha (staging local). Decisión del 2/11 (Compose y túnel), cerrada el 5/11 (`a2fb04d`,
   `93b7c55`). El despliegue en un proveedor queda para antes de E8 junto con T15.
-- **T17:** hecha por decisión del 8/11: el ADR 0004 en «Propuesta» basta para cerrar E0; sus
-  decisiones se confirman en E1. Nombres reales: `0001-aislamiento-rls.md`,
+- **T17:** en curso a 9/11. Hechos los ADR 0001–0003; el 0004 (autenticación) está en «Propuesta»
+  y se cierra en una tarea aparte. Nombres reales: `0001-aislamiento-rls.md`,
   `0002-sincronizacion-offline.md`, `0003-generacion-pdf.md` y `0004-autenticacion.md`.
 - **T18:** en curso. La sección «Comandos» de `CLAUDE.md` ya se completó (`c9427fe`) y la revisión
-  de seguridad está hecha (8/11): ver [`e0-cierre.md`](e0-cierre.md), sección 1. Falta la medición
-  (sección 2 de ese documento, el 9/11), la demo y la etiqueta de versión.
+  de seguridad está hecha (8/11): ver [`e0-cierre.md`](e0-cierre.md), sección 1. La demo de 20
+  minutos con el técnico experto se hizo y se aprobó el 8/11/2026 (modo avión, fotos comprimidas
+  válidas como evidencia, nada que no funcione en campo). Quedan, ambas para el 9/11, la medición
+  (sección 2 de ese documento) y la etiqueta `v0.1.0-e0`.
 - **Numeración de los commits:** algunos mensajes usan otro número de tarea que este documento
   (`e471ffc` dice «T14» y es el contenedor de la API; `c9427fe` dice «tarea 16»; `33276fd` dice «TXX»).
   Aquí manda la numeración de la sección 2.
