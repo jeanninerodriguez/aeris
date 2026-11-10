@@ -5,6 +5,17 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './errorDetail';
+export * from './errorResponse';
 export * from './healthResponse';
 export * from './healthResponseDatabase';
 export * from './healthResponseStatus';
+export * from './hTTPValidationError';
+export * from './loginRequest';
+export * from './meResponse';
+export * from './meResponseRolesItem';
+export * from './tenantOut';
+export * from './userOut';
+export * from './userOutLanguage';
+export * from './validationError';
+export * from './validationErrorCtx';

@@ -1,0 +1,313 @@
+"""scripts/seed_dev.py: datos ficticios de desarrollo, idempotente, con --reset y solo en local."""
+
+import logging
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.orm import Session, sessionmaker
+
+import seed_dev  # scripts/ está en sys.path por conftest
+from aeris.auth import passwords
+from aeris.config import Settings
+from tests.conftest import Cluster, MigratedDb, new_database
+from tests.test_auth_http import make_client
+
+NEW = {
+    "SEED_PASSWORD_ADMIN": "admin-ficticia-1",
+    "SEED_PASSWORD_MANAGER": "gerente-ficticia-1",
+    "SEED_PASSWORD_TECHNICIAN": "tecnico-ficticia-1",
+}
+OLD = {
+    "SEED_PASSWORD_ADMIN": "vieja-admin-aleatoria",
+    "SEED_PASSWORD_MANAGER": "vieja-gerente-aleatoria",
+    "SEED_PASSWORD_TECHNICIAN": "vieja-tecnico-aleatoria",
+}
+ENV_NEW = {"AERIS_ENV": "local", **NEW}
+ENV_OLD = {"AERIS_ENV": "local", **OLD}
+LOGIN = "/api/v1/auth/login"
+ME = "/api/v1/auth/me"
+
+
+@pytest.fixture
+def db(cluster: Cluster) -> MigratedDb:
+    return new_database(cluster, migrate=True)
+
+
+@pytest.fixture
+def admin(db: MigratedDb) -> Iterator[Engine]:
+    engine = create_engine(db.admin_url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def client(db: MigratedDb) -> Iterator[TestClient]:
+    engine = create_engine(db.app_url)
+    factory = sessionmaker[Session](bind=engine, autoflush=False, expire_on_commit=False)
+    with make_client(factory) as c:
+        yield c
+    engine.dispose()
+
+
+def run(db: MigratedDb, env: dict[str, str], *args: str) -> None:
+    seed_dev.main(env, url=db.owner_url, argv=list(args))
+
+
+def try_login(client: TestClient, email: str, password: str) -> int:
+    return int(client.post(LOGIN, json={"email": email, "password": password}).status_code)
+
+
+def rows(admin: Engine) -> dict[str, Any]:
+    with admin.connect() as conn:
+        result = conn.execute(
+            text(
+                "SELECT email, password_hash, failed_login_count, locked_until, active, "
+                "roles, tenant_id, name FROM app_user ORDER BY email"
+            )
+        ).all()
+    return {r.email: r for r in result}
+
+
+def lock_manager(admin: Engine) -> None:
+    with admin.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE app_user SET failed_login_count = 5, "
+                "locked_until = now() + interval '10 minutes' WHERE email = 'gerente@demo-a.test'"
+            )
+        )
+
+
+# ------------------------------------------------------------ entorno y contraseñas
+
+
+@pytest.mark.parametrize("args", [[], ["--reset"]])
+@pytest.mark.parametrize(
+    "env_extra",
+    [{}, {"AERIS_ENV": "production"}, {"AERIS_ENV": "staging"}, {"AERIS_ENV": "Local "}],
+)
+def test_refuses_outside_local_and_changes_nothing(
+    db: MigratedDb, admin: Engine, args: list[str], env_extra: dict[str, str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        run(db, {**NEW, **env_extra}, *args)
+    assert exc.value.code not in (0, None)
+    assert "local" in str(exc.value.code)
+    assert rows(admin) == {}
+
+
+def test_default_environment_is_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AERIS_ENV", raising=False)
+    assert Settings(_env_file=None).aeris_env == "production"  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize("args", [[], ["--reset"]])
+def test_requires_the_three_passwords_of_10_chars(
+    db: MigratedDb, admin: Engine, args: list[str]
+) -> None:
+    missing = {k: v for k, v in ENV_NEW.items() if "TECH" not in k}
+    with pytest.raises(SystemExit, match="SEED_PASSWORD_TECHNICIAN") as exc:
+        run(db, missing, *args)
+    assert exc.value.code not in (0, None)
+    with pytest.raises(SystemExit, match="10"):
+        run(db, {**ENV_NEW, "SEED_PASSWORD_ADMIN": "corta"}, *args)
+    assert rows(admin) == {}
+
+
+# ------------------------------------------------------------ creación
+
+
+def test_seeds_two_tenants_and_logins_work(
+    db: MigratedDb, admin: Engine, client: TestClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run(db, ENV_NEW)
+    out = capsys.readouterr().out
+    assert "Creados: 10. Ya existían sin cambios: 0. Restablecidos: 0." in out
+    assert len(rows(admin)) == 10
+    for local, var in (
+        ("admin", "SEED_PASSWORD_ADMIN"),
+        ("gerente", "SEED_PASSWORD_MANAGER"),
+        ("tecnico", "SEED_PASSWORD_TECHNICIAN"),
+        ("gerente.tecnico", "SEED_PASSWORD_MANAGER"),
+    ):
+        for domain in ("demo-a.test", "demo-b.test"):
+            email = f"{local}@{domain}"
+            assert try_login(client, email, NEW[var]) == 200, email
+    assert try_login(client, "admin@demo-a.test", "otra-clave-distinta") == 401
+    assert try_login(client, "inactivo@demo-a.test", NEW["SEED_PASSWORD_TECHNICIAN"]) == 401
+
+
+def test_roles_and_active_flags(db: MigratedDb, admin: Engine) -> None:
+    run(db, ENV_NEW)
+    by_tenant: dict[Any, list[Any]] = {}
+    for r in rows(admin).values():
+        by_tenant.setdefault(r.tenant_id, []).append((sorted(r.roles), r.active))
+    assert len(by_tenant) == 2
+    for items in by_tenant.values():
+        assert sorted(items) == [
+            (["admin"], True),
+            (["manager"], True),
+            (["manager", "technician"], True),
+            (["technician"], False),
+            (["technician"], True),
+        ]
+
+
+def test_passwords_are_argon2id_hashes(db: MigratedDb, admin: Engine) -> None:
+    run(db, ENV_NEW)
+    admin_row = rows(admin)["admin@demo-a.test"]
+    assert admin_row.password_hash.startswith("$argon2id$")
+    assert passwords.verify_password(admin_row.password_hash, NEW["SEED_PASSWORD_ADMIN"])
+
+
+def test_rerun_without_reset_is_idempotent(db: MigratedDb, admin: Engine) -> None:
+    run(db, ENV_NEW)
+    before = rows(admin)
+    run(db, ENV_NEW)
+    assert rows(admin) == before
+
+
+# ------------------------------------------------------------ ya existían
+
+
+def existing_with_old_passwords(db: MigratedDb, admin: Engine) -> None:
+    run(db, ENV_OLD)
+    lock_manager(admin)
+
+
+def test_without_reset_existing_users_are_untouched_and_message_warns(
+    db: MigratedDb, admin: Engine, client: TestClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    existing_with_old_passwords(db, admin)
+    capsys.readouterr()
+    before = rows(admin)
+    run(db, ENV_NEW)
+    out = capsys.readouterr().out
+    assert rows(admin) == before
+    assert "Creados: 0. Ya existían sin cambios: 10. Restablecidos: 0." in out
+    assert "--reset" in out
+    assert "listos" not in out.lower()
+    assert try_login(client, "admin@demo-a.test", NEW["SEED_PASSWORD_ADMIN"]) == 401
+    assert try_login(client, "tecnico@demo-a.test", NEW["SEED_PASSWORD_TECHNICIAN"]) == 401
+
+
+def test_reset_restores_passwords_and_unlocks(
+    db: MigratedDb, admin: Engine, client: TestClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    existing_with_old_passwords(db, admin)
+    capsys.readouterr()
+    before = rows(admin)
+    run(db, ENV_NEW, "--reset")
+    out = capsys.readouterr().out
+    assert "Creados: 0. Ya existían sin cambios: 0. Restablecidos: 10." in out
+    after = rows(admin)
+    for email, r in after.items():
+        assert r.failed_login_count == 0
+        assert r.locked_until is None
+        # No cambia ni estado, ni roles, ni nombre, ni empresa.
+        b = before[email]
+        assert (r.active, r.roles, r.name, r.tenant_id) == (b.active, b.roles, b.name, b.tenant_id)
+        assert r.password_hash != b.password_hash
+    active = {"admin": "ADMIN", "gerente": "MANAGER", "tecnico": "TECHNICIAN"}
+    for local, var in active.items():
+        for domain in ("demo-a.test", "demo-b.test"):
+            assert try_login(client, f"{local}@{domain}", NEW[f"SEED_PASSWORD_{var}"]) == 200
+    assert try_login(client, "gerente.tecnico@demo-a.test", NEW["SEED_PASSWORD_MANAGER"]) == 200
+    assert after["inactivo@demo-a.test"].active is False
+    assert try_login(client, "inactivo@demo-a.test", NEW["SEED_PASSWORD_TECHNICIAN"]) == 401
+    assert try_login(client, "admin@demo-a.test", OLD["SEED_PASSWORD_ADMIN"]) == 401
+
+
+def test_reset_revokes_live_sessions_of_reset_users(
+    db: MigratedDb, admin: Engine, client: TestClient
+) -> None:
+    existing_with_old_passwords(db, admin)
+    assert try_login(client, "admin@demo-a.test", OLD["SEED_PASSWORD_ADMIN"]) == 200
+    assert client.get(ME).status_code == 200
+    run(db, ENV_NEW, "--reset")
+    assert client.get(ME).status_code == 401
+    with admin.connect() as conn:
+        pending = conn.execute(
+            text("SELECT count(*) FROM auth_session WHERE revoked_at IS NULL")
+        ).scalar_one()
+    assert pending == 0
+
+
+def test_reset_only_touches_the_two_demo_domains(db: MigratedDb, admin: Engine) -> None:
+    existing_with_old_passwords(db, admin)
+    tenant = next(iter(rows(admin).values())).tenant_id
+    foreign_hash = passwords.hash_password("clave-ajena-12345")
+    with admin.begin() as conn:
+        for email in ("otro@otro.test", "gerente@demo-a.test.evil.test", "x@xdemo-a.test"):
+            conn.execute(
+                text(
+                    "INSERT INTO app_user (tenant_id, name, email, password_hash, active, roles, "
+                    "language, pressure_unit, failed_login_count, locked_until) VALUES "
+                    "(:t, 'Ajeno', :e, :p, true, '{technician}', 'es', 'bar', 5, "
+                    "now() + interval '10 minutes')"
+                ),
+                {"t": tenant, "e": email, "p": foreign_hash},
+            )
+        conn.execute(
+            text(
+                "INSERT INTO auth_session (tenant_id, user_id, token_hash, expires_at) "
+                "SELECT tenant_id, id, repeat('a', 64), now() + interval '1 hour' "
+                "FROM app_user WHERE email = 'otro@otro.test'"
+            )
+        )
+    run(db, ENV_NEW, "--reset")
+    after = rows(admin)
+    for email in ("otro@otro.test", "gerente@demo-a.test.evil.test", "x@xdemo-a.test"):
+        r = after[email]
+        assert r.password_hash == foreign_hash
+        assert r.failed_login_count == 5
+        assert r.locked_until is not None
+    with admin.connect() as conn:
+        revoked = conn.execute(
+            text("SELECT revoked_at FROM auth_session WHERE token_hash = repeat('a', 64)")
+        ).scalar_one()
+    assert revoked is None
+
+
+def test_reset_twice_gives_the_same_result(
+    db: MigratedDb, admin: Engine, client: TestClient
+) -> None:
+    existing_with_old_passwords(db, admin)
+    run(db, ENV_NEW, "--reset")
+    run(db, ENV_NEW, "--reset")
+    assert try_login(client, "gerente@demo-a.test", NEW["SEED_PASSWORD_MANAGER"]) == 200
+    assert try_login(client, "admin@demo-b.test", NEW["SEED_PASSWORD_ADMIN"]) == 200
+    assert len(rows(admin)) == 10
+
+
+def test_reset_on_empty_db_creates_and_reports(
+    db: MigratedDb, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run(db, ENV_NEW, "--reset")
+    assert "Creados: 10. Ya existían sin cambios: 0. Restablecidos: 0." in capsys.readouterr().out
+
+
+# ------------------------------------------------------------ sin secretos
+
+
+def test_output_and_logs_never_contain_passwords_or_hashes(
+    db: MigratedDb,
+    admin: Engine,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.DEBUG):
+        run(db, ENV_OLD)
+        run(db, ENV_NEW)
+        run(db, ENV_NEW, "--reset")
+        with pytest.raises(SystemExit) as exc:
+            run(db, {**ENV_NEW, "AERIS_ENV": "staging"})
+    captured = capsys.readouterr()
+    hashes = [r.password_hash for r in rows(admin).values()]
+    dump = captured.out + captured.err + str(exc.value.code)
+    dump += "".join(r.getMessage() + repr(r.__dict__) for r in caplog.records)
+    for secret in [*NEW.values(), *OLD.values(), *hashes, "$argon2"]:
+        assert secret not in dump

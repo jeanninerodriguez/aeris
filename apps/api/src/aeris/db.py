@@ -18,6 +18,7 @@ def get_engine() -> Engine:
     return create_engine(
         settings.database_url,
         pool_pre_ping=True,
+        hide_parameters=True,  # un error de BD nunca vuelca valores (email, hash) a los logs
         connect_args={"connect_timeout": settings.db_connect_timeout_s},
     )
 

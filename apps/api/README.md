@@ -46,3 +46,25 @@ también los hilos abandonados: la comprobación corre en un ejecutor propio de 
 bloqueado en libpq no se puede cancelar, solo termina cuando libpq acaba.
 
 También hay imagen Docker (`Dockerfile`, perfil `stack` del Compose); ver `infra/README.md`.
+
+## Autenticación y datos de desarrollo (S1)
+
+Sesión opaca en BD (ADR 0004): `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` y
+`GET /api/v1/auth/me`. Cookies `aeris_session` (httpOnly) y `aeris_csrf` (legible por JS), siempre
+`Secure` y `SameSite=Lax`, con caducidad a las 23:59 Europe/Madrid; las peticiones no seguras
+(POST, PUT, PATCH, DELETE) autenticadas llevan la cabecera `X-CSRF-Token` con el valor de la cookie
+`aeris_csrf`. Nombres, dominio y zona horaria se configuran con `SESSION_COOKIE_NAME`,
+`CSRF_COOKIE_NAME`, `CSRF_HEADER_NAME`, `COOKIE_DOMAIN`, `COOKIE_PATH` y `SESSION_TIMEZONE`.
+Contraseñas con Argon2id (`argon2-cffi`); `tzdata` garantiza la zona horaria en imágenes sin base
+de zonas.
+
+Dos empresas ficticias con usuarios Administrador, Gerente, Técnico, Gerente+Técnico e inactivo
+(solo local, idempotente; se niega si `AERIS_ENV` no es `local`; los emails acaban en `.test`):
+
+```bash
+cd apps/api
+# AERIS_ENV y SEED_PASSWORD_ADMIN / _MANAGER / _TECHNICIAN (mín. 10 caracteres) en el .env de la raíz
+uv run python scripts/seed_dev.py           # crea lo que falta; avisa de los que ya existían
+uv run python scripts/seed_dev.py --reset   # además restablece contraseña, bloqueo y sesiones
+                                            # de los usuarios @demo-a.test y @demo-b.test
+```

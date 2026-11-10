@@ -1,4 +1,4 @@
-"""Modelos SQLAlchemy base (migración 0001).
+"""Modelos SQLAlchemy base (migraciones 0001 y 0002).
 
 El esquema real lo crea la migración 0001 (SQL explícito: RLS, permisos y funciones). Estos
 modelos describen las mismas tablas para el código de la aplicación; un test comprueba que sus
@@ -9,7 +9,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, Text, func, text
+from sqlalchemy import Boolean, Date, DateTime, Integer, Text, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -59,6 +59,9 @@ class AppUser(Base):
     # Sin DEFAULT en BD (P11): la aplicación fija es / bar al crear el usuario.
     language: Mapped[str] = mapped_column(Text)
     pressure_unit: Mapped[str] = mapped_column(Text)
+    # Solo las funciones de BD (aeris_auth) los modifican; aeris_app no puede escribirlos.
+    failed_login_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
 
@@ -121,3 +124,18 @@ class RlsProbe(Base):
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
+
+
+class AuthSession(Base):
+    """Sesión opaca. Se guarda solo el hash SHA-256 (hex); se gestiona con funciones de BD."""
+
+    __tablename__ = "auth_session"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    token_hash: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

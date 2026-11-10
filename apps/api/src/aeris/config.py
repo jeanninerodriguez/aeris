@@ -18,6 +18,24 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    # Entorno de ejecución. Los scripts de datos de desarrollo exigen AERIS_ENV=local explícito.
+    aeris_env: str = "production"
+
+    # Solo para scripts/seed_dev.py (datos ficticios de local). Sin valor por defecto.
+    seed_password_admin: SecretStr = SecretStr("")
+    seed_password_manager: SecretStr = SecretStr("")
+    seed_password_technician: SecretStr = SecretStr("")
+
+    # Sesión y cookies (ADR 0004). Secure y HttpOnly (la de sesión) no son configurables.
+    session_cookie_name: str = "aeris_session"
+    csrf_cookie_name: str = "aeris_csrf"
+    csrf_header_name: str = "X-CSRF-Token"
+    cookie_domain: str | None = None
+    cookie_path: str = "/"
+    session_timezone: str = "Europe/Madrid"
+    session_expiry_hour: int = Field(default=23, ge=0, le=23)
+    session_expiry_minute: int = Field(default=59, ge=0, le=59)
+
     # Credencial de arranque del contenedor (infra/docker-compose.yml). Es superusuario: SOLO la
     # usa scripts/provision_roles.py para crear los roles. La API y Alembic nunca la usan.
     postgres_user: str = "aeris_dev"

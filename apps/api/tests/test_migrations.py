@@ -13,6 +13,7 @@ EXPECTED_TABLES = {
     "audit_log",
     "sync_operation",
     "rls_probe",
+    "auth_session",
 }
 TENANT_TABLES = EXPECTED_TABLES - {"tenant"}
 
@@ -35,7 +36,7 @@ def test_upgrade_downgrade_upgrade(empty_db: MigratedDb) -> None:
     assert _tables(empty_db) == EXPECTED_TABLES
 
 
-def test_no_auth_tables_or_lockout_columns(migrated_db: MigratedDb) -> None:
+def test_auth_tables_and_lockout_columns(migrated_db: MigratedDb) -> None:
     engine = create_engine(migrated_db.admin_url)
     with engine.connect() as conn:
         names = conn.execute(
@@ -45,8 +46,8 @@ def test_no_auth_tables_or_lockout_columns(migrated_db: MigratedDb) -> None:
             )
         ).all()
     engine.dispose()
-    assert not [t for t, _ in names if t.startswith("auth_")]
-    assert not [c for _, c in names if c in {"failed_login_count", "locked_until"}]
+    assert {t for t, _ in names if t.startswith("auth_")} == {"auth_session"}  # auth_token: no aún
+    assert {"failed_login_count", "locked_until"} <= {c for t, c in names if t == "app_user"}
 
 
 def test_models_match_migrated_columns(migrated_db: MigratedDb) -> None:
@@ -113,7 +114,15 @@ def test_ownership_and_rls_flags(migrated_db: MigratedDb) -> None:
         assert rls and force, name  # ENABLE y FORCE en todas, incluida tenant
     assert schema_owner == "aeris_owner"
     owners = dict(funcs)
-    assert owners.pop("login_lookup") == "aeris_auth"
+    for name in (
+        "login_lookup",
+        "record_login_failure",
+        "reset_login_counter",
+        "create_session",
+        "resolve_session",
+        "revoke_session",
+    ):
+        assert owners.pop(name) == "aeris_auth", name
     assert set(owners.values()) == {"aeris_owner"}
 
 
@@ -134,16 +143,24 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
         assert not has("aeris_app", table, "TRUNCATE"), table
         assert not has("aeris_app", table, "REFERENCES"), table
         assert not has("aeris_app", table, "TRIGGER"), table
+        # aeris_auth solo tiene permisos por columna (no a nivel de tabla), nunca DELETE.
         assert not has("aeris_auth", table, "INSERT"), table
         assert not has("aeris_auth", table, "UPDATE"), table
+        assert not has("aeris_auth", table, "DELETE"), table
     for table in ("audit_log", "sync_operation"):
         assert has("aeris_app", table, "SELECT") and has("aeris_app", table, "INSERT")
         assert not has("aeris_app", table, "UPDATE"), table
     assert has("aeris_app", "tenant", "SELECT")
     assert not has("aeris_app", "tenant", "INSERT")
     assert not has("aeris_app", "tenant", "UPDATE")  # solo por columnas, no a nivel de tabla
-    for table in ("app_user", "credential", "rls_probe"):
+    for table in ("credential", "rls_probe"):
         assert all(has("aeris_app", table, p) for p in ("SELECT", "INSERT", "UPDATE")), table
+    # PD1: app_user solo por columnas; auth_session solo lectura de metadatos (sin hash).
+    assert has("aeris_app", "app_user", "SELECT")
+    assert not has("aeris_app", "app_user", "UPDATE")
+    assert not has("aeris_app", "app_user", "INSERT")
+    assert not has("aeris_app", "auth_session", "SELECT")
+    assert not has("aeris_app", "auth_session", "INSERT")
     # aeris_auth: nada de SELECT libre sobre app_user, solo columnas.
     assert not has("aeris_auth", "app_user", "SELECT")
     engine.dispose()

@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from aeris import __version__
+from aeris.auth.router import router as auth_router
 from aeris.config import get_settings
 from aeris.errors import register_error_handlers
 from aeris.health import router as health_router
@@ -18,6 +19,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health_router, prefix=API_PREFIX)
+    app.include_router(auth_router, prefix=API_PREFIX)
     return app
 
 

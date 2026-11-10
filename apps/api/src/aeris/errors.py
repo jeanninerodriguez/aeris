@@ -6,6 +6,7 @@ from typing import Any, cast
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from aeris.logging import request_id_var
@@ -24,6 +25,29 @@ _CODES = {
 }
 
 
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    request_id: str | None = None
+
+
+class ErrorResponse(BaseModel):
+    """Forma de todos los errores de la API (para el OpenAPI)."""
+
+    error: ErrorDetail
+
+
+class ApiError(StarletteHTTPException):
+    """Error con código estable para el frontend (que lo traduce con sus catálogos).
+
+    `message` repite el código: nunca lleva frases ni detalles internos.
+    """
+
+    def __init__(self, status_code: int, code: str) -> None:
+        super().__init__(status_code=status_code, detail=code)
+        self.code = code
+
+
 def error_response(
     status_code: int, code: str, message: str, extra: dict[str, Any] | None = None
 ) -> JSONResponse:
@@ -37,7 +61,7 @@ def error_response(
 
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     exc = cast(StarletteHTTPException, exc)
-    code = _CODES.get(exc.status_code, "http_error")
+    code = exc.code if isinstance(exc, ApiError) else _CODES.get(exc.status_code, "http_error")
     message = exc.detail if isinstance(exc.detail, str) else code
     return error_response(exc.status_code, code, message)
 

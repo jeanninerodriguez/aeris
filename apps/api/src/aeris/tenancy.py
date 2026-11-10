@@ -1,18 +1,18 @@
 """Contexto de empresa (tenant) por petición.
 
-El identificador de empresa sale SOLO del token de acceso verificado. Nunca se lee del cuerpo,
-la query ni cabeceras arbitrarias. La emisión real de tokens llega en E1: hasta entonces el
-verificador por defecto rechaza todo con 401 y los tests lo sustituyen (dependency_overrides).
+El identificador de empresa sale SOLO de la sesión (cookie opaca resuelta en BD con
+resolve_session, ver aeris.auth.deps). Nunca se lee del cuerpo, la query ni cabeceras.
 """
 
 import uuid
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
+from aeris.auth.deps import CurrentUser, get_current_user
 from aeris.db import get_session_factory
 
 
@@ -20,13 +20,12 @@ def _unauthorized() -> HTTPException:
     return HTTPException(status_code=401, detail="No autenticado.")
 
 
-def verify_token_tenant(request: Request) -> str:
-    """Verifica el token y devuelve el claim `tenant_id` (sin validar su formato).
+async def verify_token_tenant(user: Annotated[CurrentUser, Depends(get_current_user)]) -> str:
+    """Empresa de la sesión actual (401 si no hay sesión válida).
 
-    Punto de sustitución: en producción aún no hay emisión de tokens (E1), así que siempre
-    responde 401. Los tests lo reemplazan con `app.dependency_overrides`.
+    Es el punto de sustitución de los tests de aislamiento (dependency_overrides).
     """
-    raise _unauthorized()
+    return str(user.tenant_id)
 
 
 def get_tenant_id(claim: Annotated[str, Depends(verify_token_tenant)]) -> str:

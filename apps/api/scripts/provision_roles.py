@@ -63,6 +63,11 @@ def provision(admin_conninfo: str, owner_password: str, app_password: str) -> No
         cur.execute(
             sql.SQL("REVOKE CONNECT ON DATABASE {} FROM PUBLIC").format(sql.Identifier(database))
         )
+        # Nadie crea tablas temporales (el PUBLIC por defecto sí puede): el código de login
+        # fija search_path = pg_catalog, pg_temp y no debe haber objetos ocultos en pg_temp.
+        cur.execute(
+            sql.SQL("REVOKE TEMPORARY ON DATABASE {} FROM PUBLIC").format(sql.Identifier(database))
+        )
         for role in (OWNER_ROLE, APP_ROLE):
             cur.execute(
                 sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
