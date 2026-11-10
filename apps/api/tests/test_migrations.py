@@ -14,6 +14,9 @@ EXPECTED_TABLES = {
     "sync_operation",
     "rls_probe",
     "auth_session",
+    "customer",
+    "installation",
+    "equipment",
 }
 TENANT_TABLES = EXPECTED_TABLES - {"tenant"}
 
@@ -155,6 +158,11 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
     assert not has("aeris_app", "tenant", "UPDATE")  # solo por columnas, no a nivel de tabla
     for table in ("credential", "rls_probe"):
         assert all(has("aeris_app", table, p) for p in ("SELECT", "INSERT", "UPDATE")), table
+    # 0004 (V0): solo lectura e inserción; aeris_auth sin nada.
+    for table in ("customer", "installation", "equipment"):
+        assert has("aeris_app", table, "SELECT") and has("aeris_app", table, "INSERT"), table
+        assert not has("aeris_app", table, "UPDATE"), table
+        assert not has("aeris_auth", table, "SELECT"), table
     # PD1: app_user solo por columnas; auth_session solo lectura de metadatos (sin hash).
     assert has("aeris_app", "app_user", "SELECT")
     assert not has("aeris_app", "app_user", "UPDATE")
@@ -291,3 +299,22 @@ def test_checks_and_cross_tenant_foreign_keys(migrated_db: MigratedDb) -> None:
             err=None,
         )
     engine.dispose()
+
+
+def test_every_table_with_tenant_id_has_forced_rls_and_a_policy(migrated_db: MigratedDb) -> None:
+    engine = create_engine(migrated_db.admin_url)
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, "
+                "(SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) "
+                "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE n.nspname = 'public' AND c.relkind = 'r' AND EXISTS ("
+                "SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid "
+                "AND a.attname = 'tenant_id' AND NOT a.attisdropped)"
+            )
+        ).all()
+    engine.dispose()
+    assert {r[0] for r in rows} == TENANT_TABLES
+    for name, rls, force, policies in rows:
+        assert rls and force and policies >= 1, name
