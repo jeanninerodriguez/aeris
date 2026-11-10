@@ -59,5 +59,63 @@
         "description": "The API could not be reached. Please try again in a few minutes."
       }
     }
+  },
+  "Login": {
+    "title": "Log in",
+    "tagline": "Log in to see your team's work orders.",
+    "logoLabel": "Aeris HVAC",
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Log in",
+    "submitting": "Logging in…",
+    "fieldErrors": {
+      "email": {
+        "required": "Enter your email address.",
+        "invalid": "Check the email address: it looks incomplete."
+      },
+      "password": {
+        "required": "Enter your password.",
+        "invalid": "Check your password."
+      }
+    },
+    "errors": {
+      "invalid_credentials": "The email address or password is not correct.",
+      "invalid_credentials_help": "If you can’t log in, contact your company administrator",
+      "server_error": "We could not log you in right now. Try again in a few minutes.",
+      "offline": "No connection. You need a signal to log in; try again when it is back."
+    },
+    "footer": "© Aeris · Oviedo"
+  },
+  "Shell": {
+    "navLabel": "Sections",
+    "areas": {
+      "manager": "Dashboard",
+      "technician": "My jobs"
+    },
+    "people": "People",
+    "logout": "Log out",
+    "loggingOut": "Logging out…",
+    "logoutFailed": "We could not log you out. Try again.",
+    "logoutOffline": "No connection. You need a signal to log out; try again when it is back."
+  },
+  "Placeholder": {
+    "manager": {
+      "title": "Dashboard",
+      "intro": "Hello, {name}. This screen is temporary."
+    },
+    "technician": {
+      "title": "My jobs",
+      "intro": "Hello, {name}. This screen is temporary."
+    }
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "intro": "We could not load the screen. Try again in a few minutes.",
+    "retry": "Try again"
+  },
+  "NotFound": {
+    "title": "We can’t find this page",
+    "body": "The link may have changed, or you may not have access to this area.",
+    "home": "Back to home"
   }
 }

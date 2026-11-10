@@ -32,3 +32,11 @@ export async function setTheme(formData: FormData): Promise<void> {
   (await cookies()).set(themeCookieName, value, cookieOptions);
   revalidatePath("/", "layout");
 }
+
+// Aplica el idioma del usuario tras el login (language de /auth/me). Solo guarda la preferencia de
+// interfaz en NEXT_LOCALE, igual que el selector; un valor no válido se ignora.
+export async function applyUserLocale(value: string): Promise<void> {
+  if (!isLocale(value)) return;
+  (await cookies()).set(localeCookieName, value, cookieOptions);
+  revalidatePath("/", "layout");
+}

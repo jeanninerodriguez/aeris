@@ -59,5 +59,63 @@
         "description": "No se ha podido contactar con la API. Inténtalo de nuevo en unos minutos."
       }
     }
+  },
+  "Login": {
+    "title": "Iniciar sesión",
+    "tagline": "Entra para ver las OT de tu equipo.",
+    "logoLabel": "Aeris HVAC",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "fieldErrors": {
+      "email": {
+        "required": "Escribe tu correo.",
+        "invalid": "Revisa el correo: parece incompleto."
+      },
+      "password": {
+        "required": "Escribe tu contraseña.",
+        "invalid": "Revisa la contraseña."
+      }
+    },
+    "errors": {
+      "invalid_credentials": "El correo o la contraseña no son correctos.",
+      "invalid_credentials_help": "Si no puedes entrar, habla con el administrador de tu empresa",
+      "server_error": "No hemos podido entrar ahora. Inténtalo de nuevo en unos minutos.",
+      "offline": "Sin conexión. Para entrar necesitas señal; vuelve a intentarlo cuando la recuperes."
+    },
+    "footer": "© Aeris · Oviedo"
+  },
+  "Shell": {
+    "navLabel": "Secciones",
+    "areas": {
+      "manager": "Panel",
+      "technician": "Mis partes"
+    },
+    "people": "Personas",
+    "logout": "Cerrar sesión",
+    "loggingOut": "Cerrando…",
+    "logoutFailed": "No hemos podido cerrar la sesión. Inténtalo de nuevo.",
+    "logoutOffline": "Sin conexión. Para cerrar la sesión necesitas señal; vuelve a intentarlo cuando la recuperes."
+  },
+  "Placeholder": {
+    "manager": {
+      "title": "Panel",
+      "intro": "Hola, {name}. Esta pantalla es provisional."
+    },
+    "technician": {
+      "title": "Mis partes",
+      "intro": "Hola, {name}. Esta pantalla es provisional."
+    }
+  },
+  "ErrorPage": {
+    "title": "Algo no ha ido bien",
+    "intro": "No hemos podido cargar la pantalla. Inténtalo de nuevo en unos minutos.",
+    "retry": "Reintentar"
+  },
+  "NotFound": {
+    "title": "No encontramos esta página",
+    "body": "Puede que el enlace haya cambiado o que no tengas acceso a esta zona.",
+    "home": "Volver al inicio"
   }
 }
