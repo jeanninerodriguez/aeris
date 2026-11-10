@@ -3,6 +3,9 @@
 Versión 0.1 · 26/10/2026 · Autor: db-security · Fuente: Definición del Aplicativo v1.4, sección 7
 (con 4, 5, 9 y 10), Maestro v1.6 (4.1, 6, 7, 12, Anexo C) y `CLAUDE.md` §7, §8, §10, §11.
 
+Actualización 10/11/2026 (S1): las migraciones 0002 y 0003 añaden `failed_login_count` y `locked_until` a
+`app_user`, la tabla `auth_session` y las funciones de autenticación (secciones 2.2, 5 y 6).
+
 Esto es un **diseño**. Actualización 27/10/2026: la migración 0001 (T05) ya existe
 (`apps/api/migrations/versions/0001_initial.py`) y la tabla `user` se llama **`app_user`** en la base de
 datos (`user` es palabra reservada de PostgreSQL); en este documento, «user» como tabla equivale a
@@ -65,7 +68,8 @@ documento apuntan allí y **son propuestas, no decisiones**.
 | 29 | `audit_log` | audit | no | **SI** |
 | 30 | `sync_operation` | sync | no | **SI** |
 
-Más, **fuera de las 30 y solo como propuesta** [P02]: `auth_session` y `auth_token` (sección 7 de este documento).
+Más, **fuera de las 30** [P02]: `auth_session`, ya creada por la migración 0002 (sección 5), y `auth_token`,
+solo propuesta (sección 5).
 
 ---
 
@@ -215,13 +219,14 @@ Raíz del aislamiento. No lleva `tenant_id` propio: `id` es el tenant [P04]. Pol
 | `roles` | text[] | NN | CHECK: no vacío, sin repetidos, valores de `admin`, `manager`, `technician` |
 | `language` | text | NN | CHECK `es`, `en`; sin DEFAULT en BD (la app fija `es`) [P11, cerrada 27/10/2026] |
 | `pressure_unit` | text | NN | CHECK `bar`, `psi`; sin DEFAULT en BD (la app fija `bar`) [P11] |
-| `failed_login_count` | integer | NN | por defecto 0; CHECK >= 0 [P02]; **llega en E1, no en 0001** |
-| `locked_until` | timestamptz | N | [P02]; **llega en E1, no en 0001** |
+| `failed_login_count` | integer | NN | por defecto 0; CHECK `app_user_failed_login_count_valid` (>= 0). Migración 0002 |
+| `locked_until` | timestamptz | N | fin del bloqueo temporal (15 min tras el 5.º fallo). Migración 0002 |
 | `created_at` | timestamptz | NN | |
 | `updated_at` | timestamptz | NN | |
 
 Índices: UNIQUE (`lower(email)`); UNIQUE (`tenant_id`, `id`); (`tenant_id`, `active`).
-Acceso previo al login solo por función de permiso acotado (Q4).
+Acceso previo al login solo por función de permiso acotado (Q4). Desde la 0002 (PD1), `aeris_app` no
+puede escribir `password_hash`, `failed_login_count` ni `locked_until`: ver la sección 6.
 
 ### 2.3 `credential` · módulo users [P12, cerrada 27/10/2026]
 
@@ -763,6 +768,7 @@ Solo inserción. Garantiza la idempotencia de `POST /sync/push`.
 | Solo inserción | `audit_log`, `wo_signature`, `sync_operation` | SELECT, INSERT |
 | Empresa | `tenant` | SELECT y UPDATE de su fila (RLS por `id`) |
 | Empresa | resto | SELECT, INSERT, UPDATE; sin DELETE [P09] |
+| Excepciones (0002) | `app_user`, `auth_session`, `audit_log` | por columnas; ver la sección 6 |
 
 Todas las tablas con `tenant_id` llevan RLS activada y forzada (`app.tenant_id` fijado con `SET LOCAL`).
 El rol de migraciones es distinto y no lo usa la app.
@@ -777,14 +783,82 @@ El rol de migraciones es distinto y no lo usa la app.
 - No hay datos reales; los ejemplos («R32») son tipos de refrigerante.
 - Todo lo que no tiene fuente en la Definición o en el Maestro va marcado «propuesta» o con `[Pnn]`.
 
-## 5. Tablas auxiliares propuestas (fuera de las 30) [P02]
+## 5. Tablas auxiliares (fuera de las 30) [P02]
 
-Solo propuesta; no están en la sección 7. Ambas llevan las 4 columnas comunes.
+Ambas llevan `id`, `tenant_id`, `created_at` y `updated_at`.
+
+### 5.1 `auth_session` (creada en la migración 0002)
+
+Sesión opaca única (ADR 0004, puntos 1 y 2, decisión del 10/11/2026): sin refresco, **sin `family_id`,
+`replaced_by` ni `device_id`**. Solo se guarda el hash del token.
+
+| Campo | Tipo | Nulo | Clave / restricciones |
+|---|---|---|---|
+| `id` | uuid | NN | PK; por defecto `gen_random_uuid()` |
+| `tenant_id` | uuid | NN | FK → tenant, `ON DELETE RESTRICT` |
+| `user_id` | uuid | NN | FK compuesta (`tenant_id`, `user_id`) → app_user (`tenant_id`, `id`), `ON DELETE RESTRICT` |
+| `token_hash` | text | NN | UNIQUE; CHECK `^[0-9a-f]{64}$` (SHA-256 en hexadecimal) |
+| `created_at` | timestamptz | NN | por defecto now() |
+| `updated_at` | timestamptz | NN | por defecto now(); trigger `set_updated_at` |
+| `expires_at` | timestamptz | NN | CHECK `expires_at > created_at`; la calcula la API (23:59 Europe/Madrid, en UTC) |
+| `revoked_at` | timestamptz | N | nulo mientras la sesión no se revoca |
+
+Índices: PK; UNIQUE (`token_hash`); (`tenant_id`, `user_id`); (`expires_at`). RLS activada y forzada con la
+política `tenant_isolation` (`aeris_app`, `aeris_owner`).
+
+### 5.2 `auth_token` (solo propuesta, pendiente de E1)
 
 | Tabla | Campos |
 |---|---|
-| `auth_session` | `user_id` FK, `family_id` uuid (rotación), `token_hash` text UNIQUE, `expires_at`, `revoked_at` N, `replaced_by` N, `device_id` N |
 | `auth_token` | `user_id` FK, `purpose` (`invite`, `password_reset`), `token_hash` text UNIQUE, `expires_at` (72 h / 1 h), `used_at` N |
 
-Se guarda solo el hash de cada token. Las dos consultas previas al login (por token o por email) usan funciones de
-permiso acotado, igual que el login (Q4).
+Se guarda solo el hash de cada token. La consulta previa al login por token usará una función de permiso
+acotado, igual que el login (Q4).
+
+---
+
+## 6. Autenticación en la base de datos (migraciones 0002 y 0003)
+
+### 6.1 Funciones
+
+Todas son `SECURITY DEFINER`, propiedad de `aeris_auth`, con `search_path = pg_catalog, pg_temp`,
+`EXECUTE` revocado a PUBLIC y concedido solo a `aeris_app`. Las que reciben `p_tenant_id` (o leen la
+empresa de la fila) añaden la condición `app_tenant_id() IS NULL OR app_tenant_id() = <empresa>`: si hay
+contexto de empresa, solo actúan sobre esa empresa; **sin contexto aceptan los identificadores del
+llamante** (riesgo aceptado, ADR 0004).
+
+| Función | Devuelve | Qué hace |
+|---|---|---|
+| `login_lookup(p_email text)` | tabla (`id` uuid, `tenant_id` uuid, `password_hash` text, `active` boolean) | Busca por `lower(email)`. Desde la 0002 solo devuelve cuentas activas, con contraseña y no bloqueadas (`locked_until` nulo o pasado): inexistente, inactiva, invitada y bloqueada dan cero filas |
+| `record_login_failure(p_user_id uuid, p_tenant_id uuid)` | tabla (`new_failed_count` integer, `new_locked_until` timestamptz); vacía si no cuenta | Suma un fallo con un solo UPDATE; al 5.º fija `locked_until = now() + 15 min` y escribe `login_locked` en `audit_log`. No cuenta cuentas bloqueadas en vigor, inactivas ni sin contraseña. Si el bloqueo ya caducó, el contador reinicia en 1 |
+| `reset_login_counter(p_user_id uuid, p_tenant_id uuid)` | void | Pone `failed_login_count = 0` y `locked_until = NULL` si había algo que limpiar |
+| `create_session(p_tenant_id uuid, p_user_id uuid, p_token_hash text, p_expires_at timestamptz)` | uuid (id de la sesión) o NULL | Inserta en `auth_session` si el usuario es de esa empresa, está activo y tiene contraseña; NULL en otro caso |
+| `resolve_session(p_token_hash text)` | tabla (`user_id` uuid, `tenant_id` uuid, `roles` text[], `active` boolean, `name` text, `language` text) | Sesión no revocada, no caducada y con usuario activo; si no, cero filas |
+| `revoke_session(p_token_hash text)` | boolean | Marca `revoked_at = now()` si la sesión seguía vigente; devuelve si revocó algo |
+
+**Tope de 24 h (migración 0003).** `create_session` lanza `invalid_session_expiry` (SQLSTATE `22023`) si
+`p_expires_at` es nulo, no es posterior a `now()` o supera `now() + 24 h` (límite superior inclusivo). La
+API calcula la caducidad; la BD solo impide valores absurdos. Misma firma, propietario y permisos que en la
+0002.
+
+### 6.2 Permisos tras PD1 (migración 0002)
+
+`aeris_app` (la API):
+
+- `app_user`: se le quitan `UPDATE` e `INSERT` de tabla completa. Queda con `UPDATE (name, language,
+  pressure_unit, roles, active)` e `INSERT (id, tenant_id, name, email, active, roles, language,
+  pressure_unit)`. No puede escribir `password_hash`, `failed_login_count` ni `locked_until`.
+- `auth_session`: `SELECT (id, tenant_id, user_id, created_at, updated_at, expires_at, revoked_at)`, sin
+  `token_hash` y sin ninguna escritura; toda escritura va por las funciones.
+
+`aeris_auth` (NOLOGIN, propietario de las funciones):
+
+- `app_user`: `SELECT (id, tenant_id, email, password_hash, active)` (0001) más `SELECT (name, roles,
+  language, failed_login_count, locked_until)`; `UPDATE (failed_login_count, locked_until)`. Políticas
+  `auth_lookup` (0001) y `auth_lockout` (UPDATE).
+- `auth_session`: `SELECT (id, tenant_id, user_id, token_hash, expires_at, revoked_at)`; `INSERT
+  (tenant_id, user_id, token_hash, expires_at)`; `UPDATE (revoked_at)`. Políticas `auth_select`,
+  `auth_insert` y `auth_revoke`.
+- `audit_log`: solo `INSERT (tenant_id, user_id, entity, entity_id, action_type, delta_payload)` y la
+  política `auth_insert`; sin SELECT, UPDATE ni DELETE (para auditar el bloqueo).
+- `CREATE` sobre el esquema `public` solo durante la migración (se concede y se revoca dentro de ella).

@@ -67,16 +67,21 @@ aprovisionar los roles**: un superusuario se salta RLS, así que ni la API ni Al
 | `aeris_dev` | solo `provision_roles.py` | superusuario del contenedor |
 | `aeris_owner` | Alembic; propietario del esquema y de las tablas | sin superusuario ni BYPASSRLS |
 | `aeris_app` | la API; no es propietario de nada | sin superusuario ni BYPASSRLS |
-| `aeris_auth` | propietario de `login_lookup`; sin login | sin BYPASSRLS |
+| `aeris_auth` | propietario de `login_lookup` y del resto de funciones de autenticación; sin login | sin BYPASSRLS |
 
 Las contraseñas (`AERIS_OWNER_PASSWORD`, `AERIS_APP_PASSWORD`) están en `.env` (ficticias en
 `.env.example`). Tras arrancar PostgreSQL, desde `apps/api`:
 
 ```bash
-uv run python scripts/provision_roles.py   # idempotente; hay que repetirlo tras un `down -v`
+uv run python scripts/provision_roles.py   # idempotente; repítelo tras un `down -v` y en una BD ya provisionada
 uv run alembic upgrade head                # como aeris_owner
 uv run alembic downgrade base              # deshace la 0001 (solo en desarrollo)
 ```
+
+`provision_roles.py` también ejecuta `REVOKE TEMPORARY ON DATABASE … FROM PUBLIC` (además de
+`REVOKE CONNECT`): nadie crea tablas temporales, porque las funciones de login fijan
+`search_path = pg_catalog, pg_temp`. **Una base de datos ya provisionada debe volver a ejecutar el
+script** (es idempotente) para que el cambio le llegue.
 
 Si falta el aprovisionamiento, la API no conecta y `test_health` se omite con un mensaje que lo indica.
 Para dar de alta una empresa a mano como `aeris_owner` hay que fijar antes `app.tenant_id` con el UUID

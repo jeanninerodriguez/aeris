@@ -6,6 +6,15 @@
 > **Aviso (2026-11-05):** este borrador queda como historial. La decisión vigente, con las pruebas
 > y los pendientes, está en el [ADR 0001](0001-aislamiento-rls.md). El texto de abajo no se ha
 > modificado.
+>
+> **Actualización (2026-11-10, migraciones 0002 y 0003):** `login_lookup(p_email text)` sigue devolviendo
+> las mismas cuatro columnas (`id`, `tenant_id`, `password_hash`, `active`), pero desde la 0002 solo
+> devuelve cuentas **activas, con contraseña y no bloqueadas** (`locked_until` nulo o pasado); email
+> inexistente, cuenta inactiva, invitada o bloqueada dan cero filas. `aeris_auth` es ahora dueño también
+> de `record_login_failure`, `reset_login_counter`, `create_session`, `resolve_session` y
+> `revoke_session` (todas `SECURITY DEFINER`, con `search_path` fijo y `EXECUTE` solo para `aeris_app`);
+> `create_session` limita `expires_at` a (now, now + 24 h] desde la 0003. Detalle de firmas y permisos
+> en `docs/db/er.md` §6.
 
 ## Contexto
 

@@ -1,8 +1,9 @@
 # ADR 0004 · Autenticación
 
 - **Estado:** Propuesta (con decisiones abiertas marcadas [PARA CONFIRMAR EN E1] y las ya tomadas por
-  la fundadora marcadas [DECIDIDO 8/11/2026])
-- **Fecha:** 2026-11-08 (completado el 2026-11-09: puntos 7 y 8, sección de pruebas y etiquetas «Decidido»)
+  la fundadora marcadas [DECIDIDO 8/11/2026] o [DECIDIDO 10/11/2026])
+- **Fecha:** 2026-11-08 (completado el 2026-11-09: puntos 7 y 8, sección de pruebas y etiquetas «Decidido»;
+  actualizado el 2026-11-10 con la sesión opaca única, puntos 1 y 2)
 
 ## Contexto
 
@@ -25,13 +26,15 @@ de endpoints en la sección 8 (`POST /auth/login`, `/auth/refresh`, `/auth/logou
   contraseña con enlace de un solo uso, caduca en 1 h. Un email pertenece a una sola empresa.
 - **[DECIDIDO]** Contraseñas con Argon2id, mínimo 10 caracteres, bloqueo temporal tras 5 intentos fallidos
   (Definición §9; CLAUDE.md §10). Las vías de desbloqueo se decidieron el 8/11/2026 (punto 6).
-- **[DECIDIDO]** Token de acceso de 15 min y refresco rotativo, ambos en cookies httpOnly, Secure, SameSite=Lax;
+- **[DECIDIDO]** ~~Token de acceso de 15 min y refresco rotativo, ambos en cookies httpOnly, Secure,
+  SameSite=Lax~~ **Sustituido el 10/11/2026 por la sesión opaca única (puntos 1 y 2).** Se mantiene:
   CSRF de doble envío en peticiones que modifican datos. Nunca tokens ni datos personales en
   `localStorage` (CLAUDE.md §10).
 - **[DECIDIDO]** PWA: sin red, la app abre con los datos locales; al sincronizar, si la sesión ha caducado, pide la
   contraseña y conserva la cola pendiente. **La Definición §9 dice además «refresco válido 30 días con
-  uso»: esa cifra la sustituye la sesión diaria [DECIDIDO 8/11/2026] (punto 5).**
-- **[DECIDIDO]** Cierre de sesión: revoca el refresco y borra los datos locales, avisando antes si hay operaciones
+  uso»: esa cifra la sustituye la sesión diaria [DECIDIDO 8/11/2026] (punto 5); desde el 10/11/2026 ya
+  no hay refresco (puntos 1 y 2).**
+- **[DECIDIDO]** Cierre de sesión: revoca la sesión y borra los datos locales, avisando antes si hay operaciones
   sin sincronizar (no se puede cerrar sesión con operaciones pendientes sin aviso). Desactivar un
   usuario revoca sus sesiones y no lo borra (auditoría).
 - **[DECIDIDO]** Límite de peticiones en auth, errores sin trazas, HTTPS, CSP y HSTS (CLAUDE.md §10).
@@ -56,51 +59,50 @@ de endpoints en la sección 8 (`POST /auth/login`, `/auth/refresh`, `/auth/logou
 - `app_user` **no** tiene aún `failed_login_count` ni `locked_until`, y no existen `auth_session` ni
   `auth_token`. Están propuestas en `docs/db/er.md` (§5 y líneas 218-219) y la migración 0001 las
   excluye a propósito (P02). Llegan con una migración nueva de E1; la 0001 no se edita.
-- `login_lookup` no devuelve esos dos campos, así que para el bloqueo hará falta una función nueva
-  o una migración que la sustituya (la 0001 no se edita). Tampoco hay función de consulta por
-  token de invitación o recuperación (`er.md` §5 las prevé «con permiso acotado»).
-- No hay ninguna dependencia de JWT ni de Argon2 en `apps/api/pyproject.toml`; añadirlas exige
-  justificarlas y proponerlas (CLAUDE.md §4).
-- `apps/web/next.config.ts` no define `rewrites` y `apps/web/.env.example` solo declara `API_URL`
-  (solo servidor).
+- *Estado a 8/11/2026, antes de S1:* `app_user` no tenía `failed_login_count` ni `locked_until`, no
+  existían `auth_session` ni `auth_token`, y `login_lookup` no devolvía los campos de bloqueo. **Desde
+  S1 las migraciones 0002 y 0003 aportan** `failed_login_count`, `locked_until`, `auth_session` y las
+  funciones de BD (`docs/db/er.md` §2.2, §5 y §6). Sigue sin existir `auth_token` ni función de
+  consulta por token de invitación o recuperación (`er.md` §5).
+- Con la sesión opaca no hace falta librería JWT. La dependencia de Argon2 sigue sujeta a
+  CLAUDE.md §4 (justificarla y proponerla).
+- `apps/web/next.config.ts` no define `rewrites`; la llamada del navegador a la API la hace el proxy
+  en ejecución del punto 4. `apps/web/.env.example` solo declara `API_URL` (solo servidor).
 
 ## Decisión
 
 Se adopta como base lo fijado arriba. Los puntos 5 y 6 los decidió la fundadora el 8/11/2026, con
 validación de campo del técnico experto (máximo un día sin señal; una sesión diaria sirve de cierre de
-jornada) y están marcados [DECIDIDO 8/11/2026]. Los puntos 1 a 4, 7 y 8 siguen siendo propuestas; los 1 a 3
-están ajustados para que sean coherentes con la sesión diaria. Todo lo marcado [PARA CONFIRMAR EN E1]
-se confirma antes de escribir código de auth.
+jornada) y están marcados [DECIDIDO 8/11/2026]. Los puntos 1 y 2 los decidió la fundadora el 10/11/2026
+(sesión opaca única, sin JWT ni refresco). Los puntos 3, 4, 7 y 8 siguen siendo propuestas. Todo lo
+marcado [PARA CONFIRMAR EN E1] se confirma antes de cerrar el ADR.
 
-### 1. Formato y duración del token de acceso [PARA CONFIRMAR EN E1]
+### 1. Formato del token de acceso [DECIDIDO 10/11/2026]
 
-- Fijado: 15 min, en cookie httpOnly; el claim `tenant_id` es la única fuente del contexto de
-  empresa (ADR 0001). El token se renueva con el refresco solo mientras dure la sesión diaria
-  (punto 5): pasadas las 23:59 (Europe/Madrid) no se renueva.
-- Opciones: (a) JWT firmado con claims mínimos (`sub`, `tenant_id`, `exp`, `jti`); (b) token opaco
-  guardado en base de datos y consultado en cada petición.
-- **Recomendación: (a)**, firma simétrica con clave solo en variable de entorno, y los roles y el
-  estado `active` leídos de la base en cada petición, no del token (roles acumulables y desactivación
-  surten efecto sin esperar 15 min). Coste: una consulta por petición y la dependencia de una
-  librería JWT, a proponer antes de añadirla. La duración de 15 min no se discute.
-- Pendiente de documentación: algoritmo concreto, rotación de la clave de firma y tolerancia de
-  reloj. No constan en las fuentes.
+**Sesión opaca única guardada en BD (`auth_session`, solo el hash SHA-256 del token), cookie
+httpOnly/Secure/SameSite=Lax con caducidad a las 23:59 Europe/Madrid, sin JWT ni refresco — decisión de
+la fundadora del 10/11/2026.**
 
-### 2. Refresco: rotación, almacenamiento y revocación [PARA CONFIRMAR EN E1]
+- Sustituye al token de acceso de 15 min en JWT recomendado antes (opción (a)) y a su renovación con
+  refresco. Se descartan el JWT y su clave de firma, el algoritmo, la rotación de clave y la tolerancia
+  de reloj que dependían de él.
+- El valor del token son 32 bytes aleatorios; en la BD solo se guarda su SHA-256 (hex).
+  `tenant_id` sale de la fila de sesión que resuelve la BD, nunca del cliente (ADR 0001). Roles y
+  estado `active` se leen de la base en cada petición, así que desactivar a un usuario o cambiar roles
+  surte efecto de inmediato.
+- La caducidad la calcula la API (23:59 Europe/Madrid, guardada en UTC, incluidos los cambios de hora)
+  y la BD la limita: `create_session` rechaza un `expires_at` que no esté en (now(), now() + 24 h]
+  (migración 0003).
 
-- Fijado: rotativo, en cookie httpOnly/Secure/SameSite=Lax, revocable al cerrar sesión o desactivar al
-  usuario. **Ajustado el 8/11/2026:** su caducidad es la de la sesión diaria, las 23:59 de
-  Europe/Madrid (punto 5), no «30 días con uso». La rotación no prolonga la sesión más allá de esa
-  hora (consecuencia directa de que la sesión sea diaria; a confirmar al implementar).
-- Opciones: (a) valor aleatorio opaco, guardado solo como hash en `auth_session` (con `family_id`
-  y `replaced_by`, como propone `er.md`), rotado en cada uso; (b) JWT de refresco sin estado en
-  servidor (no permite revocar, choca con el requisito).
-- **Recomendación: (a)**, con detección de reutilización (un refresco ya usado revoca toda la
-  familia). Cookie con `Path` limitado a las rutas de auth. La hora de caducidad se calcula en
-  Europe/Madrid y se guarda en UTC (CLAUDE.md §7, regla 10), incluidos los cambios de hora.
-- Abierto y no definido en las fuentes: si se admite un margen de gracia para dos refrescos casi
-  simultáneos (varias pestañas, reintentos de red). Ya no queda abierta la ventana deslizante frente
-  al tope: la sesión caduca a las 23:59 del día.
+### 2. Refresco: rotación, almacenamiento y revocación [DECIDIDO 10/11/2026: no hay refresco]
+
+- **Sustituido el 10/11/2026 por el punto 1:** no existe refresco ni rotación. La sesión es única, no
+  se prolonga y caduca a las 23:59 (punto 5, decidido el 8/11/2026, que se mantiene). `auth_session`
+  no lleva `family_id`, `replaced_by` ni `device_id`.
+- Revocación: el cierre de sesión marca `revoked_at` (`revoke_session`). Desactivar al usuario deja de
+  resolver su sesión, porque `resolve_session` exige `active`.
+- Quedan sin objeto las preguntas sobre detección de reutilización de refresco y margen de gracia
+  entre dos refrescos simultáneos.
 
 ### 3. Algoritmo de hash de contraseñas [PARA CONFIRMAR EN E1]
 
@@ -113,24 +115,22 @@ se confirma antes de escribir código de auth.
   medidos en E1 y guardados en configuración por entorno, con rehash al iniciar sesión si el hash
   guardado usa parámetros antiguos. Nunca se registra la contraseña ni su hash en logs.
 
-### 4. Cómo llama el navegador a la API [PARA CONFIRMAR EN E1]
-
-Pendiente desde T09. Hoy `apps/web` no tiene `rewrites` y `API_URL` es solo de servidor.
+### 4. Cómo llama el navegador a la API [DECIDIDO: proxy en ejecución; sin confirmar por la fundadora]
 
 - Opciones: (a) `rewrites` de Next que reenvían `/api/*` a FastAPI (mismo origen, sin CORS);
-  (b) navegador directo a otro origen con CORS y cookies con credenciales; (c) controladores de
-  ruta de Next que hacen de proxy.
-- **Recomendación: (a).** Con un único origen las cookies SameSite=Lax y el CSRF de doble envío
-  funcionan sin lista de orígenes permitidos, y la API no necesita CORS. (b) obliga a configurar
-  CORS con credenciales y a un origen distinto por entorno; (c) añade código propio sin ventaja.
-- A verificar al implementarlo: el destino del `rewrite` debe salir de una variable de entorno
-  (CLAUDE.md §7 regla 12) y con `output: "standalone"` Next puede resolverlo en tiempo de
-  compilación; si es así, la imagen web dependería del entorno y hay que valorarlo. El Service Worker
-  de la PWA no debe guardar en caché las rutas de auth (ADR 0002, pendiente de elegir SW).
-- El prefijo ya existente es `/api/v1` (`apps/api/src/aeris/main.py`); falta decidir si el navegador
-  usa `/api/v1/*` tal cual o un prefijo propio.
-- Si los `rewrites` de Next 16 con `standalone` leen `API_URL` al compilar, la alternativa es una ruta
-  proxy `/api/[...path]` que lo lea en tiempo de ejecución (ver Pendientes).
+  (b) navegador directo a otro origen con CORS y cookies con credenciales; (c) controlador de ruta de
+  Next que hace de proxy en ejecución.
+- **Adoptado: (c), el proxy en ejecución `/api/[...path]`, en lugar de `rewrites`.** Los destinos de
+  `rewrites` se fijan al compilar (`routes-manifest.json`) y el Dockerfile compila sin `API_URL`, que
+  llega al arrancar (CLAUDE.md §7, regla 12). Se mantiene el mismo origen: las cookies SameSite=Lax y
+  el CSRF de doble envío funcionan sin CORS.
+- Condiciones del proxy: destino fijo leído de `API_URL` en cada petición; solo rutas bajo `/api/`
+  (rechaza segmentos `.` y `..`); `Cookie` y `Set-Cookie` pasan intactas; límite de tiempo (15 s en
+  `apps/web/src/app/api/[...path]/route.ts`) y límite de tamaño del cuerpo. **Aviso:** a 10/11/2026 el
+  handler tiene el límite de tiempo pero no un límite de tamaño de cuerpo (lee `arrayBuffer()` entero);
+  queda **[PENDIENTE]** para frontend-dev.
+- El prefijo de la API es `/api/v1` (`apps/api/src/aeris/main.py`). El Service Worker de la PWA no debe
+  guardar en caché las rutas de auth (ADR 0002, pendiente de elegir SW).
 
 ### 5. Sesión del técnico en la PWA sin red [DECIDIDO 8/11/2026]
 
@@ -202,6 +202,14 @@ un día sin señal y que una sesión diaria sirve de cierre de jornada.
   cola de un técnico que ya está autenticado; (5) aviso por email al usuario al bloquearse (propuesta,
   sin revelar nada a quien falla) y cada bloqueo auditado. Con IP y cuenta a la vez, ninguna de las dos
   basta por sí sola para bloquear una cuenta ajena de forma sostenida.
+- **Persistencia del fallo de login (verificado en `apps/api/src/aeris/auth/store.py`):** PostgreSQL no
+  tiene transacciones autónomas, así que `record_login_failure` y `reset_login_counter` se llaman cada
+  una con su propia conexión/transacción y hacen commit antes de volver; si no, el rollback de la
+  petición borraría el contador.
+- **[PENDIENTE antes de E8] Límite de peticiones por IP en `/auth/login`** (MEDIA-1 de la revisión):
+  sin él, un tercero puede dirigir el bloqueo contra una cuenta concreta y gastar CPU y memoria de
+  Argon2. Va ligado al punto 5 de arriba (P5) y a D8: `X-Forwarded-For` solo se acepta de un proxy de
+  confianza.
 - **Resumen de opciones (e):** por cuenta (protege contra adivinar una contraseña, pero permite
   bloqueo malicioso), por IP (no bloquea cuentas, pero un atacante con muchas IP sigue probando) o
   ambos. **Recomendación: ambos**, sin Redis; duración 15 min por cuenta.
@@ -234,8 +242,8 @@ un día sin señal y que una sesión diaria sirve de cierre de jornada.
 Desarrolla el punto 5 y es coherente con el [ADR 0002](0002-sincronizacion-offline.md): el trabajo de
 campo vive en el dispositivo y la cola nunca se borra.
 
-- **Sesión diaria:** caduca a las 23:59 de Europe/Madrid. El token de acceso (15 min) no se puede
-  renovar sin red, así que sin señal la app trabaja con la sesión local, sin llamar al servidor.
+- **Sesión diaria:** caduca a las 23:59 de Europe/Madrid. Sin señal la app trabaja con la sesión
+  local, sin llamar al servidor. (Hasta el 10/11/2026 el texto hablaba de un token de acceso de 15 min.)
 - **Si la sesión caduca durante una intervención sin cobertura** [DECIDIDO 8/11/2026]: el técnico
   puede **terminar el parte en local** (checklist, mediciones, fotos y firma). La caducidad no cierra la
   app ni borra nada: datos, fotos comprimidas y cola permanecen en IndexedDB.
@@ -281,10 +289,14 @@ Las alternativas de los puntos abiertos están en cada apartado de la Decisión.
   desbloqueo; el límite por IP, sin elegir. El login por correo con
   `login_lookup` puede dejar diferencias de tiempo entre email existente y no existente; a medir en
   la revisión de seguridad de E1.
-- **Deuda y riesgo:** el verificador de token real, el login y los cuatro cambios de esquema (columnas
-  de bloqueo, `auth_session`, `auth_token`, funciones de consulta) llegan en E1 con migraciones
-  nuevas. Hasta entonces hay que mantener `dependency_overrides` en los tests y la ruta de
-  auth no existe.
+- **Deuda y riesgo:** `auth_token` y las funciones de consulta por token de invitación y recuperación
+  siguen pendientes de migración en E1. Login, sesión opaca, bloqueo y funciones de BD llegaron con
+  S1 (migraciones 0002 y 0003).
+- **Riesgo aceptado [10/11/2026]:** las funciones `SECURITY DEFINER` (`create_session`, `login_lookup`,
+  etc.) aceptan identificadores del llamante cuando no hay `app.tenant_id` fijado (`app_tenant_id()` es
+  NULL). Un `aeris_app` comprometido podría acuñar una sesión de 24 h para un usuario activo. La
+  defensa es no tener inyección (consultas parametrizadas) y el tope de 24 h de `create_session`
+  (migración 0003).
 - **Pruebas:** ver la sección «Pruebas previstas en E1».
 
 ## Pruebas previstas en E1
@@ -299,17 +311,18 @@ Todas se escriben antes o junto con el código de auth y deben estar en verde en
    segundo uso falla), y un enlace nuevo invalida el anterior.
 4. **Respuesta idéntica** de `/auth/password/forgot` (código, cuerpo y orden de tiempo) exista o no
    el email.
-5. **Rotación del refresco:** cada uso emite uno nuevo e invalida el anterior; la reutilización de uno
-   ya usado revoca toda la familia.
+5. ~~Rotación del refresco~~ (sustituida el 10/11/2026: no hay refresco). **Sesión opaca:** token
+   inválido, caducado o revocado no resuelve sesión; `create_session` rechaza un `expires_at` fuera de
+   (now(), now() + 24 h].
 6. **Bloqueo por intentos:** bloqueo al 5.º fallo, desbloqueo automático a los 15 min, por enlace
    y por el administrador (con contraseña provisional de 24 h y cambio obligatorio), misma respuesta
    para email inexistente, contraseña errónea y cuenta bloqueada; el contador se conserva aunque la
    transacción haga rollback; el límite por IP no bloquea cuentas ajenas.
 7. **CSRF:** una petición que modifica datos sin el token de doble envío, o con uno distinto, se
    rechaza; las de lectura no lo exigen.
-8. **Revocación al desactivar un usuario:** el refresco y el acceso dejan de valer de inmediato; el
+8. **Revocación al desactivar un usuario:** la sesión deja de valer de inmediato; el
    usuario no se borra y la auditoría se conserva.
-9. **Caducidad de la sesión diaria, con red:** a las 23:59 de Europe/Madrid el refresco no renueva,
+9. **Caducidad de la sesión diaria, con red:** a las 23:59 de Europe/Madrid la sesión caduca,
    incluidos los días de cambio de hora.
 10. **Caducidad de la sesión diaria, sin red:** el técnico termina el parte en local (checklist,
     mediciones, fotos, firma) sin perder nada; al recuperar la red se pide la contraseña antes de
@@ -322,8 +335,8 @@ Todas se escriben antes o junto con el código de auth y deben estar en verde en
 
 ## Pendientes
 
-- **[PARA CONFIRMAR EN E1]** Los puntos 1 a 4 de la Decisión (token de acceso, refresco, hash y cómo
-  llama el navegador a la API), el límite por IP del punto 6, los tokens de invitación y recuperación
+- **[PARA CONFIRMAR EN E1]** Los puntos 3 y 4 de la Decisión (hash y proxy del navegador a la API),
+  el límite por IP del punto 6 (ver el pendiente siguiente), los tokens de invitación y recuperación
   (punto 7) y lo bloqueado con la sesión caducada y sin red (punto 8).
 - **[PENDIENTE]** Prueba en iPhone real antes del cierre de E4 (ADR 0002), que condiciona el punto 5.
 - **[PENDIENTE]** Proveedor de email de producción para invitaciones y recuperación (ADR 0003);
@@ -335,9 +348,13 @@ Todas se escriben antes o junto con el código de auth y deben estar en verde en
   `app_user`.
 - **[PENDIENTE] Técnico auxiliar en la OT:** comprobar el alcance en la Definición antes de E3; si
   no está, [BACKLOG]. Afecta a la tablet compartida (punto 5).
-- **[PENDIENTE] Proxy web → API:** verificar si los `rewrites` de Next 16 con `standalone` leen
-  `API_URL` al compilar; si es así, usar una ruta proxy `/api/[...path]` en tiempo de ejecución
-  (regla 12 de CLAUDE.md §7).
+- **[PENDIENTE antes de E8] Límite de peticiones por IP en `/auth/login`** (MEDIA-1): ver punto 6,
+  ligado a P5 y a D8.
+- **Proxy web → API:** implementado en S1 el límite de tiempo (`API_PROXY_TIMEOUT_MS`, 15 s por defecto) y de tamaño de `/api/[...path]` (`API_PROXY_MAX_REQUEST_BYTES`, 1 MB por defecto; `API_PROXY_MAX_RESPONSE_BYTES`, 10 MB por defecto) (punto 4).
+- **[PENDIENTE] Corregir en la Definición del Aplicativo v1.4 (§9) cuando este ADR pase a «Aceptado»:**
+  menciona token de acceso de 15 min y refresco rotativo (flujo e implementación), y `POST
+  /auth/refresh` en la lista de endpoints de §8; la decisión del 10/11/2026 los sustituye por la
+  sesión opaca única. No se edita ahora (`docs/referencia/` es referencia).
 - **[PENDIENTE] Corregir en la próxima versión de la Definición del Aplicativo** (§9, fila «PWA»):
   dice «refresco válido 30 días con uso: el técnico no tiene que volver a entrar cada día», que
   contradice la sesión diaria decidida el 8/11/2026. No se edita porque `docs/referencia/` es

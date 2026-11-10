@@ -161,6 +161,8 @@ uv run python scripts/provision_roles.py      # crea los roles aeris_owner / aer
 uv run alembic upgrade head                   # aplica las migraciones, como aeris_owner
 uv run uvicorn aeris.main:app --reload        # arranca la API en http://127.0.0.1:8000 (Ctrl+C para parar)
 curl -i http://127.0.0.1:8000/api/v1/health   # comprueba que responde
+AERIS_ENV=local uv run python scripts/seed_dev.py [--reset]   # datos de ejemplo; lee SEED_PASSWORD_ADMIN, SEED_PASSWORD_MANAGER y SEED_PASSWORD_TECHNICIAN del .env
+# --reset: restablece contraseña, bloqueo y sesiones de los usuarios @demo-a.test y @demo-b.test (solo con AERIS_ENV=local)
 uv run pytest                                 # todos los tests
 uv run pytest tests/test_tenant_isolation.py tests/test_tenancy_http.py   # aislamiento entre empresas, como aeris_app
 ```
@@ -170,6 +172,10 @@ la base de desarrollo.
 
 > **Regla:** una migración ya aplicada no se edita. Cualquier cambio va en una migración nueva.
 > `alembic downgrade base` solo en desarrollo.
+>
+> `provision_roles.py` ahora también ejecuta `REVOKE TEMPORARY ON DATABASE … FROM PUBLIC`. Una BD ya
+> provisionada debe volver a ejecutarlo (es idempotente). `seed_dev.py` solo corre con `AERIS_ENV=local`
+> (si no, se niega a ejecutarse) y usa solo datos ficticios.
 
 ### Web (`apps/web`)
 
@@ -403,6 +409,12 @@ Orden habitual en cada bloque: `db-security` (modelo) → `backend-dev` (API) �
 - Si falta información en la documentación, **pregunta; no la inventes**.
 - Toda decisión técnica relevante se registra como ADR en `docs/adr/`.
 - Al terminar: qué cambió, cómo probarlo y qué queda pendiente o depende de otro agente.
+- **Regla permanente** [DECISIÓN 10/11/2026]: ningún agente ejecuta scripts, migraciones ni pruebas
+  que escriban en la BD de desarrollo de la fundadora, ni levanta o para contenedores, sin su OK
+  expreso. Las pruebas usan testcontainers.
+- **Regla permanente** [DECISIÓN 10/11/2026]: no se usa `npx`, `pnpm dlx` ni `uvx`, porque pueden
+  descargar paquetes no aprobados. Una herramienta solo se ejecuta si es dependencia del proyecto
+  (p. ej. `pnpm --filter @aeris/web exec <herramienta>`); si no lo es, no se usa.
 
 ## 14. Uso eficiente del plan (Pro)
 
