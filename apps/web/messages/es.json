@@ -80,7 +80,7 @@
     },
     "errors": {
       "invalid_credentials": "El correo o la contraseña no son correctos.",
-      "invalid_credentials_help": "Si no puedes entrar, habla con el administrador de tu empresa",
+      "invalid_credentials_help": "Si no puedes entrar, habla con el administrador de tu empresa.",
       "server_error": "No hemos podido entrar ahora. Inténtalo de nuevo en unos minutos.",
       "offline": "Sin conexión. Para entrar necesitas señal; vuelve a intentarlo cuando la recuperes."
     },
@@ -99,10 +99,6 @@
     "logoutOffline": "Sin conexión. Para cerrar la sesión necesitas señal; vuelve a intentarlo cuando la recuperes."
   },
   "Placeholder": {
-    "manager": {
-      "title": "Panel",
-      "intro": "Hola, {name}. Esta pantalla es provisional."
-    },
     "technician": {
       "title": "Mis partes",
       "intro": "Hola, {name}. Esta pantalla es provisional."
@@ -117,5 +113,127 @@
     "title": "No encontramos esta página",
     "body": "Puede que el enlace haya cambiado o que no tengas acceso a esta zona.",
     "home": "Volver al inicio"
+  },
+  "Manager": {
+    "title": "Panel",
+    "intro": "Hola, {name}.",
+    "customers": {
+      "title": "Clientes",
+      "description": "Consulta tus clientes, sus instalaciones y sus equipos."
+    }
+  },
+  "Common": {
+    "notProvided": "Sin indicar",
+    "backToPanel": "Volver al panel",
+    "backToCustomers": "Volver a clientes",
+    "backToCustomer": "Volver al cliente",
+    "backToInstallation": "Volver a la instalación",
+    "showingFirst": "Se muestran los primeros {count}."
+  },
+  "Pagination": {
+    "label": "Paginación",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "status": "Página {page} de {total}"
+  },
+  "Forms": {
+    "optional": "opcional",
+    "choose": "Elige una opción",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "fieldErrors": {
+      "required": "Rellena este campo.",
+      "invalid": "Revisa este campo.",
+      "email_invalid": "Revisa el correo: parece incompleto.",
+      "periodicity_invalid": "Escribe un número entero de meses, entre 1 y 1200.",
+      "tax_id_exists": "Ya existe un cliente con ese NIF. Revisa el número o busca al cliente en la lista."
+    }
+  },
+  "Errors": {
+    "forbidden": "No tienes permiso para hacer esto.",
+    "not_found": "No encontramos lo que buscas. Puede que ya no exista o que no tengas acceso.",
+    "server_error": "No hemos podido guardar los datos. Inténtalo de nuevo en unos minutos.",
+    "offline": "Sin conexión. Para guardar necesitas señal; vuelve a intentarlo cuando la recuperes.",
+    "session": "Tu sesión ha caducado. Entra de nuevo para continuar.",
+    "validation": "Revisa los datos e inténtalo de nuevo.",
+    "signIn": "Iniciar sesión",
+    "back": "Volver"
+  },
+  "Customers": {
+    "title": "Clientes",
+    "new": "Nuevo cliente",
+    "newTitle": "Nuevo cliente",
+    "empty": "Todavía no hay clientes. Crea el primero.",
+    "fields": {
+      "type": "Tipo de cliente",
+      "name": "Nombre",
+      "tax_id": "NIF",
+      "contact_name": "Persona de contacto",
+      "contact_phone": "Teléfono de contacto",
+      "contact_email": "Correo de contacto",
+      "report_language": "Idioma del informe"
+    },
+    "type": {
+      "company": "Empresa",
+      "individual": "Particular"
+    },
+    "language": {
+      "es": "Español",
+      "en": "Inglés"
+    }
+  },
+  "Installations": {
+    "title": "Instalaciones",
+    "new": "Nueva instalación",
+    "newTitle": "Nueva instalación",
+    "forCustomer": "Cliente: {name}",
+    "empty": "Este cliente aún no tiene instalaciones.",
+    "fields": {
+      "name": "Nombre de la instalación",
+      "address_line": "Dirección",
+      "postal_code": "Código postal",
+      "city": "Población",
+      "province": "Provincia",
+      "building_use": "Uso del edificio",
+      "contact_name": "Persona de contacto",
+      "contact_phone": "Teléfono de contacto",
+      "access_notes": "Notas de acceso",
+      "contract_text": "Texto del contrato"
+    },
+    "buildingUse": {
+      "residential": "Vivienda",
+      "commercial": "Comercial",
+      "industrial": "Industrial",
+      "other": "Otro"
+    }
+  },
+  "Equipment": {
+    "title": "Equipos",
+    "new": "Nuevo equipo",
+    "newTitle": "Nuevo equipo",
+    "forInstallation": "Instalación: {name}",
+    "empty": "Esta instalación aún no tiene equipos.",
+    "periodicity": "{months, plural, one {Revisión cada mes} other {Revisión cada # meses}}",
+    "periodicityHint": "En meses. Si lo dejas vacío, se usan 6 meses.",
+    "fields": {
+      "typology": "Tipología",
+      "brand": "Marca",
+      "model": "Modelo",
+      "serial_number": "Número de serie",
+      "location": "Ubicación",
+      "periodicity_months": "Revisión cada (meses)"
+    },
+    "typology": {
+      "wall_split": "Split de pared",
+      "cassette": "Cassette",
+      "ducted": "Conductos",
+      "multisplit_vrv": "Multisplit / VRV",
+      "fancoil": "Fancoil",
+      "chiller": "Enfriadora",
+      "ahu": "Climatizadora (UTA)",
+      "rooftop": "Rooftop",
+      "other": "Otro"
+    }
   }
 }

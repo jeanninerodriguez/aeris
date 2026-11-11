@@ -47,11 +47,11 @@ test("ningún valor está vacío", () => {
 test("textos exactos de la ayuda de login y de la página 404", () => {
   assert.equal(
     catalogs.es["Login.errors.invalid_credentials_help"],
-    "Si no puedes entrar, habla con el administrador de tu empresa",
+    "Si no puedes entrar, habla con el administrador de tu empresa.",
   );
   assert.equal(
     catalogs.en["Login.errors.invalid_credentials_help"],
-    "If you can’t log in, contact your company administrator",
+    "If you can’t log in, contact your company administrator.",
   );
   for (const l of LOCALES) {
     for (const k of ["title", "body", "home"]) assert.ok(catalogs[l][`NotFound.${k}`], `${l} ${k}`);

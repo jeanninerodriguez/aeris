@@ -6,12 +6,10 @@ import { useRef, useState, type FormEvent } from "react";
 import { LoginApiV1AuthLoginPostBody, MeApiV1AuthMeGetResponse } from "@aeris/api-client/zod";
 import { applyUserLocale } from "@/i18n/actions";
 import { homePathForRoles } from "@/lib/access";
+import { FIELD_CLASS } from "@/components/forms/styles";
 import { classifyLoginResponse, showsAdminHelp, validateLogin, type LoginFieldErrors } from "@/lib/login";
 
 type FormError = "invalid_credentials" | "server_error" | "offline" | null;
-
-const FIELD_CLASS =
-  "touch-target mt-1 block w-full rounded-md border border-border-control bg-surface-raised px-3 text-body text-ink";
 
 export function LoginForm() {
   const t = useTranslations("Login");
