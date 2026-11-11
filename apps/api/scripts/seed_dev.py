@@ -10,9 +10,10 @@ RLS también cubren a aeris_owner (que no tiene BYPASSRLS).
 
 Las contraseñas (mínimo 10 caracteres) salen solo del entorno (o del .env de la raíz) y nunca se
 imprimen. El usuario Gerente+Técnico usa la contraseña de Gerente; el inactivo, la de Técnico.
-Si un usuario ya existe no se toca (tampoco su contraseña) y se avisa. Con --reset se restablecen
-solo los de @demo-a.test y @demo-b.test: contraseña, contador de fallos, bloqueo y sesiones vivas
-(revocadas). No cambia active, roles, nombre ni empresa.
+También crea, por empresa, 1 cliente, 1 instalación y 2 equipos con ids fijos; si ya existen no
+los toca y --reset tampoco. Si un usuario ya existe no se toca (tampoco su contraseña) y se
+avisa. Con --reset se restablecen solo los de @demo-a.test y @demo-b.test: contraseña, contador
+de fallos, bloqueo y sesiones vivas (revocadas). No cambia active, roles, nombre ni empresa.
 """
 
 import argparse
@@ -21,7 +22,7 @@ import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import URL, create_engine, text
+from sqlalchemy import URL, Connection, create_engine, text
 
 from aeris.auth.passwords import MIN_PASSWORD_LENGTH, hash_password
 
@@ -53,6 +54,19 @@ USERS = (
     ("inactivo", "Inactivo Ficticio", ["technician"], False, "SEED_PASSWORD_TECHNICIAN"),
 )  # fmt: skip
 
+# Cliente, instalación y 2 equipos por empresa, con ids fijos (el sufijo a1 / b1 es la empresa).
+# (letra de la empresa, dirección ficticia, NIF ficticio)
+DEMO_DATA = {
+    "a1": ("A", "Calle Ficticia 1", "SEED-CLI-A"),
+    "b1": ("B", "Calle Ficticia 2", "SEED-CLI-B"),
+}
+DEMO_TENANT_SUFFIX = {TENANTS[0][0]: "a1", TENANTS[1][0]: "b1"}
+
+
+def demo_id(kind: int, suffix: str) -> uuid.UUID:
+    """1 cliente, 2 instalación, 3 y 4 equipos."""
+    return uuid.UUID(f"00000000-0000-4000-8000-{kind:010d}{suffix}")
+
 
 def check_environment(env: Mapping[str, str]) -> dict[str, str]:
     """Valida entorno y contraseñas; devuelve las contraseñas por nombre de variable."""
@@ -72,6 +86,52 @@ class SeedResult:
     created: int = 0
     unchanged: int = 0
     reset: int = 0
+
+
+def _seed_demo_data(conn: Connection, tenant_id: uuid.UUID) -> None:
+    """Crea, si faltan, cliente, instalación y 2 equipos de la empresa (no los modifica)."""
+    suffix = DEMO_TENANT_SUFFIX[tenant_id]
+    label, address, tax_id = DEMO_DATA[suffix]
+    customer, installation = demo_id(1, suffix), demo_id(2, suffix)
+    # Sin destino en ON CONFLICT: también cubre un NIF ficticio ya usado por otra fila.
+    conn.execute(
+        text(
+            "INSERT INTO customer (id, tenant_id, type, name, tax_id, report_language) "
+            "VALUES (:i, :t, 'company', :n, :x, 'es') ON CONFLICT DO NOTHING"
+        ),
+        {"i": customer, "t": tenant_id, "n": f"Cliente Demo {label}", "x": tax_id},
+    )
+    conn.execute(
+        text(
+            "INSERT INTO installation (id, tenant_id, customer_id, name, address_line, "
+            "building_use) VALUES (:i, :t, :c, :n, :a, 'commercial') ON CONFLICT (id) DO NOTHING"
+        ),
+        {
+            "i": installation,
+            "t": tenant_id,
+            "c": customer,
+            "n": f"Instalación Demo {label}",
+            "a": address,
+        },
+    )
+    for kind, typology, brand, model in (
+        (3, "wall_split", "Marca Demo", "Modelo 1"),
+        (4, "ducted", "Marca Demo", "Modelo 2"),
+    ):
+        conn.execute(
+            text(
+                "INSERT INTO equipment (id, tenant_id, installation_id, typology, brand, model) "
+                "VALUES (:i, :t, :n, :y, :b, :m) ON CONFLICT (id) DO NOTHING"
+            ),
+            {
+                "i": demo_id(kind, suffix),
+                "t": tenant_id,
+                "n": installation,
+                "y": typology,
+                "b": brand,
+                "m": model,
+            },
+        )
 
 
 def seed(url: URL, passwords: Mapping[str, str], *, reset: bool = False) -> SeedResult:
@@ -96,6 +156,7 @@ def seed(url: URL, passwords: Mapping[str, str], *, reset: bool = False) -> Seed
                     ),
                     {"i": tenant_id, "n": name, "x": tax_id},
                 )
+                _seed_demo_data(conn, tenant_id)
                 for local, user_name, roles, active, var in USERS:
                     email = f"{local}@{domain}"
                     found = conn.execute(

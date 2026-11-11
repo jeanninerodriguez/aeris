@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from aeris import __version__
 from aeris.auth.router import router as auth_router
 from aeris.config import get_settings
+from aeris.customers.router import customers_router, installations_router
+from aeris.equipment.router import router as equipment_router
 from aeris.errors import register_error_handlers
 from aeris.health import router as health_router
 from aeris.logging import configure_logging
@@ -20,6 +22,9 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(health_router, prefix=API_PREFIX)
     app.include_router(auth_router, prefix=API_PREFIX)
+    app.include_router(customers_router, prefix=API_PREFIX)
+    app.include_router(installations_router, prefix=API_PREFIX)
+    app.include_router(equipment_router, prefix=API_PREFIX)
     return app
 
 

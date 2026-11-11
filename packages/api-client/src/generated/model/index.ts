@@ -5,12 +5,32 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './customerCreate';
+export * from './customerCreateReportLanguage';
+export * from './customerCreateType';
+export * from './customerOut';
+export * from './customerOutReportLanguage';
+export * from './customerOutType';
+export * from './customerPage';
+export * from './equipmentCreate';
+export * from './equipmentCreateTypology';
+export * from './equipmentOut';
+export * from './equipmentOutTypology';
+export * from './equipmentPage';
 export * from './errorDetail';
 export * from './errorResponse';
 export * from './healthResponse';
 export * from './healthResponseDatabase';
 export * from './healthResponseStatus';
 export * from './hTTPValidationError';
+export * from './installationCreate';
+export * from './installationCreateBuildingUse';
+export * from './installationOut';
+export * from './installationOutBuildingUse';
+export * from './installationPage';
+export * from './listCustomersApiV1CustomersGetParams';
+export * from './listEquipmentApiV1EquipmentGetParams';
+export * from './listInstallationsApiV1InstallationsGetParams';
 export * from './loginRequest';
 export * from './meResponse';
 export * from './meResponseRolesItem';

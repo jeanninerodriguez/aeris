@@ -311,3 +311,72 @@ def test_output_and_logs_never_contain_passwords_or_hashes(
     dump += "".join(r.getMessage() + repr(r.__dict__) for r in caplog.records)
     for secret in [*NEW.values(), *OLD.values(), *hashes, "$argon2"]:
         assert secret not in dump
+
+
+# ------------------------------------------------------------ cliente, instalación y equipos
+
+
+def demo_counts(admin: Engine) -> dict[str, list[tuple[str, int]]]:
+    with admin.connect() as conn:
+        return {
+            table: [
+                (str(r.tenant_id), r.n)
+                for r in conn.execute(
+                    text(f"SELECT tenant_id, count(*) AS n FROM {table} GROUP BY 1 ORDER BY 1")
+                )
+            ]
+            for table in ("customer", "installation", "equipment")
+        }
+
+
+def demo_rows(admin: Engine) -> list[Any]:
+    with admin.connect() as conn:
+        return [
+            tuple(r)
+            for r in conn.execute(
+                text(
+                    "SELECT 'c', id::text, tenant_id::text, name, updated_at FROM customer "
+                    "UNION ALL SELECT 'i', id::text, tenant_id::text, name, updated_at "
+                    "FROM installation UNION ALL SELECT 'e', id::text, tenant_id::text, "
+                    "coalesce(model, ''), updated_at FROM equipment ORDER BY 1, 2"
+                )
+            )
+        ]
+
+
+def test_seed_creates_one_customer_one_installation_two_equipment_per_tenant(
+    db: MigratedDb, admin: Engine
+) -> None:
+    run(db, ENV_NEW)
+    counts = demo_counts(admin)
+    assert [n for _, n in counts["customer"]] == [1, 1]
+    assert [n for _, n in counts["installation"]] == [1, 1]
+    assert [n for _, n in counts["equipment"]] == [2, 2]
+    assert len(demo_rows(admin)) == 8
+
+
+def test_demo_data_is_idempotent_and_reset_does_not_touch_it(db: MigratedDb, admin: Engine) -> None:
+    run(db, ENV_NEW)
+    before = demo_rows(admin)
+    run(db, ENV_NEW)
+    assert demo_rows(admin) == before
+    run(db, ENV_NEW, "--reset")
+    assert demo_rows(admin) == before
+    assert [n for _, n in demo_counts(admin)["equipment"]] == [2, 2]
+
+
+def test_demo_data_fixed_ids_and_tenant_isolation(
+    db: MigratedDb, admin: Engine, client: TestClient
+) -> None:
+    run(db, ENV_NEW)
+    assert try_login(client, "gerente@demo-a.test", NEW["SEED_PASSWORD_MANAGER"]) == 200
+    customers = client.get("/api/v1/customers").json()["items"]
+    assert [c["id"] for c in customers] == ["00000000-0000-4000-8000-0000000001a1"]
+    equipment = client.get("/api/v1/equipment").json()["items"]
+    assert sorted(e["id"] for e in equipment) == [
+        "00000000-0000-4000-8000-0000000003a1",
+        "00000000-0000-4000-8000-0000000004a1",
+    ]
+    # Los datos de B no se ven desde A.
+    assert client.get("/api/v1/customers/00000000-0000-4000-8000-0000000001b1").status_code == 404
+    assert client.get("/api/v1/equipment/00000000-0000-4000-8000-0000000003b1").status_code == 404

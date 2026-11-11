@@ -14,7 +14,9 @@ import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import URL, Engine, create_engine
+from fastapi.testclient import TestClient
+from sqlalchemy import URL, Engine, create_engine, text
+from sqlalchemy.orm import Session, sessionmaker
 from testcontainers.community.postgres import PostgresContainer
 
 API_DIR = Path(__file__).resolve().parents[1]
@@ -126,3 +128,47 @@ def app_engine(migrated_db: MigratedDb) -> Iterator[Engine]:
     engine = create_engine(migrated_db.app_url)
     yield engine
     engine.dispose()
+
+
+# ---- Empresas A y B para los tests HTTP de customers, installations y equipment
+
+TENANT_A = "00000000-0000-0000-0000-0000000000a1"
+TENANT_B = "00000000-0000-0000-0000-0000000000b2"
+
+
+@pytest.fixture(scope="module")
+def tdb(migrated_db: MigratedDb) -> MigratedDb:
+    admin = create_engine(migrated_db.admin_url)
+    with admin.begin() as conn:
+        for tenant, tax, name in (
+            (TENANT_A, "TAX-A1", "Empresa A"),
+            (TENANT_B, "TAX-B2", "Empresa B"),
+        ):
+            conn.execute(
+                text("INSERT INTO tenant (id, name, tax_id) VALUES (:t, :n, :x)"),
+                {"t": tenant, "n": name, "x": tax},
+            )
+    admin.dispose()
+    return migrated_db
+
+
+@pytest.fixture(scope="module")
+def tadmin(tdb: MigratedDb) -> Iterator[Engine]:
+    engine = create_engine(tdb.admin_url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(scope="module")
+def tfactory(tdb: MigratedDb) -> Iterator[sessionmaker[Session]]:
+    engine = create_engine(tdb.app_url)
+    yield sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    engine.dispose()
+
+
+@pytest.fixture
+def api(tfactory: sessionmaker[Session]) -> Iterator[TestClient]:
+    from tests.test_auth_http import make_client  # import tardío: evita un ciclo con conftest
+
+    with make_client(tfactory) as client:
+        yield client
