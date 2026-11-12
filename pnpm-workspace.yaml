@@ -2,6 +2,7 @@ packages:
   - "apps/web"
   - "apps/site"
   - "packages/*"
+minimumReleaseAge: 10080
 allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false

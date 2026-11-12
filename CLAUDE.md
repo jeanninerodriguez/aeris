@@ -346,6 +346,7 @@ Detalle en el Maestro (secciones 4, 6, 7 y 12) y en la Definición (sección 5).
 - Marca en la app: tokens de `packages/tokens`; Montserrat en títulos, Inter en texto; sin naranja;
   sin degradados fuera del logo; tema claro y oscuro; objetivos táctiles de 44 px; foco visible de
   2 px; WCAG 2.2 AA; puntos de corte 360 / 768 / 1024 px.
+- El logo SVG es un activo de marca y está exento de la regla de tokens (D149).
 
 ## 10. Seguridad y datos
 
