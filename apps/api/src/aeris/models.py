@@ -1,4 +1,4 @@
-"""Modelos SQLAlchemy base (migraciones 0001 a 0004).
+"""Modelos SQLAlchemy base (migraciones 0001 a 0005).
 
 El esquema real lo crea la migración 0001 (SQL explícito: RLS, permisos y funciones). Estos
 modelos describen las mismas tablas para el código de la aplicación; un test comprueba que sus
@@ -191,5 +191,47 @@ class Equipment(Base):
     serial_number: Mapped[str | None] = mapped_column(Text)
     location: Mapped[str | None] = mapped_column(Text)
     periodicity_months: Mapped[int] = mapped_column(Integer, server_default=text("6"))
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class WorkOrder(Base):
+    """Orden de trabajo (V0). `status` solo lo cambia el módulo work_orders, por transiciones."""
+
+    __tablename__ = "work_order"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    installation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    type: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    assigned_technician_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    scheduled_date: Mapped[date | None] = mapped_column(Date)
+    involves_refrigerant: Mapped[bool] = mapped_column(Boolean)
+    has_checklist: Mapped[bool] = mapped_column(Boolean)
+    criticality: Mapped[str | None] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    assigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    unlocked_blocks: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class WoEquipment(Base):
+    """Equipo de una OT. `installation_id` es redundante: la FK compuesta lo hace coincidir."""
+
+    __tablename__ = "wo_equipment"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    work_order_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    equipment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    installation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    position: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()

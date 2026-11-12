@@ -17,6 +17,8 @@ EXPECTED_TABLES = {
     "customer",
     "installation",
     "equipment",
+    "work_order",
+    "wo_equipment",
 }
 TENANT_TABLES = EXPECTED_TABLES - {"tenant"}
 
@@ -160,6 +162,11 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
         assert all(has("aeris_app", table, p) for p in ("SELECT", "INSERT", "UPDATE")), table
     # 0004 (V0): solo lectura e inserción; aeris_auth sin nada.
     for table in ("customer", "installation", "equipment"):
+        assert has("aeris_app", table, "SELECT") and has("aeris_app", table, "INSERT"), table
+        assert not has("aeris_app", table, "UPDATE"), table
+        assert not has("aeris_auth", table, "SELECT"), table
+    # 0005 (V0): work_order con UPDATE solo por columnas; wo_equipment solo lectura e inserción.
+    for table in ("work_order", "wo_equipment"):
         assert has("aeris_app", table, "SELECT") and has("aeris_app", table, "INSERT"), table
         assert not has("aeris_app", table, "UPDATE"), table
         assert not has("aeris_auth", table, "SELECT"), table
