@@ -1,1 +1,1 @@
-"""Módulo audit (vacío hasta su etapa)."""
+"""Módulo audit: escritura en `audit_log` (solo inserción)."""

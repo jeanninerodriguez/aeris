@@ -1,0 +1,241 @@
+"""/work-orders: crear, listar, ver y transiciones por acción. Nunca PATCH de estado.
+
+El tenant y el usuario salen siempre de la sesión. Cada transición bloquea la fila de la OT
+(SELECT ... FOR UPDATE), cambia el estado y escribe su fila de auditoría en la misma transacción.
+Una acción por ruta (`/transitions/assign`, ...) para que el OpenAPI tipe el cuerpo de cada una;
+una acción desconocida es un 404.
+"""
+
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select
+
+from aeris.audit.log import record_audit
+from aeris.auth.deps import Clock, CurrentUser, get_clock, require_roles
+from aeris.errors import ErrorResponse
+from aeris.models import WorkOrder
+from aeris.pagination import Pagination
+from aeris.tenancy import TenantSession
+from aeris.work_orders import service
+from aeris.work_orders.schemas import (
+    AssignBody,
+    RequestFixBody,
+    WorkOrderCreate,
+    WorkOrderDetail,
+    WorkOrderOut,
+    WorkOrderPage,
+    WorkOrderStatus,
+)
+from aeris.work_orders.state_machine import TRANSITIONS, apply_transition
+
+router = APIRouter(
+    prefix="/work-orders",
+    tags=["work_orders"],
+    responses={
+        401: {"model": ErrorResponse, "description": "unauthorized"},
+        403: {"model": ErrorResponse, "description": "forbidden o csrf_failed"},
+    },
+)
+
+ANY_ROLE = ("admin", "manager", "technician")
+AnyUser = Annotated[CurrentUser, Depends(require_roles(*ANY_ROLE))]
+ManagerUser = Annotated[CurrentUser, Depends(require_roles("admin", "manager"))]
+TechnicianUser = Annotated[CurrentUser, Depends(require_roles("technician"))]
+
+NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "work_order_not_found"}
+}
+TRANSITION_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **NOT_FOUND,
+    409: {"model": ErrorResponse, "description": "invalid_transition"},
+}
+
+
+@router.post(
+    "",
+    status_code=201,
+    response_model=WorkOrderDetail,
+    summary="Crear una orden de trabajo (T1, nace pendiente)",
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "installation_not_found o equipment_not_found",
+        },
+        422: {"model": ErrorResponse, "description": "validation_error"},
+    },
+)
+def create_work_order(
+    body: WorkOrderCreate, session: TenantSession, user: ManagerUser
+) -> WorkOrderDetail:
+    work_order = service.create_work_order(session, user, body)
+    record_audit(
+        session,
+        tenant_id=user.tenant_id,
+        user_id=user.user_id,
+        entity="work_order",
+        entity_id=work_order.id,
+        action_type="create",
+        delta={
+            "to_status": work_order.status,
+            "installation_id": str(work_order.installation_id),
+            "type": work_order.type,
+            "equipment_count": len(body.equipment_ids),
+        },
+    )
+    out = service.build_detail(session, work_order)
+    session.commit()
+    return out
+
+
+@router.get("", response_model=WorkOrderPage, summary="Listar órdenes de trabajo")
+def list_work_orders(
+    session: TenantSession,
+    page: Pagination,
+    user: AnyUser,
+    status: Annotated[WorkOrderStatus | None, Query(description="Solo este estado")] = None,
+) -> WorkOrderPage:
+    """Admin y gerente ven las de la empresa; el técnico, solo las suyas. Más recientes primero."""
+    filters = service.visibility_filters(user)
+    if status is not None:
+        filters.append(WorkOrder.status == status)
+    total = session.execute(
+        select(func.count()).select_from(WorkOrder).where(*filters)
+    ).scalar_one()
+    rows = session.scalars(
+        select(WorkOrder)
+        .where(*filters)
+        .order_by(WorkOrder.created_at.desc(), WorkOrder.id)
+        .limit(page.limit)
+        .offset(page.offset)
+    ).all()
+    return WorkOrderPage(
+        items=[WorkOrderOut.model_validate(r) for r in rows],
+        total=total,
+        limit=page.limit,
+        offset=page.offset,
+    )
+
+
+@router.get(
+    "/{work_order_id}",
+    response_model=WorkOrderDetail,
+    summary="Ver una orden de trabajo con cliente, instalación y equipos reducidos",
+    responses=NOT_FOUND,
+)
+def get_work_order(
+    work_order_id: uuid.UUID, session: TenantSession, user: AnyUser
+) -> WorkOrderDetail:
+    return service.build_detail(session, service.load_work_order(session, user, work_order_id))
+
+
+def _run(
+    action: str,
+    work_order_id: uuid.UUID,
+    session: TenantSession,
+    user: CurrentUser,
+    clock: Clock,
+    params: dict[str, Any],
+) -> WorkOrderDetail:
+    work_order = service.load_work_order(session, user, work_order_id, lock=True)
+    delta = apply_transition(session, work_order, TRANSITIONS[action], user, params, clock())
+    record_audit(
+        session,
+        tenant_id=user.tenant_id,
+        user_id=user.user_id,
+        entity="work_order",
+        entity_id=work_order.id,
+        action_type=f"transition.{action}",
+        delta=delta,
+    )
+    out = service.build_detail(session, work_order)
+    session.commit()  # transición y auditoría, juntas
+    return out
+
+
+@router.post(
+    "/{work_order_id}/transitions/assign",
+    response_model=WorkOrderDetail,
+    summary="Asignar técnico y fecha (T3, y T4 si ya estaba asignada)",
+    responses={
+        **TRANSITION_RESPONSES,
+        404: {
+            "model": ErrorResponse,
+            "description": "work_order_not_found o technician_not_found",
+        },
+        422: {"model": ErrorResponse, "description": "validation_error o invalid_technician"},
+    },
+)
+def assign(
+    work_order_id: uuid.UUID,
+    body: AssignBody,
+    session: TenantSession,
+    user: ManagerUser,
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> WorkOrderDetail:
+    return _run("assign", work_order_id, session, user, clock, body.model_dump())
+
+
+@router.post(
+    "/{work_order_id}/transitions/start",
+    response_model=WorkOrderDetail,
+    summary="Empezar la ejecución (T5, solo el técnico asignado)",
+    responses=TRANSITION_RESPONSES,
+)
+def start(
+    work_order_id: uuid.UUID,
+    session: TenantSession,
+    user: TechnicianUser,
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> WorkOrderDetail:
+    return _run("start", work_order_id, session, user, clock, {})
+
+
+@router.post(
+    "/{work_order_id}/transitions/submit",
+    response_model=WorkOrderDetail,
+    summary="Enviar a aprobación (T6, solo el técnico asignado)",
+    responses=TRANSITION_RESPONSES,
+)
+def submit(
+    work_order_id: uuid.UUID,
+    session: TenantSession,
+    user: TechnicianUser,
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> WorkOrderDetail:
+    return _run("submit", work_order_id, session, user, clock, {})
+
+
+@router.post(
+    "/{work_order_id}/transitions/approve",
+    response_model=WorkOrderDetail,
+    summary="Aprobar y finalizar (T9; no la aprueba el técnico asignado)",
+    responses=TRANSITION_RESPONSES,
+)
+def approve(
+    work_order_id: uuid.UUID,
+    session: TenantSession,
+    user: ManagerUser,
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> WorkOrderDetail:
+    return _run("approve", work_order_id, session, user, clock, {})
+
+
+@router.post(
+    "/{work_order_id}/transitions/request-fix",
+    response_model=WorkOrderDetail,
+    summary="Pedir subsanación (T10; no la pide el técnico asignado): vuelve a en ejecución",
+    responses={
+        **TRANSITION_RESPONSES,
+        422: {"model": ErrorResponse, "description": "validation_error"},
+    },
+)
+def request_fix(
+    work_order_id: uuid.UUID,
+    body: RequestFixBody,
+    session: TenantSession,
+    user: ManagerUser,
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> WorkOrderDetail:
+    return _run("request-fix", work_order_id, session, user, clock, body.model_dump())

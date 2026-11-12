@@ -11,6 +11,7 @@ from aeris.errors import register_error_handlers
 from aeris.health import router as health_router
 from aeris.logging import configure_logging
 from aeris.middleware import RequestContextMiddleware
+from aeris.work_orders.router import router as work_orders_router
 
 API_PREFIX = "/api/v1"
 
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
     app.include_router(customers_router, prefix=API_PREFIX)
     app.include_router(installations_router, prefix=API_PREFIX)
     app.include_router(equipment_router, prefix=API_PREFIX)
+    app.include_router(work_orders_router, prefix=API_PREFIX)
     return app
 
 

@@ -45,6 +45,7 @@ _STRIP = StringConstraints(strip_whitespace=True, min_length=1)
 # Obligatorios: recortados, de 1 a N caracteres.
 Required200 = Annotated[str, _STRIP, AfterValidator(_required(200))]
 Required300 = Annotated[str, _STRIP, AfterValidator(_required(300))]
+Required2000 = Annotated[str, _STRIP, AfterValidator(_required(2000))]
 
 # Opcionales: recortados; si quedan vacíos pasan a None.
 Optional12 = Annotated[str | None, AfterValidator(_optional(12))]
