@@ -209,8 +209,12 @@ def test_login_lookup_not_executable_by_public(migrated_db: MigratedDb) -> None:
 
 
 def test_direct_select_on_app_user_without_context_returns_nothing(conn: Connection) -> None:
-    assert conn.execute(text("SELECT * FROM app_user")).all() == []
-    assert conn.execute(text("SELECT * FROM app_user WHERE email = 'ana@a.test'")).all() == []
+    # Columnas concedidas a aeris_app (sin password_hash, failed_login_count ni locked_until).
+    cols = (
+        "id, tenant_id, name, email, active, roles, language, pressure_unit, created_at, updated_at"
+    )
+    assert conn.execute(text(f"SELECT {cols} FROM app_user")).all() == []
+    assert conn.execute(text(f"SELECT {cols} FROM app_user WHERE email = 'ana@a.test'")).all() == []
 
 
 def test_api_role_is_not_superuser_nor_bypassrls(conn: Connection) -> None:

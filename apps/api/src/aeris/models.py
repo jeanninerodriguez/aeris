@@ -53,15 +53,20 @@ class AppUser(Base):
     tenant_id: Mapped[uuid.UUID] = _tenant_id()
     name: Mapped[str] = mapped_column(Text)
     email: Mapped[str] = mapped_column(Text)
-    password_hash: Mapped[str | None] = mapped_column(Text)
+    # aeris_app no tiene SELECT sobre password_hash, failed_login_count ni locked_until
+    # (migración 0006): solo las funciones de aeris_auth y aeris_owner las leen. Siguen
+    # mapeadas pero diferidas, para que select(AppUser) no las pida.
+    password_hash: Mapped[str | None] = mapped_column(Text, deferred=True)
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     roles: Mapped[list[str]] = mapped_column(ARRAY(Text))
     # Sin DEFAULT en BD (P11): la aplicación fija es / bar al crear el usuario.
     language: Mapped[str] = mapped_column(Text)
     pressure_unit: Mapped[str] = mapped_column(Text)
-    # Solo las funciones de BD (aeris_auth) los modifican; aeris_app no puede escribirlos.
-    failed_login_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
-    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Solo las funciones de BD (aeris_auth) las leen y modifican (ver nota de password_hash).
+    failed_login_count: Mapped[int] = mapped_column(
+        Integer, server_default=text("0"), deferred=True
+    )
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), deferred=True)
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
 

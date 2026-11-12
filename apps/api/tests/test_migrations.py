@@ -143,6 +143,15 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
                 ).scalar_one()
             )
 
+    def has_col(role: str, table: str, column: str) -> bool:
+        with engine.connect() as conn:
+            return bool(
+                conn.execute(
+                    text("SELECT has_column_privilege(:r, :t, :c, 'SELECT')"),
+                    {"r": role, "t": f"public.{table}", "c": column},
+                ).scalar_one()
+            )
+
     for table in EXPECTED_TABLES:
         assert not has("aeris_app", table, "DELETE"), table
         assert not has("aeris_app", table, "TRUNCATE"), table
@@ -171,7 +180,24 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
         assert not has("aeris_app", table, "UPDATE"), table
         assert not has("aeris_auth", table, "SELECT"), table
     # PD1: app_user solo por columnas; auth_session solo lectura de metadatos (sin hash).
-    assert has("aeris_app", "app_user", "SELECT")
+    # 0006: SELECT por columnas (sin password_hash, failed_login_count ni locked_until);
+    # has_table_privilege solo es true con permiso de tabla completa.
+    assert not has("aeris_app", "app_user", "SELECT")
+    for column in (
+        "id",
+        "tenant_id",
+        "name",
+        "email",
+        "active",
+        "roles",
+        "language",
+        "pressure_unit",
+        "created_at",
+        "updated_at",
+    ):
+        assert has_col("aeris_app", "app_user", column), column
+    for column in ("password_hash", "failed_login_count", "locked_until"):
+        assert not has_col("aeris_app", "app_user", column), column
     assert not has("aeris_app", "app_user", "UPDATE")
     assert not has("aeris_app", "app_user", "INSERT")
     assert not has("aeris_app", "auth_session", "SELECT")
