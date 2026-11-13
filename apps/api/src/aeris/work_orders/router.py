@@ -10,12 +10,10 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
 
 from aeris.audit.log import record_audit
 from aeris.auth.deps import Clock, CurrentUser, get_clock, require_roles
 from aeris.errors import ErrorResponse
-from aeris.models import WorkOrder
 from aeris.pagination import Pagination
 from aeris.tenancy import TenantSession
 from aeris.work_orders import service
@@ -24,7 +22,6 @@ from aeris.work_orders.schemas import (
     RequestFixBody,
     WorkOrderCreate,
     WorkOrderDetail,
-    WorkOrderOut,
     WorkOrderPage,
     WorkOrderStatus,
 )
@@ -97,24 +94,8 @@ def list_work_orders(
     status: Annotated[WorkOrderStatus | None, Query(description="Solo este estado")] = None,
 ) -> WorkOrderPage:
     """Admin y gerente ven las de la empresa; el técnico, solo las suyas. Más recientes primero."""
-    filters = service.visibility_filters(user)
-    if status is not None:
-        filters.append(WorkOrder.status == status)
-    total = session.execute(
-        select(func.count()).select_from(WorkOrder).where(*filters)
-    ).scalar_one()
-    rows = session.scalars(
-        select(WorkOrder)
-        .where(*filters)
-        .order_by(WorkOrder.created_at.desc(), WorkOrder.id)
-        .limit(page.limit)
-        .offset(page.offset)
-    ).all()
-    return WorkOrderPage(
-        items=[WorkOrderOut.model_validate(r) for r in rows],
-        total=total,
-        limit=page.limit,
-        offset=page.offset,
+    return service.list_work_orders(
+        session, user, status=status, limit=page.limit, offset=page.offset
     )
 
 

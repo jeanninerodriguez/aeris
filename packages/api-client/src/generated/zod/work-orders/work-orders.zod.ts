@@ -34,10 +34,20 @@ export const ListWorkOrdersApiV1WorkOrdersGetResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "created_by": zod.uuid(),
   "criticality": zod.union([zod.enum(['low', 'medium', 'high']),zod.null()]),
+  "customer_name": zod.string(),
   "description": zod.union([zod.string(),zod.null()]),
+  "equipment": zod.array(zod.object({
+  "brand": zod.union([zod.string(),zod.null()]),
+  "id": zod.uuid(),
+  "location": zod.union([zod.string(),zod.null()]),
+  "model": zod.union([zod.string(),zod.null()]),
+  "typology": zod.enum(['wall_split', 'cassette', 'ducted', 'multisplit_vrv', 'fancoil', 'chiller', 'ahu', 'rooftop', 'other'])
+}).describe('Lo mínimo del equipo que necesita quien ejecuta la OT (sin número de serie).')),
   "has_checklist": zod.boolean(),
   "id": zod.uuid(),
+  "installation_city": zod.union([zod.string(),zod.null()]),
   "installation_id": zod.uuid(),
+  "installation_name": zod.string(),
   "involves_refrigerant": zod.boolean(),
   "reason": zod.union([zod.string(),zod.null()]),
   "scheduled_date": zod.union([zod.iso.date(),zod.null()]),
@@ -47,7 +57,7 @@ export const ListWorkOrdersApiV1WorkOrdersGetResponse = zod.object({
   "type": zod.enum(['preventive', 'corrective', 'installation']),
   "unlocked_blocks": zod.array(zod.enum(['photos', 'measurements', 'observations', 'materials'])),
   "updated_at": zod.iso.datetime({"offset":true})
-})),
+}).describe('Fila del listado con lo mínimo para pintar la tarjeta de la OT (sin NIF ni contactos).')),
   "limit": zod.int(),
   "offset": zod.int(),
   "total": zod.int()

@@ -3,7 +3,8 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, text
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
 from aeris.auth.deps import CurrentUser
@@ -14,6 +15,9 @@ from aeris.work_orders.schemas import (
     InstallationSummary,
     WorkOrderCreate,
     WorkOrderDetail,
+    WorkOrderListItem,
+    WorkOrderOut,
+    WorkOrderPage,
 )
 
 
@@ -37,6 +41,73 @@ def load_work_order(
     if work_order is None:
         raise ApiError(404, "work_order_not_found")
     return work_order
+
+
+def list_work_orders(
+    session: Session, user: CurrentUser, *, status: str | None, limit: int, offset: int
+) -> WorkOrderPage:
+    """Página de OT con cliente, instalación y equipos reducidos: 2 sentencias (datos y total)."""
+    filters = visibility_filters(user)
+    if status is not None:
+        filters.append(WorkOrder.status == status)
+    total = session.execute(
+        select(func.count()).select_from(WorkOrder).where(*filters)
+    ).scalar_one()
+    equipment = (
+        select(
+            func.coalesce(
+                func.json_agg(
+                    aggregate_order_by(
+                        func.json_build_object(
+                            "id",
+                            Equipment.id,
+                            "typology",
+                            Equipment.typology,
+                            "brand",
+                            Equipment.brand,
+                            "model",
+                            Equipment.model,
+                            "location",
+                            Equipment.location,
+                        ),
+                        WoEquipment.position,
+                    )
+                ),
+                text("'[]'::json"),
+            )
+        )
+        .select_from(WoEquipment)
+        .join(Equipment, Equipment.id == WoEquipment.equipment_id)
+        .where(WoEquipment.work_order_id == WorkOrder.id)
+        .correlate(WorkOrder)
+        .scalar_subquery()
+    )
+    rows = session.execute(
+        select(
+            WorkOrder,
+            Customer.name.label("customer_name"),
+            Installation.name.label("installation_name"),
+            Installation.city.label("installation_city"),
+            equipment.label("equipment"),
+        )
+        .join(Installation, Installation.id == WorkOrder.installation_id)
+        .join(Customer, Customer.id == Installation.customer_id)
+        .where(*filters)
+        .order_by(WorkOrder.created_at.desc(), WorkOrder.id)
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    items = [
+        WorkOrderListItem(
+            **{name: getattr(row.WorkOrder, name) for name in WorkOrderOut.model_fields},
+            customer_name=row.customer_name,
+            installation_name=row.installation_name,
+            installation_city=row.installation_city,
+            equipment=[EquipmentSummary.model_validate(e) for e in row.equipment],
+        )
+        for row in rows
+    ]
+    return WorkOrderPage(items=items, total=total, limit=limit, offset=offset)
 
 
 def build_detail(session: Session, work_order: WorkOrder) -> WorkOrderDetail:

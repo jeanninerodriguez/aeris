@@ -5,10 +5,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type WorkOrderOutType = typeof WorkOrderOutType[keyof typeof WorkOrderOutType];
+export type WorkOrderListItemType = typeof WorkOrderListItemType[keyof typeof WorkOrderListItemType];
 
 
-export const WorkOrderOutType = {
+export const WorkOrderListItemType = {
   preventive: 'preventive',
   corrective: 'corrective',
   installation: 'installation',

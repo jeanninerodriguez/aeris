@@ -7,7 +7,8 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
+from sqlalchemy.orm import Session, sessionmaker
 
 from tests.conftest import TENANT_A, TENANT_B
 from tests.crud_helpers import insert_customer, insert_equipment, insert_installation, post
@@ -38,6 +39,7 @@ LIST_KEYS = {
 DETAIL_KEYS = LIST_KEYS | {"customer_name", "installation", "equipment"}
 INSTALLATION_KEYS = {"id", "name", "address_line", "postal_code", "city"}
 EQUIPMENT_KEYS = {"id", "typology", "brand", "model", "location"}
+ITEM_KEYS = LIST_KEYS | {"customer_name", "installation_name", "installation_city", "equipment"}
 
 
 # ---- Permisos
@@ -237,7 +239,7 @@ def test_manager_lists_every_work_order_of_the_company_only(
     ids = {i["id"] for i in page["items"]}
     assert mine in ids and other not in ids
     assert set(page) == {"items", "total", "limit", "offset"}
-    assert all(set(i) == LIST_KEYS for i in page["items"])
+    assert all(set(i) == ITEM_KEYS for i in page["items"])
 
 
 def test_technician_lists_only_their_own(api: TestClient, tadmin: Engine) -> None:
@@ -378,9 +380,9 @@ def test_technician_detail_has_exactly_the_allowed_fields(api: TestClient, tadmi
         "tax_id", "contact_", "access_notes", "serial_number", "password",
     ):  # fmt: skip
         assert secret not in raw, secret
-    # La lista tampoco lleva datos de cliente, instalación ni equipos.
+    # La lista lleva solo los campos reducidos de cliente, instalación y equipos.
     listing = api.get(PATH)
-    assert all(set(i) == LIST_KEYS for i in listing.json()["items"])
+    assert all(set(i) == ITEM_KEYS for i in listing.json()["items"])
     assert "TAXSECRET99" not in listing.text
 
 
@@ -458,6 +460,15 @@ def test_openapi_documents_work_orders_and_has_no_status_patch(api: TestClient) 
         assert {"401", "403", "404", "409"} <= set(responses)
     schema = paths[PATH]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
     assert schema["$ref"].endswith("WorkOrderPage")
+    schemas = spec["components"]["schemas"]
+    assert schemas["WorkOrderPage"]["properties"]["items"]["items"]["$ref"].endswith(
+        "WorkOrderListItem"
+    )
+    item = schemas["WorkOrderListItem"]
+    assert {"customer_name", "installation_name", "installation_city", "equipment"} <= set(
+        item["properties"]
+    )
+    assert set(item["properties"]) == ITEM_KEYS
 
 
 def test_error_format_is_coherent(api: TestClient, tadmin: Engine) -> None:
@@ -469,3 +480,266 @@ def test_error_format_is_coherent(api: TestClient, tadmin: Engine) -> None:
     assert set(body["error"]) == {"code", "message", "request_id"}
     assert body["error"]["code"] == "invalid_transition"
     assert "Traceback" not in r.text and "SELECT" not in r.text
+
+
+# ---- Lista enriquecida para el móvil del técnico
+
+
+def make_secret_site(admin: Engine, tenant: str = TENANT_A, city: str | None = "Madrid") -> Site:
+    """Cliente, instalación y 3 equipos con datos que nunca deben salir en la lista."""
+    customer = insert_customer(
+        admin, tenant, name="Cliente Lista", tax_id=f"TAXSECRET99-{uuid.uuid4().hex[:8]}"
+    )
+    installation = insert_installation(admin, tenant, customer, name="Sede Lista")
+    with admin.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE customer SET contact_name = 'CONTACTOSECRETO', "
+                "contact_phone = '600SECRET11', contact_email = 'secret@contacto.test' "
+                "WHERE id = :c"
+            ),
+            {"c": customer},
+        )
+        conn.execute(
+            text(
+                "UPDATE installation SET access_notes = 'ACCESOSECRETO', "
+                "contact_name = 'INSTCONTACTO', contact_phone = '611INSTSEC', "
+                "contract_text = 'CONTRATOSECRETO', postal_code = '28001', city = :city "
+                "WHERE id = :i"
+            ),
+            {"i": installation, "city": city},
+        )
+    equipment = [
+        insert_equipment(admin, tenant, installation, f"Marca{n}", f"Modelo{n}") for n in range(3)
+    ]
+    with admin.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE equipment SET serial_number = 'SERIALSECRETO77', location = 'Azotea' "
+                "WHERE installation_id = :i"
+            ),
+            {"i": installation},
+        )
+    return Site(tenant, customer, installation, equipment, make_user_id(admin, tenant))
+
+
+def make_user_id(admin: Engine, tenant: str) -> str:
+    return new_user(admin, MANAGER, tenant)["id"]
+
+
+def test_list_item_has_exactly_the_allowed_fields(api: TestClient, tadmin: Engine) -> None:
+    site = make_secret_site(tadmin)
+    tech = new_user(tadmin, TECH)
+    insert_work_order(tadmin, site, status="assigned", technician=tech["id"])
+    as_user(api, tech)
+    response = api.get(PATH)
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 1
+    assert set(items[0]) == ITEM_KEYS
+    assert all(set(e) == EQUIPMENT_KEYS for e in items[0]["equipment"])
+
+
+def test_list_has_no_forbidden_data(api: TestClient, tadmin: Engine) -> None:
+    site = make_secret_site(tadmin)
+    tech = new_user(tadmin, TECH)
+    insert_work_order(tadmin, site, status="assigned", technician=tech["id"])
+    for user in (tech, new_user(tadmin, MANAGER)):
+        as_user(api, user)
+        response = api.get(PATH)
+        assert response.status_code == 200
+        assert "Cliente Lista" in response.text
+        for secret in (
+            "TAXSECRET99", "CONTACTOSECRETO", "600SECRET11", "secret@contacto.test",
+            "ACCESOSECRETO", "INSTCONTACTO", "611INSTSEC", "CONTRATOSECRETO", "SERIALSECRETO77",
+            "tax_id", "contact_", "access_notes", "serial_number",
+        ):  # fmt: skip
+            assert secret not in response.text, secret
+
+
+@pytest.mark.parametrize("city", ["Madrid", None])
+def test_list_item_values(api: TestClient, tadmin: Engine, city: str | None) -> None:
+    site = make_secret_site(tadmin, city=city)
+    tech = new_user(tadmin, TECH)
+    wo = insert_work_order(tadmin, site, status="assigned", technician=tech["id"])
+    as_user(api, tech)
+    (item,) = api.get(PATH).json()["items"]
+    assert item["id"] == wo
+    assert item["customer_name"] == "Cliente Lista"
+    assert item["installation_name"] == "Sede Lista"
+    assert item["installation_city"] == city
+    assert item["equipment"][0] == {
+        "id": site.equipment[0],
+        "typology": "ducted",
+        "brand": "Marca0",
+        "model": "Modelo0",
+        "location": "Azotea",
+    }
+
+
+def test_list_equipment_in_position_order_without_mixing(api: TestClient, tadmin: Engine) -> None:
+    site = make_site(tadmin, equipment_count=3)
+    other = make_site(tadmin, equipment_count=2)
+    tech = new_user(tadmin, TECH)
+    reversed_ids = list(reversed(site.equipment))
+    three = insert_work_order(
+        tadmin, site, status="assigned", technician=tech["id"], equipment=reversed_ids
+    )
+    two = insert_work_order(tadmin, other, status="assigned", technician=tech["id"])
+    one = insert_work_order(
+        tadmin, site, status="assigned", technician=tech["id"], equipment=[site.equipment[1]]
+    )
+    as_user(api, tech)
+    items = {i["id"]: i for i in api.get(PATH).json()["items"]}
+    assert [e["id"] for e in items[three]["equipment"]] == reversed_ids
+    assert [e["id"] for e in items[two]["equipment"]] == other.equipment
+    assert [e["id"] for e in items[one]["equipment"]] == [site.equipment[1]]
+
+
+def test_list_has_no_duplicates_with_multi_equipment(api: TestClient, tadmin: Engine) -> None:
+    tech = new_user(tadmin, TECH)
+    base = datetime.now(UTC)
+    ids = [
+        insert_work_order(
+            tadmin,
+            make_site(tadmin, equipment_count=3),
+            status="assigned",
+            technician=tech["id"],
+            created_at=base - timedelta(minutes=n),
+        )
+        for n in range(4)
+    ]
+    as_user(api, tech)
+    page = api.get(PATH).json()
+    assert page["total"] == 4
+    assert [i["id"] for i in page["items"]] == ids
+    assert all(len(i["equipment"]) == 3 for i in page["items"])
+    page = api.get(PATH, params={"limit": 2, "offset": 1}).json()
+    assert (page["total"], page["limit"], page["offset"]) == (4, 2, 1)
+    assert [i["id"] for i in page["items"]] == ids[1:3]
+
+
+def test_list_sql_statement_count_is_constant(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
+    engine = tfactory.kw["bind"]
+    tech = new_user(tadmin, TECH)
+    base = datetime.now(UTC)
+
+    def add(count: int) -> None:
+        for n in range(count):
+            insert_work_order(
+                tadmin,
+                make_site(tadmin, equipment_count=3),
+                status="assigned",
+                technician=tech["id"],
+                created_at=base - timedelta(minutes=n),
+            )
+
+    def count_statements() -> tuple[int, int]:
+        statements: list[str] = []
+
+        def listener(conn: Any, cursor: Any, statement: str, *args: Any) -> None:
+            statements.append(statement)
+
+        as_user(api, tech)
+        event.listen(engine, "before_cursor_execute", listener)
+        try:
+            response = api.get(PATH, params={"limit": 100})
+        finally:
+            event.remove(engine, "before_cursor_execute", listener)
+        assert response.status_code == 200
+        return len(statements), len(response.json()["items"])
+
+    add(1)
+    one_statements, one_items = count_statements()
+    add(9)
+    ten_statements, ten_items = count_statements()
+    assert (one_items, ten_items) == (1, 10)
+    assert one_statements == ten_statements
+
+
+def test_technician_and_manager_visibility_on_enriched_list(
+    api: TestClient, tadmin: Engine
+) -> None:
+    site = make_site(tadmin)
+    tech = new_user(tadmin, TECH)
+    base = datetime.now(UTC)
+    mine = [
+        insert_work_order(
+            tadmin,
+            site,
+            status="assigned" if n % 2 else "in_progress",
+            technician=tech["id"],
+            created_at=base - timedelta(minutes=n),
+        )
+        for n in range(4)
+    ]
+    others = insert_work_order(tadmin, site, technician=new_user(tadmin, TECH)["id"])
+    as_user(api, tech)
+    page = api.get(PATH).json()
+    assert [i["id"] for i in page["items"]] == mine
+    assert all(set(i) == ITEM_KEYS and len(i["equipment"]) == 2 for i in page["items"])
+    assigned = api.get(PATH, params={"status": "assigned"}).json()
+    assert {i["id"] for i in assigned["items"]} == {mine[1], mine[3]}
+    assert assigned["total"] == 2
+    second = api.get(PATH, params={"limit": 2, "offset": 2}).json()
+    assert [i["id"] for i in second["items"]] == mine[2:4]
+    as_user(api, new_user(tadmin, MANAGER))
+    listed = {i["id"]: i for i in api.get(PATH, params={"limit": 100}).json()["items"]}
+    assert set(mine) | {others} <= set(listed)
+    assert all(set(i) == ITEM_KEYS for i in listed.values())
+
+
+def test_enriched_list_tenant_isolation(api: TestClient, tadmin: Engine) -> None:
+    site_a = make_secret_site(tadmin, TENANT_A)
+    site_b = make_site(tadmin, TENANT_B)
+    with tadmin.begin() as conn:
+        conn.execute(
+            text("UPDATE customer SET name = 'ClienteDeB' WHERE id = :c"), {"c": site_b.customer}
+        )
+        conn.execute(
+            text("UPDATE installation SET name = 'SedeDeB' WHERE id = :i"),
+            {"i": site_b.installation},
+        )
+    tech_a = new_user(tadmin, TECH, TENANT_A)
+    tech_b = new_user(tadmin, TECH, TENANT_B)
+    wo_a = insert_work_order(tadmin, site_a, status="assigned", technician=tech_a["id"])
+    wo_b = insert_work_order(tadmin, site_b, status="assigned", technician=tech_b["id"])
+    for user, own, foreign, foreign_site, foreign_text in (
+        (tech_a, wo_a, wo_b, site_b, "ClienteDeB"),
+        (new_user(tadmin, MANAGER, TENANT_A), wo_a, wo_b, site_b, "ClienteDeB"),
+        (tech_b, wo_b, wo_a, site_a, "Cliente Lista"),
+        (new_user(tadmin, MANAGER, TENANT_B), wo_b, wo_a, site_a, "Cliente Lista"),
+    ):
+        as_user(api, user)
+        response = api.get(PATH, params={"limit": 100})
+        ids = {i["id"] for i in response.json()["items"]}
+        assert own in ids and foreign not in ids
+        assert foreign_text not in response.text
+        for foreign_id in (
+            foreign_site.customer,
+            foreign_site.installation,
+            *foreign_site.equipment,
+        ):
+            assert foreign_id not in response.text
+
+
+def test_technician_without_work_orders_gets_an_empty_list(api: TestClient, tadmin: Engine) -> None:
+    insert_work_order(tadmin, make_site(tadmin), status="assigned", technician=None)
+    as_user(api, new_user(tadmin, TECH))
+    response = api.get(PATH)
+    assert response.status_code == 200
+    assert response.json() == {"items": [], "total": 0, "limit": 50, "offset": 0}
+
+
+def test_list_work_order_without_equipment_rows(api: TestClient, tadmin: Engine) -> None:
+    site = make_site(tadmin)
+    tech = new_user(tadmin, TECH)
+    wo = insert_work_order(tadmin, site, status="assigned", technician=tech["id"])
+    with tadmin.begin() as conn:
+        conn.execute(text("DELETE FROM wo_equipment WHERE work_order_id = :w"), {"w": wo})
+    as_user(api, tech)
+    (item,) = api.get(PATH).json()["items"]
+    assert item["id"] == wo
+    assert item["equipment"] == []

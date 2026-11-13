@@ -127,8 +127,17 @@ class WorkOrderDetail(WorkOrderOut):
     equipment: list[EquipmentSummary]
 
 
+class WorkOrderListItem(WorkOrderOut):
+    """Fila del listado con lo mínimo para pintar la tarjeta de la OT (sin NIF ni contactos)."""
+
+    customer_name: str
+    installation_name: str
+    installation_city: str | None
+    equipment: list[EquipmentSummary]
+
+
 class WorkOrderPage(BaseModel):
-    items: list[WorkOrderOut]
+    items: list[WorkOrderListItem]
     total: int
     limit: int
     offset: int

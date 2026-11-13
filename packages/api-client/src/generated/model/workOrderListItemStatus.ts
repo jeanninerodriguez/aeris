@@ -5,10 +5,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type WorkOrderOutStatus = typeof WorkOrderOutStatus[keyof typeof WorkOrderOutStatus];
+export type WorkOrderListItemStatus = typeof WorkOrderListItemStatus[keyof typeof WorkOrderListItemStatus];
 
 
-export const WorkOrderOutStatus = {
+export const WorkOrderListItemStatus = {
   pending: 'pending',
   assigned: 'assigned',
   in_progress: 'in_progress',

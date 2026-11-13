@@ -1407,7 +1407,8 @@
         "title": "WorkOrderDetail",
         "type": "object"
       },
-      "WorkOrderOut": {
+      "WorkOrderListItem": {
+        "description": "Fila del listado con lo mínimo para pintar la tarjeta de la OT (sin NIF ni contactos).",
         "properties": {
           "assigned_at": {
             "anyOf": [
@@ -1471,6 +1472,10 @@
             ],
             "title": "Criticality"
           },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
           "description": {
             "anyOf": [
               {
@@ -1482,6 +1487,13 @@
             ],
             "title": "Description"
           },
+          "equipment": {
+            "items": {
+              "$ref": "#/components/schemas/EquipmentSummary"
+            },
+            "title": "Equipment",
+            "type": "array"
+          },
           "has_checklist": {
             "title": "Has Checklist",
             "type": "boolean"
@@ -1491,9 +1503,24 @@
             "title": "Id",
             "type": "string"
           },
+          "installation_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installation City"
+          },
           "installation_id": {
             "format": "uuid",
             "title": "Installation Id",
+            "type": "string"
+          },
+          "installation_name": {
+            "title": "Installation Name",
             "type": "string"
           },
           "involves_refrigerant": {
@@ -1606,16 +1633,20 @@
           "closed_at",
           "unlocked_blocks",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "customer_name",
+          "installation_name",
+          "installation_city",
+          "equipment"
         ],
-        "title": "WorkOrderOut",
+        "title": "WorkOrderListItem",
         "type": "object"
       },
       "WorkOrderPage": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/WorkOrderOut"
+              "$ref": "#/components/schemas/WorkOrderListItem"
             },
             "title": "Items",
             "type": "array"

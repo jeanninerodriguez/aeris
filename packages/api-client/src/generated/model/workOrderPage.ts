@@ -4,10 +4,10 @@
  * Aeris API
  * OpenAPI spec version: 0.1.0
  */
-import type { WorkOrderOut } from './workOrderOut';
+import type { WorkOrderListItem } from './workOrderListItem';
 
 export interface WorkOrderPage {
-  items: WorkOrderOut[];
+  items: WorkOrderListItem[];
   limit: number;
   offset: number;
   total: number;

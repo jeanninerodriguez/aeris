@@ -5,10 +5,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type WorkOrderOutUnlockedBlocksItem = typeof WorkOrderOutUnlockedBlocksItem[keyof typeof WorkOrderOutUnlockedBlocksItem];
+export type WorkOrderListItemUnlockedBlocksItem = typeof WorkOrderListItemUnlockedBlocksItem[keyof typeof WorkOrderListItemUnlockedBlocksItem];
 
 
-export const WorkOrderOutUnlockedBlocksItem = {
+export const WorkOrderListItemUnlockedBlocksItem = {
   photos: 'photos',
   measurements: 'measurements',
   observations: 'observations',
