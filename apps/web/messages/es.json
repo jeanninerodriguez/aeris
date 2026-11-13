@@ -98,12 +98,6 @@
     "logoutFailed": "No hemos podido cerrar la sesión. Inténtalo de nuevo.",
     "logoutOffline": "Sin conexión. Para cerrar la sesión necesitas señal; vuelve a intentarlo cuando la recuperes."
   },
-  "Placeholder": {
-    "technician": {
-      "title": "Mis partes",
-      "intro": "Hola, {name}. Esta pantalla es provisional."
-    }
-  },
   "ErrorPage": {
     "title": "Algo no ha ido bien",
     "intro": "No hemos podido cargar la pantalla. Inténtalo de nuevo en unos minutos.",
@@ -234,6 +228,67 @@
       "ahu": "Climatizadora (UTA)",
       "rooftop": "Rooftop",
       "other": "Otro"
+    }
+  },
+  "Technician": {
+    "title": "Mis OT",
+    "nav": {
+      "label": "Navegación del técnico",
+      "myWorkOrders": "Mis OT"
+    },
+    "loading": "Cargando tus órdenes de trabajo…",
+    "empty": "No tienes órdenes de trabajo pendientes. Cuando te asignen una, aparecerá aquí.",
+    "truncated": "Tienes muchas órdenes y no podemos mostrarlas todas. Las que ves son una parte; habla con tu gerente si falta alguna.",
+    "groups": {
+      "overdue": "Atrasadas",
+      "today": "Hoy",
+      "upcoming": "Próximas",
+      "undated": "Sin fecha"
+    },
+    "pendingApproval": {
+      "title": "Pendientes de aprobación",
+      "hint": "Ya las has enviado. Solo puedes consultarlas."
+    }
+  },
+  "WorkOrders": {
+    "status": {
+      "pending": "Pendiente",
+      "assigned": "Asignada",
+      "in_progress": "En ejecución",
+      "pending_approval": "Pendiente de aprobación",
+      "completed": "Finalizada",
+      "cancelled": "Cancelada"
+    },
+    "type": {
+      "preventive": "Preventivo",
+      "corrective": "Correctivo",
+      "installation": "Instalación"
+    },
+    "yes": "Sí",
+    "no": "No",
+    "moreEquipment": "+{count}",
+    "fields": {
+      "installation": "Instalación",
+      "address": "Dirección",
+      "equipment": "Equipos",
+      "type": "Tipo de orden",
+      "scheduledDate": "Fecha programada",
+      "refrigerant": "Refrigerante",
+      "reason": "Motivo",
+      "description": "Descripción"
+    },
+    "start": {
+      "label": "Iniciar intervención",
+      "starting": "Iniciando…",
+      "refresh": "Actualizar",
+      "errors": {
+        "forbidden": "Esta orden no es tuya o no tienes permiso para iniciarla.",
+        "not_found": "Esta orden ya no existe o no tienes acceso a ella.",
+        "conflict": "Esta orden ya no está pendiente de iniciar. Actualiza para ver cómo está ahora.",
+        "unauthorized": "Tu sesión ha caducado. Entra de nuevo para continuar.",
+        "server_error": "No hemos podido iniciar la intervención. Inténtalo de nuevo en unos minutos.",
+        "offline": "Sin conexión. Para iniciar la intervención necesitas señal; vuelve a intentarlo cuando la recuperes."
+      }
     }
   }
 }

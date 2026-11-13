@@ -11,3 +11,4 @@ Una página por decisión técnica relevante. Se parte de [`0000-plantilla.md`](
 | 0005 | Almacenamiento S3 local de desarrollo (Garage) | Aceptada | T02 |
 | [0006](0006-rls-borrador.md) | Aislamiento multiempresa con RLS (borrador de T06, absorbido por el 0001) | Sustituido por 0001 | T06 |
 | 0007 | Hosting y servicios (reservado; antes de E8) | Prevista | T15 |
+| [0008](0008-lectura-en-servidor-y-post-por-proxy.md) | Lectura en servidor y POST por el proxy (web, V0) | Aceptada (provisional, revisión en E4) | S4 |

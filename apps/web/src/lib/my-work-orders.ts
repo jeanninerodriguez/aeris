@@ -1,0 +1,96 @@
+import type { WorkOrderListItem } from "@aeris/api-client/model";
+import { offsetFor, PAGE_SIZE } from "./pagination";
+
+// Lógica pura de «Mis OT» (sin Next): agrupa y ordena lo que la API devuelve. `now` se inyecta
+// para poder probar los bordes de medianoche.
+
+export type WorkOrderGroupKey = "overdue" | "today" | "upcoming" | "undated";
+export type WorkOrderGroup = { key: WorkOrderGroupKey; items: WorkOrderListItem[] };
+export type MyWorkOrders = { groups: WorkOrderGroup[]; pendingApproval: WorkOrderListItem[] };
+
+const MADRID = "Europe/Madrid";
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const madridFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: MADRID,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+// «Hoy» como YYYY-MM-DD en Europe/Madrid, no en la hora del servidor.
+export function madridDate(now: Date): string {
+  const parts = Object.fromEntries(madridFormat.formatToParts(now).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+const GROUP_ORDER: readonly WorkOrderGroupKey[] = ["overdue", "today", "upcoming", "undated"];
+
+function groupKeyFor(scheduledDate: string | null, today: string): WorkOrderGroupKey {
+  if (scheduledDate === null || !DATE_RE.test(scheduledDate)) return "undated";
+  // Fechas ISO sin hora: la comparación de texto es la comparación de fechas.
+  if (scheduledDate < today) return "overdue";
+  return scheduledDate === today ? "today" : "upcoming";
+}
+
+// Asignada y En ejecución van a los grupos por fecha (En ejecución primero, luego el orden recibido).
+// Pendiente de aprobación va aparte. El resto de estados y las OT de otros técnicos no salen.
+export function groupMyWorkOrders(items: readonly WorkOrderListItem[], userId: string, now: Date): MyWorkOrders {
+  const today = madridDate(now);
+  const buckets: Record<WorkOrderGroupKey, { running: WorkOrderListItem[]; assigned: WorkOrderListItem[] }> = {
+    overdue: { running: [], assigned: [] },
+    today: { running: [], assigned: [] },
+    upcoming: { running: [], assigned: [] },
+    undated: { running: [], assigned: [] },
+  };
+  const pendingApproval: WorkOrderListItem[] = [];
+
+  for (const item of items) {
+    if (item.assigned_technician_id !== userId) continue;
+    if (item.status === "pending_approval") {
+      pendingApproval.push(item);
+    } else if (item.status === "in_progress" || item.status === "assigned") {
+      const bucket = buckets[groupKeyFor(item.scheduled_date, today)];
+      (item.status === "in_progress" ? bucket.running : bucket.assigned).push(item);
+    }
+  }
+
+  const groups = GROUP_ORDER.map((key) => ({
+    key,
+    items: [...buckets[key].running, ...buckets[key].assigned],
+  })).filter((group) => group.items.length > 0);
+  return { groups, pendingApproval };
+}
+
+// El botón «Iniciar intervención» solo existe para el técnico asignado y con la OT asignada. La API
+// vuelve a comprobarlo: esto solo evita mostrar un botón que no se puede usar.
+export function canStartWorkOrder(
+  workOrder: Pick<WorkOrderListItem, "status" | "assigned_technician_id">,
+  userId: string,
+): boolean {
+  return workOrder.status === "assigned" && workOrder.assigned_technician_id === userId;
+}
+
+// Paginación en memoria (Pendiente de aprobación), con el mismo tamaño de página que S2.
+export function pageSlice<T>(items: readonly T[], page: number): T[] {
+  const start = offsetFor(page);
+  return items.slice(start, start + PAGE_SIZE);
+}
+
+type Tone = "ok" | "aviso" | "alerta" | "info" | "neutro";
+
+// Tono del StatusBadge por estado (colores funcionales del Manual de marca; siempre con su palabra).
+export function statusTone(status: WorkOrderListItem["status"]): Tone {
+  switch (status) {
+    case "assigned":
+      return "info";
+    case "in_progress":
+      return "aviso";
+    case "pending_approval":
+      return "neutro";
+    case "completed":
+      return "ok";
+    default:
+      return "neutro";
+  }
+}

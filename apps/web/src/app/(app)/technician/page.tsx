@@ -1,15 +1,33 @@
-import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
+import { MyWorkOrdersList } from "@/components/technician/MyWorkOrdersList";
+import { getMyWorkOrders } from "@/lib/api-server";
+import { groupMyWorkOrders, pageSlice } from "@/lib/my-work-orders";
+import { clampPage, pageCount, parsePage } from "@/lib/pagination";
 import { requireArea } from "@/lib/session";
 
-// Inicio provisional: solo permite probar las guardas por rol. Sin pantallas de negocio.
-export default async function TechnicianHome() {
+export const dynamic = "force-dynamic";
+
+export default async function MyWorkOrdersPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<{ page?: string | string[] }> }>) {
   const session = await requireArea("technician");
-  const t = await getTranslations("Placeholder.technician");
+  const requested = parsePage((await searchParams).page);
+  const { items, truncated } = await getMyWorkOrders(session.user.id);
+  const { groups, pendingApproval } = groupMyWorkOrders(items, session.user.id, new Date());
+
+  // Una página pasada de la última lleva a la última.
+  const page = clampPage(requested, pendingApproval.length);
+  if (page !== requested) redirect(`/technician?page=${page}`);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 md:px-8">
-      <h1 className="font-heading text-3xl font-bold md:text-4xl">{t("title")}</h1>
-      <p className="mt-2 text-body-sm text-ink-muted">{t("intro", { name: session.user.name })}</p>
-    </main>
+    <MyWorkOrdersList
+      groups={groups}
+      pendingApproval={{
+        items: pageSlice(pendingApproval, page),
+        page,
+        pageCount: pageCount(pendingApproval.length),
+      }}
+      truncated={truncated}
+    />
   );
 }

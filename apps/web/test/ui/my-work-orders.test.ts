@@ -1,0 +1,197 @@
+import { describe, expect, test } from "vitest";
+import {
+  canStartWorkOrder,
+  groupMyWorkOrders,
+  madridDate,
+  pageSlice,
+} from "@/lib/my-work-orders";
+import { OTHER_USER_ID, USER_ID, makeItem } from "./helpers/fixtures";
+
+// Madrid ya está en el 15 de julio (00:30 CEST)
+const NOW = new Date("2026-07-14T10:00:00Z");
+
+function keys(result: ReturnType<typeof groupMyWorkOrders>) {
+  return result.groups.map((g) => g.key);
+}
+function ids(result: ReturnType<typeof groupMyWorkOrders>, key: string) {
+  return result.groups.find((g) => g.key === key)?.items.map((i) => i.id);
+}
+
+describe("agrupación y orden", () => {
+  test("Atrasadas, Hoy, Próximas y Sin fecha, en ese orden", () => {
+    const items = [
+      makeItem({ id: "undated", scheduled_date: null }),
+      makeItem({ id: "future", scheduled_date: "2026-07-20" }),
+      makeItem({ id: "today", scheduled_date: "2026-07-14" }),
+      makeItem({ id: "late", scheduled_date: "2026-07-01" }),
+    ];
+    const result = groupMyWorkOrders(items, USER_ID, NOW);
+    expect(keys(result)).toEqual(["overdue", "today", "upcoming", "undated"]);
+    expect(ids(result, "overdue")).toEqual(["late"]);
+    expect(ids(result, "today")).toEqual(["today"]);
+    expect(ids(result, "upcoming")).toEqual(["future"]);
+    expect(ids(result, "undated")).toEqual(["undated"]);
+  });
+
+  test("Atrasadas no aparece si está vacío", () => {
+    const items = [makeItem({ id: "a", scheduled_date: "2026-07-14" })];
+    const result = groupMyWorkOrders(items, USER_ID, NOW);
+    expect(keys(result)).not.toContain("overdue");
+    expect(keys(result)[0]).toBe("today");
+  });
+
+  test("sin OT no hay grupos", () => {
+    const result = groupMyWorkOrders([], USER_ID, NOW);
+    expect(result.groups).toEqual([]);
+    expect(result.pendingApproval).toEqual([]);
+  });
+
+  test("En ejecución antes que Asignada en cada grupo", () => {
+    const items = [
+      makeItem({ id: "a1", status: "assigned", scheduled_date: "2026-07-14" }),
+      makeItem({ id: "p1", status: "in_progress", scheduled_date: "2026-07-14" }),
+      makeItem({ id: "a2", status: "assigned", scheduled_date: "2026-07-01" }),
+      makeItem({ id: "p2", status: "in_progress", scheduled_date: "2026-07-01" }),
+      makeItem({ id: "a3", status: "assigned", scheduled_date: null }),
+      makeItem({ id: "p3", status: "in_progress", scheduled_date: null }),
+    ];
+    const result = groupMyWorkOrders(items, USER_ID, NOW);
+    expect(ids(result, "today")).toEqual(["p1", "a1"]);
+    expect(ids(result, "overdue")).toEqual(["p2", "a2"]);
+    expect(ids(result, "undated")).toEqual(["p3", "a3"]);
+  });
+
+  test("conserva el orden recibido de la API (estable) entre iguales", () => {
+    const items = ["c", "a", "d", "b"].map((id) =>
+      makeItem({ id, status: "assigned", scheduled_date: "2026-07-20" }),
+    );
+    const mixed = [
+      ...items.slice(0, 2),
+      makeItem({ id: "x", status: "in_progress", scheduled_date: "2026-07-20" }),
+      ...items.slice(2),
+    ];
+    const result = groupMyWorkOrders(mixed, USER_ID, NOW);
+    expect(ids(result, "upcoming")).toEqual(["x", "c", "a", "d", "b"]);
+  });
+
+  test("Pendiente de aprobación va aparte, fuera de los grupos, en el orden recibido", () => {
+    const items = [
+      makeItem({ id: "pa1", status: "pending_approval", scheduled_date: "2026-07-01" }),
+      makeItem({ id: "a", status: "assigned", scheduled_date: "2026-07-14" }),
+      makeItem({ id: "pa2", status: "pending_approval", scheduled_date: null }),
+    ];
+    const result = groupMyWorkOrders(items, USER_ID, NOW);
+    expect(result.pendingApproval.map((i) => i.id)).toEqual(["pa1", "pa2"]);
+    expect(result.groups.flatMap((g) => g.items.map((i) => i.id))).toEqual(["a"]);
+  });
+
+  test("pending, completed y cancelled no salen", () => {
+    const items = (["pending", "completed", "cancelled"] as const).map((status) =>
+      makeItem({ id: status, status }),
+    );
+    const result = groupMyWorkOrders(items, USER_ID, NOW);
+    expect(result.groups).toEqual([]);
+    expect(result.pendingApproval).toEqual([]);
+  });
+
+  test("solo las mías (también sin técnico asignado fuera)", () => {
+    const items = [
+      makeItem({ id: "mine", assigned_technician_id: USER_ID }),
+      makeItem({ id: "other", assigned_technician_id: OTHER_USER_ID }),
+      makeItem({ id: "nobody", assigned_technician_id: null }),
+      makeItem({ id: "other-pa", status: "pending_approval", assigned_technician_id: OTHER_USER_ID }),
+    ];
+    const result = groupMyWorkOrders(items, USER_ID, NOW);
+    expect(result.groups.flatMap((g) => g.items.map((i) => i.id))).toEqual(["mine"]);
+    expect(result.pendingApproval).toEqual([]);
+  });
+
+  test("una fecha mal formada se trata como sin fecha", () => {
+    const result = groupMyWorkOrders([makeItem({ id: "x", scheduled_date: "pronto" })], USER_ID, NOW);
+    expect(keys(result)).toEqual(["undated"]);
+  });
+});
+
+describe("«hoy» en Europe/Madrid (borde de medianoche)", () => {
+  test("verano (UTC+2): 22:30 UTC ya es el día siguiente", () => {
+    expect(madridDate(new Date("2026-07-14T22:30:00Z"))).toBe("2026-07-15");
+    expect(madridDate(new Date("2026-07-14T21:59:59Z"))).toBe("2026-07-14");
+    expect(madridDate(new Date("2026-07-14T23:30:00Z"))).toBe("2026-07-15");
+  });
+
+  test("invierno (UTC+1): 23:30 UTC ya es el día siguiente", () => {
+    expect(madridDate(new Date("2026-11-13T23:30:00Z"))).toBe("2026-11-14");
+    expect(madridDate(new Date("2026-11-13T22:59:59Z"))).toBe("2026-11-13");
+  });
+
+  test("cambios de hora: 29/03 (adelanto) y 25/10 (retraso)", () => {
+    expect(madridDate(new Date("2026-03-28T23:30:00Z"))).toBe("2026-03-29");
+    expect(madridDate(new Date("2026-10-25T22:30:00Z"))).toBe("2026-10-25");
+    expect(madridDate(new Date("2026-10-25T23:00:00Z"))).toBe("2026-10-26");
+  });
+
+  test("una OT del 14 y otra del 15 caen donde toca a las 22:30 UTC de verano", () => {
+    const items = [
+      makeItem({ id: "d14", scheduled_date: "2026-07-14" }),
+      makeItem({ id: "d15", scheduled_date: "2026-07-15" }),
+      makeItem({ id: "d16", scheduled_date: "2026-07-16" }),
+    ];
+    const late = groupMyWorkOrders(items, USER_ID, new Date("2026-07-14T22:30:00Z"));
+    expect(ids(late, "overdue")).toEqual(["d14"]);
+    expect(ids(late, "today")).toEqual(["d15"]);
+    expect(ids(late, "upcoming")).toEqual(["d16"]);
+
+    const before = groupMyWorkOrders(items, USER_ID, new Date("2026-07-14T21:30:00Z"));
+    expect(keys(before)).toEqual(["today", "upcoming"]);
+    expect(ids(before, "today")).toEqual(["d14"]);
+    expect(ids(before, "upcoming")).toEqual(["d15", "d16"]);
+  });
+
+  test("lo mismo a las 23:30 UTC de invierno", () => {
+    const items = [
+      makeItem({ id: "d13", scheduled_date: "2026-11-13" }),
+      makeItem({ id: "d14", scheduled_date: "2026-11-14" }),
+      makeItem({ id: "d15", scheduled_date: "2026-11-15" }),
+    ];
+    const result = groupMyWorkOrders(items, USER_ID, new Date("2026-11-13T23:30:00Z"));
+    expect(ids(result, "overdue")).toEqual(["d13"]);
+    expect(ids(result, "today")).toEqual(["d14"]);
+    expect(ids(result, "upcoming")).toEqual(["d15"]);
+  });
+});
+
+describe("canStartWorkOrder (estado × «es mía»)", () => {
+  const statuses = [
+    "pending",
+    "assigned",
+    "in_progress",
+    "pending_approval",
+    "completed",
+    "cancelled",
+  ] as const;
+
+  for (const status of statuses) {
+    test(`${status}: mía=${status === "assigned"}`, () => {
+      expect(canStartWorkOrder({ status, assigned_technician_id: USER_ID }, USER_ID)).toBe(
+        status === "assigned",
+      );
+    });
+    test(`${status}: de otro nunca`, () => {
+      expect(canStartWorkOrder({ status, assigned_technician_id: OTHER_USER_ID }, USER_ID)).toBe(false);
+    });
+  }
+
+  test("sin técnico asignado no", () => {
+    expect(canStartWorkOrder({ status: "assigned", assigned_technician_id: null }, USER_ID)).toBe(false);
+  });
+});
+
+describe("pageSlice (paginación en memoria, 50 por página)", () => {
+  const all = Array.from({ length: 120 }, (_, i) => i);
+  test("páginas 1, 3 y fuera de rango", () => {
+    expect(pageSlice(all, 1)).toHaveLength(50);
+    expect(pageSlice(all, 1)[0]).toBe(0);
+    expect(pageSlice(all, 3)).toEqual(all.slice(100));
+    expect(pageSlice(all, 4)).toEqual([]);
+  });
+});

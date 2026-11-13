@@ -3,10 +3,13 @@ import { notFound, redirect } from "next/navigation";
 import {
   getCustomerApiV1CustomersCustomerIdGet,
   getInstallationApiV1InstallationsInstallationIdGet,
+  getWorkOrderApiV1WorkOrdersWorkOrderIdGet,
   listCustomersApiV1CustomersGet,
   listEquipmentApiV1EquipmentGet,
   listInstallationsApiV1InstallationsGet,
+  listWorkOrdersApiV1WorkOrdersGet,
 } from "@aeris/api-client/fetch";
+import type { WorkOrderListItem } from "@aeris/api-client/model";
 import { LOGIN_PATH } from "./access";
 import { actionForStatus, callWithUuid, requestInit } from "./api-request";
 import { offsetFor, PAGE_SIZE } from "./pagination";
@@ -79,6 +82,48 @@ export async function getEquipmentOfInstallation(installationId: string) {
   const checked = await callWithUuid(installationId, async (uuid) => {
     const init = await authedInit();
     return listEquipmentApiV1EquipmentGet({ installation_id: uuid, limit: CHILD_LIMIT, offset: 0 }, init);
+  });
+  if (!checked.valid) return notFound();
+  const res = checked.result;
+  if (res.status !== 200) return fail(res.status);
+  return res.data;
+}
+
+// «Mis OT» (V0). El filtro de estado de la API admite un solo valor, así que se pide cada estado
+// por separado, de CHILD_LIMIT en CHILD_LIMIT, hasta MAX_PAGES_PER_STATUS páginas. Si un estado
+// tiene más, `truncated` es true y la pantalla lo avisa: nunca se recorta en silencio.
+// El filtro por técnico se hace aquí porque un gerente que también es técnico recibe de la API todas
+// las OT de la empresa (solo V0; ver ADR 0008).
+export const MAX_PAGES_PER_STATUS = 10;
+export const MY_WORK_ORDER_STATUSES = ["assigned", "in_progress", "pending_approval"] as const;
+
+async function listStatus(status: (typeof MY_WORK_ORDER_STATUSES)[number], init: RequestInit) {
+  const items: WorkOrderListItem[] = [];
+  for (let pageIndex = 0; pageIndex < MAX_PAGES_PER_STATUS; pageIndex += 1) {
+    const offset = pageIndex * CHILD_LIMIT;
+    const res = await listWorkOrdersApiV1WorkOrdersGet({ status, limit: CHILD_LIMIT, offset }, init);
+    if (res.status !== 200) return fail(res.status);
+    items.push(...res.data.items);
+    if (res.data.items.length === 0 || offset + res.data.items.length >= res.data.total) {
+      return { items, truncated: false };
+    }
+  }
+  return { items, truncated: true };
+}
+
+export async function getMyWorkOrders(userId: string) {
+  const init = await authedInit();
+  const results = await Promise.all(MY_WORK_ORDER_STATUSES.map((status) => listStatus(status, init)));
+  return {
+    items: results.flatMap((r) => r.items).filter((item) => item.assigned_technician_id === userId),
+    truncated: results.some((r) => r.truncated),
+  };
+}
+
+export async function getWorkOrder(id: string) {
+  const checked = await callWithUuid(id, async (uuid) => {
+    const init = await authedInit();
+    return getWorkOrderApiV1WorkOrdersWorkOrderIdGet(uuid, init);
   });
   if (!checked.valid) return notFound();
   const res = checked.result;

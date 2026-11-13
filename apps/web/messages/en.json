@@ -98,12 +98,6 @@
     "logoutFailed": "We could not log you out. Try again.",
     "logoutOffline": "No connection. You need a signal to log out; try again when it is back."
   },
-  "Placeholder": {
-    "technician": {
-      "title": "My jobs",
-      "intro": "Hello, {name}. This screen is temporary."
-    }
-  },
   "ErrorPage": {
     "title": "Something went wrong",
     "intro": "We could not load the screen. Try again in a few minutes.",
@@ -234,6 +228,67 @@
       "ahu": "Climatizadora (UTA)",
       "rooftop": "Rooftop",
       "other": "Otro"
+    }
+  },
+  "Technician": {
+    "title": "My work orders",
+    "nav": {
+      "label": "Technician navigation",
+      "myWorkOrders": "My work orders"
+    },
+    "loading": "Loading your work orders…",
+    "empty": "You have no pending work orders. When one is assigned to you, it will appear here.",
+    "truncated": "You have a lot of work orders and we can’t show them all. What you see is only part of them; ask your manager if one is missing.",
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "undated": "No date"
+    },
+    "pendingApproval": {
+      "title": "Pending approval",
+      "hint": "You have already submitted these. You can only view them."
+    }
+  },
+  "WorkOrders": {
+    "status": {
+      "pending": "Pending",
+      "assigned": "Assigned",
+      "in_progress": "In progress",
+      "pending_approval": "Pending approval",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "type": {
+      "preventive": "Preventive",
+      "corrective": "Corrective",
+      "installation": "Installation"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "moreEquipment": "+{count}",
+    "fields": {
+      "installation": "Installation",
+      "address": "Address",
+      "equipment": "Equipment",
+      "type": "Work order type",
+      "scheduledDate": "Scheduled date",
+      "refrigerant": "Refrigerant",
+      "reason": "Reason",
+      "description": "Description"
+    },
+    "start": {
+      "label": "Start work",
+      "starting": "Starting…",
+      "refresh": "Refresh",
+      "errors": {
+        "forbidden": "This work order is not assigned to you, or you don’t have permission to start it.",
+        "not_found": "This work order no longer exists or you don’t have access to it.",
+        "conflict": "This work order is no longer waiting to be started. Refresh to see its current state.",
+        "unauthorized": "Your session has expired. Log in again to continue.",
+        "server_error": "We couldn’t start the work. Please try again in a few minutes.",
+        "offline": "No connection. You need a signal to start the work; try again when it comes back."
+      }
     }
   }
 }

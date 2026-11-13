@@ -1,0 +1,331 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, test, vi } from "vitest";
+import { catalogs, renderIntl } from "./helpers/intl";
+import { OTHER_USER_ID, USER_ID, WO_ID, makeDetail, makeEquipment, makeItem } from "./helpers/fixtures";
+
+const nav = vi.hoisted(() => ({ pathname: "/technician" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => undefined, push: () => undefined, replace: () => undefined }),
+  usePathname: () => nav.pathname,
+}));
+
+import ErrorPage from "@/app/(app)/technician/error";
+import Loading from "@/app/(app)/technician/loading";
+import { MyWorkOrdersList } from "@/components/technician/MyWorkOrdersList";
+import { TechnicianNav } from "@/components/technician/TechnicianNav";
+import { WorkOrderCard } from "@/components/technician/WorkOrderCard";
+import { WorkOrderDetailView } from "@/components/technician/WorkOrderDetailView";
+
+const es = catalogs.es;
+
+describe("WorkOrderCard", () => {
+  test("cliente, instalación · población, equipo y estado; enlaza al detalle", () => {
+    renderIntl(<WorkOrderCard workOrder={makeItem({ id: "abc" })} />);
+    const link = screen.getByRole("link");
+    expect(link.getAttribute("href")).toBe("/technician/work-orders/abc");
+    expect(within(link).getByText("Hotel Mar")).toBeTruthy();
+    expect(within(link).getByText("Hotel Mar Centro · Gijón")).toBeTruthy();
+    expect(within(link).getByText(`${es.Equipment.typology.wall_split} · Daikin FTXM`)).toBeTruthy();
+    expect(within(link).getByText(es.WorkOrders.status.assigned)).toBeTruthy();
+  });
+
+  test("solo 3–4 datos: no pinta motivo, descripción ni fecha", () => {
+    renderIntl(
+      <WorkOrderCard
+        workOrder={makeItem({
+          reason: "MOTIVO-X",
+          description: "DESCRIPCION-X",
+          scheduled_date: "2026-07-14",
+        })}
+      />,
+    );
+    const text = screen.getByRole("link").textContent ?? "";
+    expect(text).not.toContain("MOTIVO-X");
+    expect(text).not.toContain("DESCRIPCION-X");
+    expect(text).not.toContain("2026");
+  });
+
+  test("población null: sin separador ni «null»", () => {
+    renderIntl(<WorkOrderCard workOrder={makeItem({ installation_city: null })} />);
+    expect(screen.getByText("Hotel Mar Centro")).toBeTruthy();
+    expect(screen.getByRole("link").textContent).not.toContain("·  ");
+    expect(screen.getByRole("link").textContent).not.toContain("null");
+  });
+
+  test("más de dos equipos: muestra dos y «+N»", () => {
+    const equipment = [
+      makeEquipment({ id: "e1", brand: "Uno", model: "A" }),
+      makeEquipment({ id: "e2", brand: "Dos", model: "B" }),
+      makeEquipment({ id: "e3", brand: "Tres", model: "C" }),
+      makeEquipment({ id: "e4", brand: "Cuatro", model: "D" }),
+      makeEquipment({ id: "e5", brand: "Cinco", model: "E" }),
+    ];
+    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment })} />);
+    const text = screen.getByRole("link").textContent ?? "";
+    expect(text).toContain("Uno A");
+    expect(text).toContain("Dos B");
+    expect(text).not.toContain("Tres");
+    expect(screen.getByText("+3")).toBeTruthy();
+  });
+
+  test("dos equipos: sin «+N»", () => {
+    const equipment = [makeEquipment({ id: "e1" }), makeEquipment({ id: "e2", typology: "cassette" })];
+    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment })} />);
+    expect(screen.queryByText(/^\+\d/)).toBeNull();
+    expect(screen.getByText(new RegExp(es.Equipment.typology.cassette))).toBeTruthy();
+  });
+
+  test("equipo sin marca ni modelo: solo la tipología; sin equipos no rompe", () => {
+    const { unmount } = renderIntl(
+      <WorkOrderCard workOrder={makeItem({ equipment: [makeEquipment({ brand: null, model: null })] })} />,
+    );
+    expect(screen.getByText(es.Equipment.typology.wall_split)).toBeTruthy();
+    unmount();
+    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment: [] })} />);
+    expect(screen.getByText("Hotel Mar")).toBeTruthy();
+  });
+
+  test("etiqueta de estado en inglés", () => {
+    renderIntl(<WorkOrderCard workOrder={makeItem({ status: "in_progress" })} />, "en");
+    expect(screen.getByText(catalogs.en.WorkOrders.status.in_progress)).toBeTruthy();
+  });
+
+  test("la tarjeta de pendiente de aprobación también enlaza (solo lectura)", () => {
+    renderIntl(<WorkOrderCard workOrder={makeItem({ id: "pa", status: "pending_approval" })} />);
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/technician/work-orders/pa");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("MyWorkOrdersList", () => {
+  const emptyPending = { items: [], page: 1, pageCount: 1 };
+
+  test("vacío: texto amable y sin encabezados de grupo", () => {
+    renderIntl(<MyWorkOrdersList groups={[]} pendingApproval={emptyPending} truncated={false} />);
+    expect(screen.getByText(es.Technician.empty)).toBeTruthy();
+    expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  test("grupos en orden con sus tarjetas", () => {
+    renderIntl(
+      <MyWorkOrdersList
+        groups={[
+          { key: "overdue", items: [makeItem({ id: "a" })] },
+          { key: "today", items: [makeItem({ id: "b" }), makeItem({ id: "c" })] },
+          { key: "undated", items: [makeItem({ id: "d" })] },
+        ]}
+        pendingApproval={emptyPending}
+        truncated={false}
+      />,
+    );
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual([
+      es.Technician.groups.overdue,
+      es.Technician.groups.today,
+      es.Technician.groups.undated,
+    ]);
+    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.queryByText(es.Technician.empty)).toBeNull();
+  });
+
+  test("Pendiente de aprobación va aparte, después de los grupos, y paginada", () => {
+    renderIntl(
+      <MyWorkOrdersList
+        groups={[{ key: "today", items: [makeItem({ id: "g1", customer_name: "Cliente Hoy" })] }]}
+        pendingApproval={{
+          items: [makeItem({ id: "p1", status: "pending_approval", customer_name: "Cliente Pendiente" })],
+          page: 2,
+          pageCount: 3,
+        }}
+        truncated={false}
+      />,
+    );
+    const today = screen.getByRole("heading", { name: es.Technician.groups.today });
+    const pending = screen.getByRole("heading", { name: es.Technician.pendingApproval.title });
+    expect(today.compareDocumentPosition(pending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Cliente Pendiente")).toBeTruthy();
+
+    const pager = screen.getByRole("navigation", { name: es.Pagination.label });
+    expect(within(pager).getByText("Página 2 de 3")).toBeTruthy();
+    expect(within(pager).getByRole("link", { name: es.Pagination.previous }).getAttribute("href")).toBe(
+      "/technician",
+    );
+    expect(within(pager).getByRole("link", { name: es.Pagination.next }).getAttribute("href")).toBe(
+      "/technician?page=3",
+    );
+  });
+
+  test("solo pendientes de aprobación: no sale el texto de vacío", () => {
+    renderIntl(
+      <MyWorkOrdersList
+        groups={[]}
+        pendingApproval={{ items: [makeItem({ id: "p1", status: "pending_approval" })], page: 1, pageCount: 1 }}
+        truncated={false}
+      />,
+    );
+    expect(screen.queryByText(es.Technician.empty)).toBeNull();
+    expect(screen.queryByRole("navigation", { name: es.Pagination.label })).toBeNull();
+  });
+
+  test("truncated: muestra el aviso; sin truncated no", () => {
+    const { unmount } = renderIntl(
+      <MyWorkOrdersList groups={[]} pendingApproval={emptyPending} truncated={true} />,
+    );
+    expect(screen.getByRole("status").textContent).toContain(es.Technician.truncated);
+    unmount();
+    renderIntl(<MyWorkOrdersList groups={[]} pendingApproval={emptyPending} truncated={false} />);
+    expect(screen.queryByText(es.Technician.truncated)).toBeNull();
+  });
+
+  test("el aviso de truncado también sale en inglés", () => {
+    renderIntl(<MyWorkOrdersList groups={[]} pendingApproval={emptyPending} truncated={true} />, "en");
+    expect(screen.getByRole("status").textContent).toContain(catalogs.en.Technician.truncated);
+  });
+});
+
+describe("TechnicianNav (barra inferior)", () => {
+  test("solo «Mis OT», con aria-current, objetivo táctil y fija abajo", () => {
+    nav.pathname = "/technician";
+    renderIntl(<TechnicianNav />);
+    const bar = screen.getByRole("navigation", { name: es.Technician.nav.label });
+    const links = within(bar).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    const link = links[0]!;
+    expect(link.textContent).toBe(es.Technician.nav.myWorkOrders);
+    expect(link.getAttribute("href")).toBe("/technician");
+    expect(link.getAttribute("aria-current")).toBe("page");
+    expect(link.className).toContain("touch-target");
+    expect(bar.className).toMatch(/fixed/);
+    expect(bar.className).toMatch(/bottom-0/);
+    expect(bar.outerHTML).not.toMatch(/orange|naranja/i);
+  });
+
+  test("dentro del detalle sigue marcada como sección actual", () => {
+    nav.pathname = `/technician/work-orders/${WO_ID}`;
+    renderIntl(<TechnicianNav />);
+    expect(screen.getByRole("link").getAttribute("aria-current")).toBeTruthy();
+  });
+
+  test("en inglés", () => {
+    nav.pathname = "/technician";
+    renderIntl(<TechnicianNav />, "en");
+    expect(screen.getByRole("link").textContent).toBe(catalogs.en.Technician.nav.myWorkOrders);
+  });
+});
+
+describe("loading y error de la ruta", () => {
+  test("loading con texto de catálogo y role status", () => {
+    renderIntl(<Loading />);
+    expect(screen.getByRole("status").textContent).toContain(es.Technician.loading);
+  });
+
+  test("error: Reintentar llama a reset y no se muestran trazas", async () => {
+    const reset = vi.fn();
+    const error = Object.assign(new Error("TRAZA-INTERNA api_error_500"), { digest: "d1" });
+    renderIntl(<ErrorPage error={error} reset={reset} />);
+    expect(document.body.textContent).not.toContain("TRAZA-INTERNA");
+    expect(document.body.textContent).not.toContain("api_error_500");
+    await userEvent.click(screen.getByRole("button", { name: es.ErrorPage.retry }));
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("WorkOrderDetailView", () => {
+  test("muestra todos los datos del alcance", () => {
+    renderIntl(<WorkOrderDetailView workOrder={makeDetail()} userId={USER_ID} />);
+    const text = document.body.textContent ?? "";
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Hotel Mar");
+    expect(text).toContain("Hotel Mar Centro");
+    expect(screen.getByText("Calle Mayor 1, 33201 Gijón")).toBeTruthy();
+    expect(text).toContain(es.Equipment.typology.wall_split);
+    expect(text).toContain("Daikin");
+    expect(text).toContain("FTXM");
+    expect(text).toContain("Sala 1");
+    expect(text).toContain(es.WorkOrders.type.preventive);
+    expect(text).toContain("14 de julio de 2026");
+    expect(text).toContain(es.WorkOrders.no);
+    expect(text).toContain("Revisión anual");
+    expect(text).toContain("Limpiar filtros y revisar drenaje");
+    expect(text).toContain(es.WorkOrders.status.assigned);
+  });
+
+  test("refrigerante sí y fecha en inglés británico", () => {
+    renderIntl(
+      <WorkOrderDetailView workOrder={makeDetail({ involves_refrigerant: true })} userId={USER_ID} />,
+      "en",
+    );
+    const text = document.body.textContent ?? "";
+    expect(text).toContain(catalogs.en.WorkOrders.yes);
+    expect(text).toContain("14 July 2026");
+  });
+
+  test("sin fecha, motivo ni descripción: «Sin indicar»", () => {
+    renderIntl(
+      <WorkOrderDetailView
+        workOrder={makeDetail({ scheduled_date: null, reason: null, description: null })}
+        userId={USER_ID}
+      />,
+    );
+    expect(screen.getAllByText(es.Common.notProvided).length).toBeGreaterThanOrEqual(3);
+  });
+
+  test("no pinta NIF, contactos, notas de acceso ni número de serie aunque llegaran", () => {
+    const leaky = {
+      ...makeDetail({ equipment: [{ ...makeEquipment(), serial_number: "SN-SECRETO-1" } as never] }),
+      tax_id: "B12345678",
+      contact_name: "CONTACTO-SECRETO",
+      contact_phone: "600000000",
+      contact_email: "secreto@cliente.test",
+      access_notes: "NOTAS-ACCESO-SECRETAS",
+      installation: {
+        ...makeDetail().installation,
+        access_notes: "NOTAS-ACCESO-SECRETAS",
+        contact_phone: "600000000",
+      },
+    };
+    renderIntl(<WorkOrderDetailView workOrder={leaky} userId={USER_ID} />);
+    const text = document.body.textContent ?? "";
+    for (const secret of [
+      "B12345678",
+      "CONTACTO-SECRETO",
+      "600000000",
+      "secreto@cliente.test",
+      "NOTAS-ACCESO-SECRETAS",
+      "SN-SECRETO-1",
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+    for (const label of [es.Customers.fields.tax_id, es.Equipment.fields.serial_number, es.Installations.fields.access_notes]) {
+      expect(text).not.toContain(label);
+    }
+  });
+
+  test("«Iniciar intervención» solo si está asignada y es mía", () => {
+    const name = es.WorkOrders.start.label;
+    const { unmount } = renderIntl(<WorkOrderDetailView workOrder={makeDetail()} userId={USER_ID} />);
+    expect(screen.getByRole("button", { name })).toBeTruthy();
+    unmount();
+
+    const hidden = [
+      makeDetail({ assigned_technician_id: OTHER_USER_ID }),
+      makeDetail({ status: "pending" }),
+      makeDetail({ status: "in_progress" }),
+      makeDetail({ status: "pending_approval" }),
+      makeDetail({ status: "completed" }),
+      makeDetail({ status: "cancelled" }),
+    ];
+    for (const workOrder of hidden) {
+      const view = renderIntl(<WorkOrderDetailView workOrder={workOrder} userId={USER_ID} />);
+      expect(screen.queryByRole("button", { name }), workOrder.status).toBeNull();
+      view.unmount();
+    }
+  });
+
+  test("enlace para volver a Mis OT", () => {
+    renderIntl(<WorkOrderDetailView workOrder={makeDetail()} userId={USER_ID} />);
+    const back = screen.getByRole("link", { name: es.Technician.nav.myWorkOrders });
+    expect(back.getAttribute("href")).toBe("/technician");
+  });
+});
