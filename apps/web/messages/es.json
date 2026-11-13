@@ -90,7 +90,7 @@
     "navLabel": "Secciones",
     "areas": {
       "manager": "Panel",
-      "technician": "Mis partes"
+      "technician": "Mis OT"
     },
     "people": "Personas",
     "logout": "Cerrar sesión",

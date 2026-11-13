@@ -90,7 +90,7 @@
     "navLabel": "Sections",
     "areas": {
       "manager": "Dashboard",
-      "technician": "My jobs"
+      "technician": "My work orders"
     },
     "people": "People",
     "logout": "Log out",

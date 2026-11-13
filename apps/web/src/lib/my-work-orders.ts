@@ -83,11 +83,10 @@ type Tone = "ok" | "aviso" | "alerta" | "info" | "neutro";
 export function statusTone(status: WorkOrderListItem["status"]): Tone {
   switch (status) {
     case "assigned":
-      return "info";
     case "in_progress":
-      return "aviso";
+      return "info";
     case "pending_approval":
-      return "neutro";
+      return "aviso";
     case "completed":
       return "ok";
     default:
