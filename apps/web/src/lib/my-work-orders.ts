@@ -24,7 +24,8 @@ export function madridDate(now: Date): string {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-const GROUP_ORDER: readonly WorkOrderGroupKey[] = ["overdue", "today", "upcoming", "undated"];
+// D195: Hoy → Atrasadas → Próximas → Sin fecha. Sin ordenar por criticidad dentro del grupo (E4).
+const GROUP_ORDER: readonly WorkOrderGroupKey[] = ["today", "overdue", "upcoming", "undated"];
 
 function groupKeyFor(scheduledDate: string | null, today: string): WorkOrderGroupKey {
   if (scheduledDate === null || !DATE_RE.test(scheduledDate)) return "undated";

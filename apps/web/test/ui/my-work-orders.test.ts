@@ -18,7 +18,7 @@ function ids(result: ReturnType<typeof groupMyWorkOrders>, key: string) {
 }
 
 describe("agrupación y orden", () => {
-  test("Atrasadas, Hoy, Próximas y Sin fecha, en ese orden", () => {
+  test("Hoy, Atrasadas, Próximas y Sin fecha, en ese orden (D195)", () => {
     const items = [
       makeItem({ id: "undated", scheduled_date: null }),
       makeItem({ id: "future", scheduled_date: "2026-07-20" }),
@@ -26,7 +26,7 @@ describe("agrupación y orden", () => {
       makeItem({ id: "late", scheduled_date: "2026-07-01" }),
     ];
     const result = groupMyWorkOrders(items, USER_ID, NOW);
-    expect(keys(result)).toEqual(["overdue", "today", "upcoming", "undated"]);
+    expect(keys(result)).toEqual(["today", "overdue", "upcoming", "undated"]);
     expect(ids(result, "overdue")).toEqual(["late"]);
     expect(ids(result, "today")).toEqual(["today"]);
     expect(ids(result, "upcoming")).toEqual(["future"]);
@@ -37,7 +37,7 @@ describe("agrupación y orden", () => {
     const items = [makeItem({ id: "a", scheduled_date: "2026-07-14" })];
     const result = groupMyWorkOrders(items, USER_ID, NOW);
     expect(keys(result)).not.toContain("overdue");
-    expect(keys(result)[0]).toBe("today");
+    expect(keys(result)).toEqual(["today"]);
   });
 
   test("sin OT no hay grupos", () => {

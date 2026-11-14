@@ -35,7 +35,7 @@ export function MyWorkOrdersList({ groups, pendingApproval, truncated }: Readonl
           <h2 className="font-heading text-lg font-semibold">{t(`groups.${group.key}`)}</h2>
           <ul className="mt-3 space-y-3">
             {group.items.map((workOrder) => (
-              <WorkOrderCard key={workOrder.id} workOrder={workOrder} />
+              <WorkOrderCard key={workOrder.id} workOrder={workOrder} overdue={group.key === "overdue"} />
             ))}
           </ul>
         </section>

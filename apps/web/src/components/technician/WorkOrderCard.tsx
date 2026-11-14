@@ -8,8 +8,12 @@ const MAX_EQUIPMENT_LINES = 2;
 
 // Tarjeta de «Mis OT»: cliente, «instalación · población», equipo(s) y estado. Toda ella es un
 // enlace al detalle (también las de solo lectura).
-export function WorkOrderCard({ workOrder }: Readonly<{ workOrder: WorkOrderListItem }>) {
+export function WorkOrderCard({
+  workOrder,
+  overdue = false,
+}: Readonly<{ workOrder: WorkOrderListItem; overdue?: boolean }>) {
   const t = useTranslations("WorkOrders");
+  const technician = useTranslations("Technician");
   const typology = useTranslations("Equipment.typology");
 
   const installation = [workOrder.installation_name, workOrder.installation_city]
@@ -41,6 +45,12 @@ export function WorkOrderCard({ workOrder }: Readonly<{ workOrder: WorkOrderList
         )}
         <span className="mt-2 block">
           <StatusBadge tone={statusTone(workOrder.status)}>{t(`status.${workOrder.status}`)}</StatusBadge>
+          {overdue && (
+            <>
+              {" "}
+              <StatusBadge tone="alerta">{technician("overdueMark")}</StatusBadge>
+            </>
+          )}
         </span>
       </Link>
     </li>

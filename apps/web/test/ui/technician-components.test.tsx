@@ -112,8 +112,8 @@ describe("MyWorkOrdersList", () => {
     renderIntl(
       <MyWorkOrdersList
         groups={[
-          { key: "overdue", items: [makeItem({ id: "a" })] },
           { key: "today", items: [makeItem({ id: "b" }), makeItem({ id: "c" })] },
+          { key: "overdue", items: [makeItem({ id: "a" })] },
           { key: "undated", items: [makeItem({ id: "d" })] },
         ]}
         pendingApproval={emptyPending}
@@ -122,12 +122,45 @@ describe("MyWorkOrdersList", () => {
     );
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
-      es.Technician.groups.overdue,
       es.Technician.groups.today,
+      es.Technician.groups.overdue,
       es.Technician.groups.undated,
     ]);
     expect(screen.getAllByRole("link")).toHaveLength(4);
     expect(screen.queryByText(es.Technician.empty)).toBeNull();
+  });
+
+  test("las atrasadas llevan la marca «Atrasada» con texto; el resto no", () => {
+    renderIntl(
+      <MyWorkOrdersList
+        groups={[
+          { key: "today", items: [makeItem({ id: "t" })] },
+          { key: "overdue", items: [makeItem({ id: "o1" }), makeItem({ id: "o2" })] },
+          { key: "upcoming", items: [makeItem({ id: "u" })] },
+        ]}
+        pendingApproval={emptyPending}
+        truncated={false}
+      />,
+    );
+    const mark = es.Technician.overdueMark;
+    expect(mark).toBe("Atrasada");
+    expect(screen.getAllByText(mark)).toHaveLength(2);
+    for (const link of screen.getAllByRole("link")) {
+      const isOverdue = /\/(o1|o2)$/.test(link.getAttribute("href") ?? "");
+      expect(within(link).queryByText(mark) !== null).toBe(isOverdue);
+    }
+  });
+
+  test("la marca de atrasada también sale en inglés", () => {
+    renderIntl(
+      <MyWorkOrdersList
+        groups={[{ key: "overdue", items: [makeItem({ id: "o" })] }]}
+        pendingApproval={emptyPending}
+        truncated={false}
+      />,
+      "en",
+    );
+    expect(within(screen.getByRole("link")).getByText(catalogs.en.Technician.overdueMark)).toBeTruthy();
   });
 
   test("Pendiente de aprobación va aparte, después de los grupos, y paginada", () => {

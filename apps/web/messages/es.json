@@ -239,6 +239,7 @@
     "loading": "Cargando tus órdenes de trabajo…",
     "empty": "No tienes órdenes de trabajo pendientes. Cuando te asignen una, aparecerá aquí.",
     "truncated": "Tienes muchas órdenes y no podemos mostrarlas todas. Las que ves son una parte; habla con tu gerente si falta alguna.",
+    "overdueMark": "Atrasada",
     "groups": {
       "overdue": "Atrasadas",
       "today": "Hoy",
