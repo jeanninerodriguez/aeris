@@ -42,6 +42,7 @@ export * from './meResponse';
 export * from './meResponseRolesItem';
 export * from './requestFixBody';
 export * from './requestFixBodyUnlockedBlocksItem';
+export * from './technicianOut';
 export * from './tenantOut';
 export * from './userOut';
 export * from './userOutLanguage';

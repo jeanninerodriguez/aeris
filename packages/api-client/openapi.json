@@ -1007,6 +1007,25 @@
         "title": "RequestFixBody",
         "type": "object"
       },
+      "TechnicianOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TechnicianOut",
+        "type": "object"
+      },
       "TenantOut": {
         "properties": {
           "id": {
@@ -2525,6 +2544,52 @@
         "summary": "Ver una instalación",
         "tags": [
           "installations"
+        ]
+      }
+    },
+    "/api/v1/technicians": {
+      "get": {
+        "description": "Usuarios activos con rol técnico de la empresa de la sesión, por nombre.",
+        "operationId": "list_technicians_api_v1_technicians_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TechnicianOut"
+                  },
+                  "title": "Response List Technicians Api V1 Technicians Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "forbidden o csrf_failed"
+          }
+        },
+        "summary": "Listar técnicos",
+        "tags": [
+          "technicians"
         ]
       }
     },
