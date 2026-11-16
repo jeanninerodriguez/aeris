@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { EquipmentSummary, WorkOrderListItem } from "@aeris/api-client/model";
 import { StatusBadge } from "@/components/StatusBadge";
-import { statusTone } from "@/lib/my-work-orders";
+import { shortDateLabel, statusTone } from "@/lib/my-work-orders";
 
 const MAX_EQUIPMENT_LINES = 2;
 
@@ -10,8 +10,9 @@ const MAX_EQUIPMENT_LINES = 2;
 // enlace al detalle (también las de solo lectura).
 export function WorkOrderCard({
   workOrder,
+  today,
   overdue = false,
-}: Readonly<{ workOrder: WorkOrderListItem; overdue?: boolean }>) {
+}: Readonly<{ workOrder: WorkOrderListItem; today: string; overdue?: boolean }>) {
   const t = useTranslations("WorkOrders");
   const technician = useTranslations("Technician");
   const typology = useTranslations("Equipment.typology");
@@ -19,6 +20,8 @@ export function WorkOrderCard({
   const installation = [workOrder.installation_name, workOrder.installation_city]
     .filter(Boolean)
     .join(" · ");
+  const date = shortDateLabel(workOrder.scheduled_date, today);
+  const dateText = date === null ? null : date.kind === "date" ? date.text : technician(`dateLabels.${date.kind}`);
   const shown = workOrder.equipment.slice(0, MAX_EQUIPMENT_LINES);
   const hidden = workOrder.equipment.length - shown.length;
 
@@ -45,6 +48,12 @@ export function WorkOrderCard({
         )}
         <span className="mt-2 block">
           <StatusBadge tone={statusTone(workOrder.status)}>{t(`status.${workOrder.status}`)}</StatusBadge>
+          {dateText !== null && (
+            <>
+              {" "}
+              <span className="text-body-sm font-medium text-ink-muted">{dateText}</span>
+            </>
+          )}
           {overdue && (
             <>
               {" "}

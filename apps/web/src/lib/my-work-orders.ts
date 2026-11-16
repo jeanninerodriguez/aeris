@@ -6,7 +6,12 @@ import { offsetFor, PAGE_SIZE } from "./pagination";
 
 export type WorkOrderGroupKey = "overdue" | "today" | "upcoming" | "undated";
 export type WorkOrderGroup = { key: WorkOrderGroupKey; items: WorkOrderListItem[] };
-export type MyWorkOrders = { groups: WorkOrderGroup[]; pendingApproval: WorkOrderListItem[] };
+// `today` es el «hoy» de Madrid con el que se ha agrupado; las tarjetas lo reutilizan para su fecha corta.
+export type MyWorkOrders = {
+  groups: WorkOrderGroup[];
+  pendingApproval: WorkOrderListItem[];
+  today: string;
+};
 
 const MADRID = "Europe/Madrid";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,6 +27,32 @@ const madridFormat = new Intl.DateTimeFormat("en-CA", {
 export function madridDate(now: Date): string {
   const parts = Object.fromEntries(madridFormat.formatToParts(now).map((p) => [p.type, p.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export type ShortDateLabel =
+  | { kind: "today" | "tomorrow" | "yesterday" }
+  | { kind: "date"; text: string };
+
+const DAY_MS = 86_400_000;
+const dayMonthFormat = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+
+function utcDay(iso: string): number {
+  const [year, month, day] = iso.split("-").map(Number);
+  return Date.UTC(year!, month! - 1, day!);
+}
+
+// Fecha corta de la tarjeta a partir de `scheduled_date` y del «hoy» de Madrid (`today`, ya calculado
+// por madridDate). Diferencia en días sobre fechas ISO en UTC: no depende de zona ni de cambios de hora.
+// Sin textos visibles: la tarjeta traduce `kind` con el catálogo.
+export function shortDateLabel(scheduledDate: string | null, today: string): ShortDateLabel | null {
+  if (scheduledDate === null || !DATE_RE.test(scheduledDate) || !DATE_RE.test(today)) return null;
+  const date = utcDay(scheduledDate);
+  if (Number.isNaN(date)) return null;
+  const diff = Math.round((date - utcDay(today)) / DAY_MS);
+  if (diff === 0) return { kind: "today" };
+  if (diff === 1) return { kind: "tomorrow" };
+  if (diff === -1) return { kind: "yesterday" };
+  return { kind: "date", text: dayMonthFormat.format(date) };
 }
 
 // D195: Hoy → Atrasadas → Próximas → Sin fecha. Sin ordenar por criticidad dentro del grupo (E4).
@@ -60,7 +91,7 @@ export function groupMyWorkOrders(items: readonly WorkOrderListItem[], userId: s
     key,
     items: [...buckets[key].running, ...buckets[key].assigned],
   })).filter((group) => group.items.length > 0);
-  return { groups, pendingApproval };
+  return { groups, pendingApproval, today };
 }
 
 // El botón «Iniciar intervención» solo existe para el técnico asignado y con la OT asignada. La API

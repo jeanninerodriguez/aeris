@@ -4,6 +4,7 @@ import {
   groupMyWorkOrders,
   madridDate,
   pageSlice,
+  shortDateLabel,
 } from "@/lib/my-work-orders";
 import { OTHER_USER_ID, USER_ID, makeItem } from "./helpers/fixtures";
 
@@ -193,5 +194,66 @@ describe("pageSlice (paginación en memoria, 50 por página)", () => {
     expect(pageSlice(all, 1)[0]).toBe(0);
     expect(pageSlice(all, 3)).toEqual(all.slice(100));
     expect(pageSlice(all, 4)).toEqual([]);
+  });
+});
+
+describe("groupMyWorkOrders devuelve today", () => {
+  test("coincide con madridDate(now), sin segunda lógica de «hoy»", () => {
+    expect(groupMyWorkOrders([], USER_ID, NOW).today).toBe(madridDate(NOW));
+    expect(groupMyWorkOrders([], USER_ID, NOW).today).toBe("2026-07-14");
+  });
+});
+
+describe("shortDateLabel", () => {
+  const today = "2026-11-13";
+
+  test("hoy, mañana y ayer", () => {
+    expect(shortDateLabel("2026-11-13", today)).toEqual({ kind: "today" });
+    expect(shortDateLabel("2026-11-14", today)).toEqual({ kind: "tomorrow" });
+    expect(shortDateLabel("2026-11-12", today)).toEqual({ kind: "yesterday" });
+  });
+
+  test("otra fecha: dd/mm", () => {
+    expect(shortDateLabel("2026-11-20", today)).toEqual({ kind: "date", text: "20/11" });
+    expect(shortDateLabel("2026-01-05", today)).toEqual({ kind: "date", text: "05/01" });
+  });
+
+  test("cambio de mes", () => {
+    expect(shortDateLabel("2026-11-01", "2026-10-31")).toEqual({ kind: "tomorrow" });
+    expect(shortDateLabel("2026-10-31", "2026-11-01")).toEqual({ kind: "yesterday" });
+  });
+
+  test("cambio de año", () => {
+    expect(shortDateLabel("2027-01-01", "2026-12-31")).toEqual({ kind: "tomorrow" });
+    expect(shortDateLabel("2026-12-31", "2027-01-01")).toEqual({ kind: "yesterday" });
+  });
+
+  test("nulo o inválido: sin etiqueta", () => {
+    expect(shortDateLabel(null, today)).toBeNull();
+    expect(shortDateLabel("", today)).toBeNull();
+    expect(shortDateLabel("13/11/2026", today)).toBeNull();
+    expect(shortDateLabel("2026-11-13T10:00:00Z", today)).toBeNull();
+  });
+
+  test("medianoche: 23:30Z de noviembre ya es el día siguiente en Madrid", () => {
+    const todayMadrid = madridDate(new Date("2026-11-13T23:30:00Z"));
+    expect(todayMadrid).toBe("2026-11-14");
+    expect(shortDateLabel("2026-11-13", todayMadrid)).toEqual({ kind: "yesterday" });
+    expect(shortDateLabel("2026-11-14", todayMadrid)).toEqual({ kind: "today" });
+  });
+
+  test("medianoche inversa: 22:30Z de noviembre sigue siendo el mismo día en Madrid", () => {
+    const todayMadrid = madridDate(new Date("2026-11-13T22:30:00Z"));
+    expect(todayMadrid).toBe("2026-11-13");
+    expect(shortDateLabel("2026-11-13", todayMadrid)).toEqual({ kind: "today" });
+    expect(shortDateLabel("2026-11-14", todayMadrid)).toEqual({ kind: "tomorrow" });
+  });
+
+  test("verano: 22:30Z de julio ya es el 15/07 en Madrid (CEST)", () => {
+    const todayMadrid = madridDate(new Date("2026-07-14T22:30:00Z"));
+    expect(todayMadrid).toBe("2026-07-15");
+    expect(shortDateLabel("2026-07-14", todayMadrid)).toEqual({ kind: "yesterday" });
+    expect(shortDateLabel("2026-07-15", todayMadrid)).toEqual({ kind: "today" });
+    expect(shortDateLabel("2026-07-20", todayMadrid)).toEqual({ kind: "date", text: "20/07" });
   });
 });

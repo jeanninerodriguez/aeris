@@ -240,6 +240,11 @@
     "empty": "You have no pending work orders. When one is assigned to you, it will appear here.",
     "truncated": "You have a lot of work orders and we can’t show them all. What you see is only part of them; ask your manager if one is missing.",
     "overdueMark": "Overdue",
+    "dateLabels": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday"
+    },
     "groups": {
       "overdue": "Overdue",
       "today": "Today",

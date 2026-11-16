@@ -13,7 +13,7 @@ export default async function MyWorkOrdersPage({
   const session = await requireArea("technician");
   const requested = parsePage((await searchParams).page);
   const { items, truncated } = await getMyWorkOrders(session.user.id);
-  const { groups, pendingApproval } = groupMyWorkOrders(items, session.user.id, new Date());
+  const { groups, pendingApproval, today } = groupMyWorkOrders(items, session.user.id, new Date());
 
   // Una página pasada de la última lleva a la última.
   const page = clampPage(requested, pendingApproval.length);
@@ -22,6 +22,7 @@ export default async function MyWorkOrdersPage({
   return (
     <MyWorkOrdersList
       groups={groups}
+      today={today}
       pendingApproval={{
         items: pageSlice(pendingApproval, page),
         page,

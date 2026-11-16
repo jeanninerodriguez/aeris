@@ -18,10 +18,11 @@ import { WorkOrderCard } from "@/components/technician/WorkOrderCard";
 import { WorkOrderDetailView } from "@/components/technician/WorkOrderDetailView";
 
 const es = catalogs.es;
+const TODAY = "2026-11-13";
 
 describe("WorkOrderCard", () => {
   test("cliente, instalación · población, equipo y estado; enlaza al detalle", () => {
-    renderIntl(<WorkOrderCard workOrder={makeItem({ id: "abc" })} />);
+    renderIntl(<WorkOrderCard workOrder={makeItem({ id: "abc" })} today={TODAY} />);
     const link = screen.getByRole("link");
     expect(link.getAttribute("href")).toBe("/technician/work-orders/abc");
     expect(within(link).getByText("Hotel Mar")).toBeTruthy();
@@ -30,13 +31,14 @@ describe("WorkOrderCard", () => {
     expect(within(link).getByText(es.WorkOrders.status.assigned)).toBeTruthy();
   });
 
-  test("solo 3–4 datos: no pinta motivo, descripción ni fecha", () => {
+  test("solo 3–4 datos: no pinta motivo ni descripción, y la fecha es la corta", () => {
     renderIntl(
       <WorkOrderCard
+        today={TODAY}
         workOrder={makeItem({
           reason: "MOTIVO-X",
           description: "DESCRIPCION-X",
-          scheduled_date: "2026-07-14",
+          scheduled_date: "2026-11-20",
         })}
       />,
     );
@@ -44,10 +46,49 @@ describe("WorkOrderCard", () => {
     expect(text).not.toContain("MOTIVO-X");
     expect(text).not.toContain("DESCRIPCION-X");
     expect(text).not.toContain("2026");
+    expect(screen.getByText("20/11")).toBeTruthy();
+  });
+
+  test("muestra Hoy, Mañana, Ayer y dd/mm dentro de un span", () => {
+    const cases: Array<[string, string]> = [
+      ["2026-11-13", es.Technician.dateLabels.today],
+      ["2026-11-14", es.Technician.dateLabels.tomorrow],
+      ["2026-11-12", es.Technician.dateLabels.yesterday],
+      ["2026-11-25", "25/11"],
+    ];
+    for (const [scheduled_date, label] of cases) {
+      const view = renderIntl(<WorkOrderCard workOrder={makeItem({ scheduled_date })} today={TODAY} />);
+      expect(screen.getByText(label).tagName).toBe("SPAN");
+      view.unmount();
+    }
+  });
+
+  test("la fecha sale en inglés", () => {
+    renderIntl(
+      <WorkOrderCard workOrder={makeItem({ scheduled_date: "2026-11-14" })} today={TODAY} />,
+      "en",
+    );
+    expect(screen.getByText(catalogs.en.Technician.dateLabels.tomorrow)).toBeTruthy();
+  });
+
+  test("atrasada: muestra la fecha y «Atrasada»", () => {
+    renderIntl(
+      <WorkOrderCard workOrder={makeItem({ scheduled_date: "2026-11-12" })} today={TODAY} overdue />,
+    );
+    const link = screen.getByRole("link");
+    expect(within(link).getByText(es.Technician.dateLabels.yesterday)).toBeTruthy();
+    expect(within(link).getByText(es.Technician.overdueMark)).toBeTruthy();
+  });
+
+  test("sin fecha programada: no pinta fecha", () => {
+    renderIntl(<WorkOrderCard workOrder={makeItem({ scheduled_date: null })} today={TODAY} />);
+    const text = screen.getByRole("link").textContent ?? "";
+    for (const label of Object.values(es.Technician.dateLabels)) expect(text).not.toContain(label);
+    expect(text).not.toMatch(/\d\d\/\d\d/);
   });
 
   test("población null: sin separador ni «null»", () => {
-    renderIntl(<WorkOrderCard workOrder={makeItem({ installation_city: null })} />);
+    renderIntl(<WorkOrderCard workOrder={makeItem({ installation_city: null })} today={TODAY} />);
     expect(screen.getByText("Hotel Mar Centro")).toBeTruthy();
     expect(screen.getByRole("link").textContent).not.toContain("·  ");
     expect(screen.getByRole("link").textContent).not.toContain("null");
@@ -61,7 +102,7 @@ describe("WorkOrderCard", () => {
       makeEquipment({ id: "e4", brand: "Cuatro", model: "D" }),
       makeEquipment({ id: "e5", brand: "Cinco", model: "E" }),
     ];
-    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment })} />);
+    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment })} today={TODAY} />);
     const text = screen.getByRole("link").textContent ?? "";
     expect(text).toContain("Uno A");
     expect(text).toContain("Dos B");
@@ -71,28 +112,28 @@ describe("WorkOrderCard", () => {
 
   test("dos equipos: sin «+N»", () => {
     const equipment = [makeEquipment({ id: "e1" }), makeEquipment({ id: "e2", typology: "cassette" })];
-    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment })} />);
+    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment })} today={TODAY} />);
     expect(screen.queryByText(/^\+\d/)).toBeNull();
     expect(screen.getByText(new RegExp(es.Equipment.typology.cassette))).toBeTruthy();
   });
 
   test("equipo sin marca ni modelo: solo la tipología; sin equipos no rompe", () => {
     const { unmount } = renderIntl(
-      <WorkOrderCard workOrder={makeItem({ equipment: [makeEquipment({ brand: null, model: null })] })} />,
+      <WorkOrderCard workOrder={makeItem({ equipment: [makeEquipment({ brand: null, model: null })] })} today={TODAY} />,
     );
     expect(screen.getByText(es.Equipment.typology.wall_split)).toBeTruthy();
     unmount();
-    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment: [] })} />);
+    renderIntl(<WorkOrderCard workOrder={makeItem({ equipment: [] })} today={TODAY} />);
     expect(screen.getByText("Hotel Mar")).toBeTruthy();
   });
 
   test("etiqueta de estado en inglés", () => {
-    renderIntl(<WorkOrderCard workOrder={makeItem({ status: "in_progress" })} />, "en");
+    renderIntl(<WorkOrderCard workOrder={makeItem({ status: "in_progress" })} today={TODAY} />, "en");
     expect(screen.getByText(catalogs.en.WorkOrders.status.in_progress)).toBeTruthy();
   });
 
   test("la tarjeta de pendiente de aprobación también enlaza (solo lectura)", () => {
-    renderIntl(<WorkOrderCard workOrder={makeItem({ id: "pa", status: "pending_approval" })} />);
+    renderIntl(<WorkOrderCard workOrder={makeItem({ id: "pa", status: "pending_approval" })} today={TODAY} />);
     expect(screen.getByRole("link").getAttribute("href")).toBe("/technician/work-orders/pa");
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -102,7 +143,7 @@ describe("MyWorkOrdersList", () => {
   const emptyPending = { items: [], page: 1, pageCount: 1 };
 
   test("vacío: texto amable y sin encabezados de grupo", () => {
-    renderIntl(<MyWorkOrdersList groups={[]} pendingApproval={emptyPending} truncated={false} />);
+    renderIntl(<MyWorkOrdersList today={TODAY} groups={[]} pendingApproval={emptyPending} truncated={false} />);
     expect(screen.getByText(es.Technician.empty)).toBeTruthy();
     expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
     expect(screen.queryByRole("status")).toBeNull();
@@ -111,6 +152,7 @@ describe("MyWorkOrdersList", () => {
   test("grupos en orden con sus tarjetas", () => {
     renderIntl(
       <MyWorkOrdersList
+        today={TODAY}
         groups={[
           { key: "today", items: [makeItem({ id: "b" }), makeItem({ id: "c" })] },
           { key: "overdue", items: [makeItem({ id: "a" })] },
@@ -133,6 +175,7 @@ describe("MyWorkOrdersList", () => {
   test("las atrasadas llevan la marca «Atrasada» con texto; el resto no", () => {
     renderIntl(
       <MyWorkOrdersList
+        today={TODAY}
         groups={[
           { key: "today", items: [makeItem({ id: "t" })] },
           { key: "overdue", items: [makeItem({ id: "o1" }), makeItem({ id: "o2" })] },
@@ -154,6 +197,7 @@ describe("MyWorkOrdersList", () => {
   test("la marca de atrasada también sale en inglés", () => {
     renderIntl(
       <MyWorkOrdersList
+        today={TODAY}
         groups={[{ key: "overdue", items: [makeItem({ id: "o" })] }]}
         pendingApproval={emptyPending}
         truncated={false}
@@ -166,6 +210,7 @@ describe("MyWorkOrdersList", () => {
   test("Pendiente de aprobación va aparte, después de los grupos, y paginada", () => {
     renderIntl(
       <MyWorkOrdersList
+        today={TODAY}
         groups={[{ key: "today", items: [makeItem({ id: "g1", customer_name: "Cliente Hoy" })] }]}
         pendingApproval={{
           items: [makeItem({ id: "p1", status: "pending_approval", customer_name: "Cliente Pendiente" })],
@@ -193,6 +238,7 @@ describe("MyWorkOrdersList", () => {
   test("solo pendientes de aprobación: no sale el texto de vacío", () => {
     renderIntl(
       <MyWorkOrdersList
+        today={TODAY}
         groups={[]}
         pendingApproval={{ items: [makeItem({ id: "p1", status: "pending_approval" })], page: 1, pageCount: 1 }}
         truncated={false}
@@ -204,16 +250,16 @@ describe("MyWorkOrdersList", () => {
 
   test("truncated: muestra el aviso; sin truncated no", () => {
     const { unmount } = renderIntl(
-      <MyWorkOrdersList groups={[]} pendingApproval={emptyPending} truncated={true} />,
+      <MyWorkOrdersList today={TODAY} groups={[]} pendingApproval={emptyPending} truncated={true} />,
     );
     expect(screen.getByRole("status").textContent).toContain(es.Technician.truncated);
     unmount();
-    renderIntl(<MyWorkOrdersList groups={[]} pendingApproval={emptyPending} truncated={false} />);
+    renderIntl(<MyWorkOrdersList today={TODAY} groups={[]} pendingApproval={emptyPending} truncated={false} />);
     expect(screen.queryByText(es.Technician.truncated)).toBeNull();
   });
 
   test("el aviso de truncado también sale en inglés", () => {
-    renderIntl(<MyWorkOrdersList groups={[]} pendingApproval={emptyPending} truncated={true} />, "en");
+    renderIntl(<MyWorkOrdersList today={TODAY} groups={[]} pendingApproval={emptyPending} truncated={true} />, "en");
     expect(screen.getByRole("status").textContent).toContain(catalogs.en.Technician.truncated);
   });
 });
