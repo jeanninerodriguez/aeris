@@ -167,8 +167,12 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
     assert has("aeris_app", "tenant", "SELECT")
     assert not has("aeris_app", "tenant", "INSERT")
     assert not has("aeris_app", "tenant", "UPDATE")  # solo por columnas, no a nivel de tabla
-    for table in ("credential", "rls_probe"):
-        assert all(has("aeris_app", table, p) for p in ("SELECT", "INSERT", "UPDATE")), table
+    assert all(has("aeris_app", "rls_probe", p) for p in ("SELECT", "INSERT", "UPDATE"))
+    # 0007: aeris_app sin ningún acceso a credential (ni tabla ni columnas).
+    for priv in ("SELECT", "INSERT", "UPDATE"):
+        assert not has("aeris_app", "credential", priv), priv
+    for column in ("id", "tenant_id", "user_id", "type", "number", "category", "expires_on"):
+        assert not has_col("aeris_app", "credential", column), column
     # 0004 (V0): solo lectura e inserción; aeris_auth sin nada.
     for table in ("customer", "installation", "equipment"):
         assert has("aeris_app", table, "SELECT") and has("aeris_app", table, "INSERT"), table

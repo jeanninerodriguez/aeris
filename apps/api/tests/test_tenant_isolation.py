@@ -66,11 +66,34 @@ def count(conn: Connection, table: str) -> int:
     return int(conn.execute(text(f"SELECT count(*) FROM {table}")).scalar_one())
 
 
-TABLES = ("tenant", "app_user", "credential", "audit_log", "sync_operation", "rls_probe")
+# credential queda fuera del recuento: desde la 0007 aeris_app no puede leerla (ver abajo).
+TABLES = ("tenant", "app_user", "audit_log", "sync_operation", "rls_probe")
 
 
 def test_connected_as_aeris_app(conn: Connection) -> None:
     assert conn.execute(text("SELECT current_user")).scalar_one() == "aeris_app"
+
+
+@pytest.mark.parametrize("context", [None, "", TA])
+def test_credential_is_unreachable_for_app_with_or_without_context(
+    conn: Connection, context: str | None
+) -> None:
+    # Antes de la 0007 este caso comprobaba 0 filas visibles; ahora la tabla no se puede ni leer
+    # ni escribir, con cualquier contexto de empresa.
+    if context is not None:
+        as_tenant(conn, context)
+    for stmt in (
+        "SELECT count(*) FROM credential",
+        "INSERT INTO credential (tenant_id, user_id, type, number, category) "
+        f"VALUES ('{TA}', '{UA}', 'gas', '1', 'any_load')",
+        "UPDATE credential SET number = 'x'",
+    ):
+        with pytest.raises(ProgrammingError) as exc:
+            conn.execute(text(stmt))
+        assert "InsufficientPrivilege" in type(exc.value.orig).__name__, stmt
+        conn.rollback()
+        if context is not None:
+            as_tenant(conn, context)
 
 
 def test_without_tenant_context_no_rows_are_visible(conn: Connection) -> None:
