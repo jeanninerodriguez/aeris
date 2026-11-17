@@ -287,6 +287,7 @@
         "customer": "Customer",
         "technician": "Technician"
       },
+      "newWorkOrder": "New work order",
       "technician": {
         "none": "Unassigned",
         "unavailable": "Technician unavailable"
@@ -301,6 +302,51 @@
       "refrigerant": "Refrigerant",
       "reason": "Reason",
       "description": "Description"
+    },
+    "create": {
+      "title": "New work order",
+      "customerStep": "Customer",
+      "installationStep": "Installation",
+      "continue": "Continue",
+      "changeCustomer": "Change customer",
+      "changeInstallation": "Change installation",
+      "noCustomers": "There are no customers yet. Create one before the work order.",
+      "noInstallations": "This customer has no installations. Create one before the work order.",
+      "noEquipment": "This installation has no equipment. Add some before creating the work order.",
+      "truncated": "There are more customers than shown. If you can’t find yours, open their page.",
+      "submit": "Create work order",
+      "fields": {
+        "type": "Work order type",
+        "equipment": "Equipment",
+        "refrigerant": "Does it involve refrigerant?",
+        "checklist": "Does it include a checklist?",
+        "criticality": "Criticality",
+        "reason": "Reason",
+        "description": "Description"
+      },
+      "criticality": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      }
+    },
+    "assign": {
+      "title": "Assign technician and date",
+      "technician": "Technician",
+      "date": "Scheduled date",
+      "submit": "Assign",
+      "submitting": "Assigning…",
+      "refresh": "Reload",
+      "errors": {
+        "forbidden": "You don’t have permission to assign this work order.",
+        "not_found": "This work order or technician no longer exists, or you don’t have access.",
+        "conflict": "The work order has changed; reload.",
+        "unauthorized": "Your session has expired. Log in again to continue.",
+        "server_error": "We couldn’t assign the work order. Please try again in a few minutes.",
+        "offline": "No connection. You need a signal to assign; try again when it comes back.",
+        "invalid_technician": "That technician isn’t available. Choose another.",
+        "validation": "Check the details and try again."
+      }
     },
     "start": {
       "label": "Start work",

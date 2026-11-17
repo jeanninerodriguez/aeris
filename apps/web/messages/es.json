@@ -287,6 +287,7 @@
         "customer": "Cliente",
         "technician": "Técnico"
       },
+      "newWorkOrder": "Nueva OT",
       "technician": {
         "none": "Sin asignar",
         "unavailable": "Técnico no disponible"
@@ -301,6 +302,51 @@
       "refrigerant": "Refrigerante",
       "reason": "Motivo",
       "description": "Descripción"
+    },
+    "create": {
+      "title": "Nueva orden de trabajo",
+      "customerStep": "Cliente",
+      "installationStep": "Instalación",
+      "continue": "Continuar",
+      "changeCustomer": "Cambiar de cliente",
+      "changeInstallation": "Cambiar de instalación",
+      "noCustomers": "Todavía no hay clientes. Crea uno antes de la orden.",
+      "noInstallations": "Este cliente no tiene instalaciones. Crea una antes de la orden.",
+      "noEquipment": "Esta instalación no tiene equipos. Añade uno antes de crear la orden.",
+      "truncated": "Hay más clientes de los que se muestran. Si no encuentras el tuyo, entra desde su ficha.",
+      "submit": "Crear orden",
+      "fields": {
+        "type": "Tipo de orden",
+        "equipment": "Equipos",
+        "refrigerant": "¿Se manipula refrigerante?",
+        "checklist": "¿Lleva checklist?",
+        "criticality": "Criticidad",
+        "reason": "Motivo",
+        "description": "Descripción"
+      },
+      "criticality": {
+        "low": "Baja",
+        "medium": "Media",
+        "high": "Alta"
+      }
+    },
+    "assign": {
+      "title": "Asignar técnico y fecha",
+      "technician": "Técnico",
+      "date": "Fecha programada",
+      "submit": "Asignar",
+      "submitting": "Asignando…",
+      "refresh": "Recargar",
+      "errors": {
+        "forbidden": "No tienes permiso para asignar esta orden.",
+        "not_found": "Esta orden o este técnico ya no existe, o no tienes acceso.",
+        "conflict": "La OT ha cambiado; recarga.",
+        "unauthorized": "Tu sesión ha caducado. Entra de nuevo para continuar.",
+        "server_error": "No hemos podido asignar la orden. Inténtalo de nuevo en unos minutos.",
+        "offline": "Sin conexión. Para asignar necesitas señal; vuelve a intentarlo cuando la recuperes.",
+        "invalid_technician": "Ese técnico no está disponible. Elige otro.",
+        "validation": "Revisa los datos e inténtalo de nuevo."
+      }
     },
     "start": {
       "label": "Iniciar intervención",

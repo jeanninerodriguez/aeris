@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { TechnicianOut, WorkOrderListItem, WorkOrderPage } from "@aeris/api-client/model";
+import { ButtonLink } from "@/components/Button";
 import { Pagination } from "@/components/forms/Pagination";
 import { PageHeader } from "@/components/manager/PageHeader";
 import { WorkOrderStatusFilter } from "@/components/manager/WorkOrderStatusFilter";
@@ -66,7 +67,12 @@ export function ManagerWorkOrdersView({ data, technicians, status, page }: Reado
   const common = useTranslations("Common");
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 md:px-8">
-      <PageHeader title={t("title")} backHref="/manager" backLabel={common("backToPanel")} />
+      <PageHeader
+        title={t("title")}
+        backHref="/manager"
+        backLabel={common("backToPanel")}
+        action={<ButtonLink href="/manager/work-orders/new">{t("newWorkOrder")}</ButtonLink>}
+      />
       <WorkOrderStatusFilter active={status} />
       {data.items.length === 0 ? (
         <p className="mt-6 text-ink-muted">{t("empty")}</p>

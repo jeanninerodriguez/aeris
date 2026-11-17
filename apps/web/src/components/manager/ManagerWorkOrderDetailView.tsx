@@ -1,18 +1,22 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { TechnicianOut, WorkOrderDetail } from "@aeris/api-client/model";
+import { AssignWorkOrderForm } from "@/components/manager/AssignWorkOrderForm";
 import { DetailList } from "@/components/manager/DetailList";
 import { PageHeader } from "@/components/manager/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
+import { canAssign } from "@/lib/assign-work-order";
 import { formatPlainDate } from "@/lib/format-date";
 import { resolveTechnician } from "@/lib/manager-work-orders";
 import { statusTone } from "@/lib/my-work-orders";
 
 type Props = { workOrder: WorkOrderDetail; technicians: readonly TechnicianOut[] };
 
-// Detalle de solo lectura: sin botones ni formularios (las acciones llegan en las partes 2 y 3).
+// Detalle del gerente. Asignar (parte 2) solo en los estados que admite la API; aprobar y subsanar
+// llegan en la parte 3.
 export function ManagerWorkOrderDetailView({ workOrder, technicians }: Readonly<Props>) {
   const t = useTranslations("WorkOrders");
   const manager = useTranslations("WorkOrders.manager");
+  const assign = useTranslations("WorkOrders.assign");
   const common = useTranslations("Common");
   const typology = useTranslations("Equipment.typology");
   const equipmentFields = useTranslations("Equipment.fields");
@@ -53,6 +57,19 @@ export function ManagerWorkOrderDetailView({ workOrder, technicians }: Readonly<
           { label: t("fields.description"), value: workOrder.description },
         ]}
       />
+
+      {canAssign(workOrder.status) && (
+        <section className="mt-6">
+          <h2 className="font-heading text-lg font-semibold">{assign("title")}</h2>
+          <AssignWorkOrderForm
+            key={`${workOrder.assigned_technician_id ?? ""}|${workOrder.scheduled_date ?? ""}|${workOrder.status}`}
+            workOrderId={workOrder.id}
+            currentTechnicianId={workOrder.assigned_technician_id}
+            currentDate={workOrder.scheduled_date}
+            technicians={technicians}
+          />
+        </section>
+      )}
 
       {workOrder.equipment.length > 0 && (
         <section className="mt-6">

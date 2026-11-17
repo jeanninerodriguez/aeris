@@ -50,3 +50,19 @@ export const equipmentSchema = z.object({
 });
 
 export const UUID = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
+
+export const workOrderSchema = z.object({
+  criticality: z.union([z.enum(["low", "medium", "high"]), z.null()]).optional(),
+  description: optionalText,
+  equipment_ids: z.array(z.uuid()).min(1).max(50),
+  has_checklist: z.boolean(),
+  installation_id: z.uuid(),
+  involves_refrigerant: z.boolean(),
+  reason: optionalText,
+  type: z.enum(["preventive", "corrective", "installation"]),
+});
+
+export const assignSchema = z.object({
+  scheduled_date: z.iso.date(),
+  technician_id: z.uuid(),
+});

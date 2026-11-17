@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
+  // El detalle incluye el formulario de asignar (parte 2), que usa el router.
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
 }));
 // El panel usa getTranslations (servidor): se resuelve con el catálogo real.
 vi.mock("next-intl/server", async () => {
@@ -219,23 +221,26 @@ describe("detalle de OT del gerente", () => {
     expect(screen.getByText(/Calle Mayor 1/)).toBeTruthy();
     expect(screen.getByText("Revisión anual")).toBeTruthy();
     expect(screen.getByText(/Daikin/)).toBeTruthy();
-    expect(screen.getByText("Ana Técnica")).toBeTruthy();
+    // Sale en la ficha y como opción del selector de asignar.
+    expect(screen.getAllByText("Ana Técnica").length).toBeGreaterThan(0);
     expect(screen.getByText(es.WorkOrders.status.assigned)).toBeTruthy();
   });
 
   test("técnico desactivado → «Técnico no disponible»; sin técnico → «Sin asignar»", async () => {
     mockDetail({ assigned_technician_id: GONE_ID });
     const first = await renderDetail();
-    expect(screen.getByText("Técnico no disponible")).toBeTruthy();
+    // En la ficha y como aviso del formulario de reasignar.
+    expect(screen.getAllByText("Técnico no disponible").length).toBeGreaterThan(0);
     first.unmount();
 
     mockDetail({ assigned_technician_id: null, status: "pending" });
     await renderDetail();
     expect(screen.getByText("Sin asignar")).toBeTruthy();
+    expect(screen.queryByText("Técnico no disponible")).toBeNull();
   });
 
-  test("solo lectura: ningún botón ni enlace de acción, ni con la OT en «Asignada»", async () => {
-    mockDetail({ status: "assigned", assigned_technician_id: ANA.id });
+  test("solo lectura en los estados que no admiten asignar: sin botones, formularios ni acciones", async () => {
+    mockDetail({ status: "in_progress", assigned_technician_id: ANA.id });
     const { container } = await renderDetail();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(container.querySelector("form, input, select, textarea")).toBeNull();

@@ -156,3 +156,48 @@ export async function getWorkOrder(id: string) {
   if (res.status !== 200) return fail(res.status);
   return res.data;
 }
+
+// «Nueva OT» (S3-B parte 2). Variantes de lectura para la cascada de la URL: un 404 es «null»
+// (se ignora el parámetro y se vuelve al paso anterior); 401, 403 y el resto siguen como siempre.
+// Los ids ya llegan validados como UUID por resolveCascade.
+export async function findCustomer(id: string) {
+  const init = await authedInit();
+  const res = await getCustomerApiV1CustomersCustomerIdGet(id, init);
+  if (res.status === 404) return null;
+  if (res.status !== 200) return fail(res.status);
+  return res.data;
+}
+
+export async function findInstallationsOfCustomer(customerId: string) {
+  const init = await authedInit();
+  const res = await listInstallationsApiV1InstallationsGet(
+    { customer_id: customerId, limit: CHILD_LIMIT, offset: 0 },
+    init,
+  );
+  // El contrato no declara 404 en este listado; se tolera por si el servidor lo diera.
+  const status: number = res.status;
+  if (status === 404) return null;
+  if (res.status !== 200) return fail(res.status);
+  return res.data.items;
+}
+
+export async function findEquipmentOfInstallation(installationId: string) {
+  const init = await authedInit();
+  const res = await listEquipmentApiV1EquipmentGet(
+    { installation_id: installationId, limit: CHILD_LIMIT, offset: 0 },
+    init,
+  );
+  // El contrato no declara 404 en este listado; se tolera por si el servidor lo diera.
+  const status: number = res.status;
+  if (status === 404) return null;
+  if (res.status !== 200) return fail(res.status);
+  return res.data.items;
+}
+
+// Primer paso: hasta CHILD_LIMIT clientes. Si hay más, `truncated` es true y la pantalla lo avisa.
+export async function getCustomersForNewWorkOrder() {
+  const init = await authedInit();
+  const res = await listCustomersApiV1CustomersGet({ limit: CHILD_LIMIT, offset: 0 }, init);
+  if (res.status !== 200) return fail(res.status);
+  return { items: res.data.items, truncated: res.data.total > res.data.items.length };
+}
