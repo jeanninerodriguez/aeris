@@ -114,12 +114,17 @@
     "customers": {
       "title": "Clientes",
       "description": "Consulta tus clientes, sus instalaciones y sus equipos."
+    },
+    "workOrders": {
+      "title": "Work orders",
+      "description": "See every work order in the company, its status and its technician."
     }
   },
   "Common": {
     "notProvided": "Sin indicar",
     "backToPanel": "Volver al panel",
     "backToCustomers": "Volver a clientes",
+    "backToWorkOrders": "Back to work orders",
     "backToCustomer": "Volver al cliente",
     "backToInstallation": "Volver a la instalación",
     "showingFirst": "Se muestran los primeros {count}."
@@ -273,6 +278,20 @@
     "yes": "Yes",
     "no": "No",
     "moreEquipment": "+{count}",
+    "manager": {
+      "title": "Work orders",
+      "filterLabel": "Filter by status",
+      "filterAll": "All",
+      "empty": "There are no work orders to show.",
+      "fields": {
+        "customer": "Customer",
+        "technician": "Technician"
+      },
+      "technician": {
+        "none": "Unassigned",
+        "unavailable": "Technician unavailable"
+      }
+    },
     "fields": {
       "installation": "Installation",
       "address": "Address",

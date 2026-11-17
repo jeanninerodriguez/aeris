@@ -7,9 +7,10 @@ import {
   listCustomersApiV1CustomersGet,
   listEquipmentApiV1EquipmentGet,
   listInstallationsApiV1InstallationsGet,
+  listTechniciansApiV1TechniciansGet,
   listWorkOrdersApiV1WorkOrdersGet,
 } from "@aeris/api-client/fetch";
-import type { WorkOrderListItem } from "@aeris/api-client/model";
+import type { ListWorkOrdersApiV1WorkOrdersGetStatus, WorkOrderListItem } from "@aeris/api-client/model";
 import { LOGIN_PATH } from "./access";
 import { actionForStatus, callWithUuid, requestInit } from "./api-request";
 import { offsetFor, PAGE_SIZE } from "./pagination";
@@ -118,6 +119,31 @@ export async function getMyWorkOrders(userId: string) {
     items: results.flatMap((r) => r.items).filter((item) => item.assigned_technician_id === userId),
     truncated: results.some((r) => r.truncated),
   };
+}
+
+// Listado de OT del gerente (S3-B). Página fija de PAGE_SIZE (50). Una página que no sea un entero
+// ≥ 1 se trata como la 1: nunca se manda un offset negativo. Sin estado, no se manda `status`.
+export async function getWorkOrderPage(
+  page: number,
+  status: ListWorkOrdersApiV1WorkOrdersGetStatus | null,
+) {
+  const init = await authedInit();
+  const safePage = Number.isSafeInteger(page) && page >= 1 ? page : 1;
+  const res = await listWorkOrdersApiV1WorkOrdersGet(
+    { limit: PAGE_SIZE, offset: offsetFor(safePage), ...(status === null ? {} : { status }) },
+    init,
+  );
+  if (res.status !== 200) return fail(res.status);
+  return res.data;
+}
+
+// Técnicos activos de la empresa (solo gerente y admin). Si falla, la pantalla muestra el error
+// habitual: no se sustituye por «Técnico no disponible».
+export async function getTechnicians() {
+  const init = await authedInit();
+  const res = await listTechniciansApiV1TechniciansGet(init);
+  if (res.status !== 200) return fail(res.status);
+  return res.data;
 }
 
 export async function getWorkOrder(id: string) {
