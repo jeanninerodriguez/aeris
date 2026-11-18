@@ -8,3 +8,5 @@ allowBuilds:
   '@swc/core': false
   esbuild: false
   unrs-resolver: false
+overrides:
+  'undici@<8': 7.30.1
