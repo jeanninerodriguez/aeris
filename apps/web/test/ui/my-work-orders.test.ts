@@ -8,7 +8,7 @@ import {
 } from "@/lib/my-work-orders";
 import { OTHER_USER_ID, USER_ID, makeItem } from "./helpers/fixtures";
 
-// Madrid ya está en el 15 de julio (00:30 CEST)
+// 14/07/2026 10:00 UTC = 12:00 CEST en Madrid: «hoy» es el 14 de julio (2026-07-14)
 const NOW = new Date("2026-07-14T10:00:00Z");
 
 function keys(result: ReturnType<typeof groupMyWorkOrders>) {
