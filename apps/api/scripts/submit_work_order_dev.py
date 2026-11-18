@@ -1,0 +1,165 @@
+"""Herramienta de desarrollo: lleva una OT iniciada a «Pendiente de aprobación» (T6, submit).
+
+Solo para local. Inicia sesión como tecnico@demo-a.test a través de la API (contraseña de
+SEED_PASSWORD_TECHNICIAN, del entorno o del .env de la raíz), ejecuta la transición submit y
+muestra el estado final. Nada de SQL directo: pasan la máquina de estados y la auditoría.
+
+    cd apps/api
+    uv run python scripts/submit_work_order_dev.py <id-de-la-OT> [--api-url http://127.0.0.1:8000]
+
+Condiciones:
+- Se niega a ejecutarse si AERIS_ENV no vale exactamente «local» o si la URL de la API no es de
+  loopback (la cookie de sesión es Secure y aquí se envía a mano, por eso solo en loopback).
+- No imprime contraseñas ni cookies, y no las guarda en disco.
+- Si la API responde con error muestra el código y el mensaje y termina con error, sin reintentar.
+- Cierra siempre la sesión (logout), también cuando submit falla.
+
+AVISO: submit todavía NO comprueba checklist, mediciones, fotos, firma ni próxima acción (T6 del
+Documento Maestro). Hoy solo exige OT en ejecución y técnico asignado. Esas comprobaciones llegan
+con S5 a S7; hasta entonces este script no las ejercita.
+"""
+
+import argparse
+import ipaddress
+import os
+import sys
+import uuid
+from collections.abc import Mapping, Sequence
+from http.cookies import SimpleCookie
+from urllib.parse import urlsplit
+
+import httpx
+
+API_PREFIX = "/api/v1"
+TECHNICIAN_EMAIL = "tecnico@demo-a.test"
+TIMEOUT_S = 10.0
+
+
+def is_loopback_url(url: str) -> bool:
+    host = urlsplit(url).hostname or ""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def check_environment(env: Mapping[str, str], api_url: str) -> str:
+    """Valida entorno y URL; devuelve la contraseña del técnico."""
+    if env.get("AERIS_ENV") != "local":
+        raise SystemExit("Este script solo se ejecuta con AERIS_ENV=local.")
+    if urlsplit(api_url).scheme not in ("http", "https") or not is_loopback_url(api_url):
+        raise SystemExit("La URL de la API debe ser de loopback (127.0.0.1, ::1 o localhost).")
+    password = env.get("SEED_PASSWORD_TECHNICIAN", "")
+    if not password:
+        raise SystemExit("Falta SEED_PASSWORD_TECHNICIAN.")
+    return password
+
+
+def error_text(response: httpx.Response) -> str:
+    """«HTTP <código> · <code>: <message>» a partir de {"error": {...}}; nunca el cuerpo crudo."""
+    try:
+        err = response.json()["error"]
+        return f"HTTP {response.status_code} · {err['code']}: {err['message']}"
+    except (ValueError, KeyError, TypeError):
+        return f"HTTP {response.status_code} · respuesta sin el formato de error esperado"
+
+
+def cookie_values(response: httpx.Response, names: Sequence[str]) -> dict[str, str]:
+    jar: SimpleCookie = SimpleCookie()
+    for header in response.headers.get_list("set-cookie"):
+        jar.load(header)
+    return {n: jar[n].value for n in names if n in jar}
+
+
+def run(
+    work_order_id: uuid.UUID,
+    api_url: str,
+    password: str,
+    session_cookie: str,
+    csrf_cookie: str,
+    csrf_header: str,
+) -> int:
+    base = api_url.rstrip("/") + API_PREFIX
+    # Sin jar: las cookies Secure no viajarían por http; se envían a mano y viven solo en memoria.
+    with httpx.Client(timeout=TIMEOUT_S, follow_redirects=False) as client:
+        try:
+            login = client.post(
+                f"{base}/auth/login", json={"email": TECHNICIAN_EMAIL, "password": password}
+            )
+        except httpx.HTTPError as exc:
+            print(f"No se pudo conectar con la API ({type(exc).__name__}). ¿Está arrancada?")
+            return 1
+        if login.status_code != 200:
+            print(f"Login: {error_text(login)}")
+            return 1
+        cookies = cookie_values(login, (session_cookie, csrf_cookie))
+        if len(cookies) != 2:
+            print("Login: la API no devolvió las cookies de sesión y CSRF.")
+            return 1
+        headers = {
+            "Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items()),
+            csrf_header: cookies[csrf_cookie],
+        }
+        status = 1
+        try:
+            result = client.post(
+                f"{base}/work-orders/{work_order_id}/transitions/submit", headers=headers
+            )
+            if result.status_code == 200:
+                body = result.json()
+                print(
+                    f"OT {body.get('id')}: estado {body.get('status')}, "
+                    f"enviada {body.get('submitted_at')}."
+                )
+                status = 0
+            else:
+                print(f"Submit: {error_text(result)}")
+        except httpx.HTTPError as exc:
+            print(f"Submit: fallo de conexión ({type(exc).__name__}).")
+        finally:
+            try:
+                out = client.post(f"{base}/auth/logout", headers=headers)
+                if out.status_code != 204:
+                    print(f"Logout: {error_text(out)}")
+            except httpx.HTTPError as exc:
+                print(f"Logout: fallo de conexión ({type(exc).__name__}).")
+        return status
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Envía a aprobación una OT iniciada (solo local).")
+    parser.add_argument("work_order_id", type=uuid.UUID, help="id de la OT")
+    parser.add_argument(
+        "--api-url",
+        default=f"http://127.0.0.1:{os.environ.get('API_PORT', '8000')}",
+        help="URL base de la API (solo loopback)",
+    )
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+
+    # Settings lee el entorno del proceso y el .env de la raíz.
+    from aeris.config import get_settings
+
+    settings = get_settings()
+    password = check_environment(
+        {
+            "AERIS_ENV": settings.aeris_env,
+            "SEED_PASSWORD_TECHNICIAN": settings.seed_password_technician.get_secret_value(),
+        },
+        args.api_url,
+    )
+    raise SystemExit(
+        run(
+            args.work_order_id,
+            args.api_url,
+            password,
+            settings.session_cookie_name,
+            settings.csrf_cookie_name,
+            settings.csrf_header_name,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()
