@@ -44,8 +44,8 @@ class Settings(BaseSettings):
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
     db_connect_timeout_s: int = 3
-    # Límite total de la comprobación de BD de GET /health, resolución del nombre incluida (psycopg
-    # connect_timeout no la cubre). Variable de entorno: HEALTH_DB_TIMEOUT_S.
+    # Límite total de la comprobación de BD de GET /api/v1/health, resolución del nombre incluida
+    # (psycopg connect_timeout no la cubre). Variable de entorno: HEALTH_DB_TIMEOUT_S.
     health_db_timeout_s: float = Field(default=2.0, gt=0, le=10)
 
     # Rol de la API: sin superusuario ni BYPASSRLS, no es propietario de ninguna tabla.

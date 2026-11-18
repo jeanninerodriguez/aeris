@@ -22,7 +22,14 @@ uv run ruff format --check . && uv run ruff check .
 uv run mypy
 
 uv run python scripts/export_openapi.py     # escribe packages/api-client/openapi.json
+
+# Solo desarrollo, con la API arrancada: lleva una OT iniciada a «Pendiente de aprobación» (submit)
+uv run python scripts/submit_work_order_dev.py <id-de-la-OT>
 ```
+
+`submit_work_order_dev.py` entra como `tecnico@demo-a.test` por la API (contraseña `SEED_PASSWORD_TECHNICIAN`),
+solo con `AERIS_ENV=local` y URL de loopback, y siempre cierra la sesión. No comprueba checklist, fotos ni
+firma: `submit` todavía no los exige (llegan con S5 a S7).
 
 La API conecta como `aeris_app` y Alembic como `aeris_owner` (`AERIS_*` del `.env`); `POSTGRES_*`
 (superusuario) solo lo usa `provision_roles.py`. Los tests de migraciones y aislamiento usan
@@ -39,8 +46,8 @@ opcionalmente `POSTGRES_HOST`, `POSTGRES_PORT`, `LOG_LEVEL`). El test que usa la
 si PostgreSQL no está disponible.
 
 `HEALTH_DB_TIMEOUT_S` (2 por defecto; entre 0 y 10) es el límite de la comprobación de base de
-datos de `GET /health`, resolución del nombre incluida: `connect_timeout` de psycopg no cubre el DNS.
-Pasado el límite responde 503 sin detalles. **Es un arreglo solo de `/health`.** Pendiente para E1:
+datos de `GET /api/v1/health`, resolución del nombre incluida: `connect_timeout` de psycopg no cubre el DNS.
+Pasado el límite responde 503 sin detalles. **Es un arreglo solo de `/api/v1/health`.** Pendiente para E1:
 que cualquier petición falle rápido sin base de datos (resolución del nombre incluida), revisando
 también los hilos abandonados: la comprobación corre en un ejecutor propio de 4 hilos y un hilo
 bloqueado en libpq no se puede cancelar, solo termina cuando libpq acaba.
