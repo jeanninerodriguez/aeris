@@ -201,6 +201,9 @@ describe("listado de OT del gerente", () => {
 });
 
 describe("detalle de OT del gerente", () => {
+  // La página lee la sesión (GET /auth/me) para calcular si puede aprobar o pedir subsanación.
+  beforeEach(() => meReturns(["manager"]));
+
   async function renderDetail(id = WO_ID) {
     const element = await ManagerWorkOrderPage({ params: Promise.resolve({ id }) });
     return renderIntl(element);

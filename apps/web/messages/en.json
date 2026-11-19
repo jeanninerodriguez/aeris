@@ -348,6 +348,36 @@
         "validation": "Check the details and try again."
       }
     },
+    "review": {
+      "title": "Review the report",
+      "approve": "Approve",
+      "approving": "Approving…",
+      "requestFix": "Request corrections",
+      "fix": {
+        "reason": "Reason for the corrections",
+        "blocksLegend": "What the technician can correct",
+        "blocks": {
+          "photos": "Photos",
+          "measurements": "Measurements",
+          "observations": "Observations",
+          "materials": "Materials"
+        },
+        "submit": "Send corrections request",
+        "submitting": "Sending…",
+        "cancel": "Cancel",
+        "errors": {
+          "reason_too_long": "The reason can’t be longer than 2000 characters.",
+          "blocks_required": "Choose at least one part the technician can correct."
+        }
+      },
+      "success": {
+        "approved": "Work order approved.",
+        "fix_requested": "Corrections requested. The technician can fix what you chose."
+      },
+      "errors": {
+        "conflict": "The work order has changed. Showing its current status."
+      }
+    },
     "start": {
       "label": "Start work",
       "starting": "Starting…",

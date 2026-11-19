@@ -348,6 +348,36 @@
         "validation": "Revisa los datos e inténtalo de nuevo."
       }
     },
+    "review": {
+      "title": "Revisar el parte",
+      "approve": "Aprobar",
+      "approving": "Aprobando…",
+      "requestFix": "Pedir subsanación",
+      "fix": {
+        "reason": "Motivo de la subsanación",
+        "blocksLegend": "Qué puede corregir el técnico",
+        "blocks": {
+          "photos": "Fotos",
+          "measurements": "Mediciones",
+          "observations": "Observaciones",
+          "materials": "Materiales"
+        },
+        "submit": "Enviar subsanación",
+        "submitting": "Enviando…",
+        "cancel": "Cancelar",
+        "errors": {
+          "reason_too_long": "El motivo no puede superar los 2000 caracteres.",
+          "blocks_required": "Elige al menos una parte que pueda corregir el técnico."
+        }
+      },
+      "success": {
+        "approved": "Orden aprobada.",
+        "fix_requested": "Subsanación solicitada. El técnico podrá corregir lo que has elegido."
+      },
+      "errors": {
+        "conflict": "La OT ha cambiado. Te mostramos su estado actual."
+      }
+    },
     "start": {
       "label": "Iniciar intervención",
       "starting": "Iniciando…",

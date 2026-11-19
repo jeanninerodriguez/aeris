@@ -3,17 +3,18 @@ import type { TechnicianOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { AssignWorkOrderForm } from "@/components/manager/AssignWorkOrderForm";
 import { DetailList } from "@/components/manager/DetailList";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { ReviewActions } from "@/components/manager/ReviewActions";
 import { StatusBadge } from "@/components/StatusBadge";
 import { canAssign } from "@/lib/assign-work-order";
 import { formatPlainDate } from "@/lib/format-date";
 import { resolveTechnician } from "@/lib/manager-work-orders";
 import { statusTone } from "@/lib/my-work-orders";
 
-type Props = { workOrder: WorkOrderDetail; technicians: readonly TechnicianOut[] };
+type Props = { workOrder: WorkOrderDetail; technicians: readonly TechnicianOut[]; canReview: boolean };
 
-// Detalle del gerente. Asignar (parte 2) solo en los estados que admite la API; aprobar y subsanar
-// llegan en la parte 3.
-export function ManagerWorkOrderDetailView({ workOrder, technicians }: Readonly<Props>) {
+// Detalle del gerente. Asignar solo en los estados que admite la API; aprobar y pedir subsanación
+// solo en pendiente de aprobación y si `canReview` (lo calcula la página con la sesión).
+export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview }: Readonly<Props>) {
   const t = useTranslations("WorkOrders");
   const manager = useTranslations("WorkOrders.manager");
   const assign = useTranslations("WorkOrders.assign");
@@ -70,6 +71,8 @@ export function ManagerWorkOrderDetailView({ workOrder, technicians }: Readonly<
           />
         </section>
       )}
+
+      <ReviewActions id={workOrder.id} status={workOrder.status} canReview={canReview} />
 
       {workOrder.equipment.length > 0 && (
         <section className="mt-6">
