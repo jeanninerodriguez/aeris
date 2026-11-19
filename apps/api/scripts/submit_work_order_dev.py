@@ -14,9 +14,12 @@ Condiciones:
 - Si la API responde con error muestra el código y el mensaje y termina con error, sin reintentar.
 - Cierra siempre la sesión (logout), también cuando submit falla.
 
-AVISO: submit todavía NO comprueba checklist, mediciones, fotos, firma ni próxima acción (T6 del
-Documento Maestro). Hoy solo exige OT en ejecución y técnico asignado. Esas comprobaciones llegan
-con S5 a S7; hasta entonces este script no las ejercita.
+Antes de enviar, lee el checklist de la OT (GET). Si la OT lo lleva (200), lo rellena con todos los
+ítems en «ok» y mediciones fijas (PUT) y luego envía; si no lo lleva (404 checklist_not_found),
+envía directamente.
+
+AVISO: submit ya comprueba el checklist, pero todavía NO comprueba fotos, firma ni próxima acción
+(T6 del Documento Maestro); llegan con S5 a S7 y hasta entonces este script no las ejercita.
 """
 
 import argparse
@@ -26,6 +29,7 @@ import sys
 import uuid
 from collections.abc import Mapping, Sequence
 from http.cookies import SimpleCookie
+from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
@@ -33,6 +37,8 @@ import httpx
 API_PREFIX = "/api/v1"
 TECHNICIAN_EMAIL = "tecnico@demo-a.test"
 TIMEOUT_S = 10.0
+# Mediciones fijas con las que se rellena el checklist de desarrollo.
+DEV_MEASUREMENTS = {"supply_air_temp_c": 12, "return_air_temp_c": 24, "air_speed_ms": 2.5}
 
 
 def is_loopback_url(url: str) -> bool:
@@ -64,6 +70,21 @@ def error_text(response: httpx.Response) -> str:
         return f"HTTP {response.status_code} · {err['code']}: {err['message']}"
     except (ValueError, KeyError, TypeError):
         return f"HTTP {response.status_code} · respuesta sin el formato de error esperado"
+
+
+def checklist_fill_body(checklist: Mapping[str, Any]) -> dict[str, Any]:
+    """Cuerpo del PUT que deja el checklist completo: todos los ítems en «ok» y las mediciones."""
+    answers = [{"item_code": item["code"], "result": "ok"} for item in checklist["items"]]
+    return {"answers": answers, **DEV_MEASUREMENTS}
+
+
+def error_code(response: httpx.Response) -> str | None:
+    """Código de {"error": {"code": ...}} o None si el cuerpo no tiene ese formato."""
+    try:
+        code = response.json()["error"]["code"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return code if isinstance(code, str) else None
 
 
 def cookie_values(response: httpx.Response, names: Sequence[str]) -> dict[str, str]:
@@ -104,9 +125,22 @@ def run(
         }
         status = 1
         try:
-            result = client.post(
-                f"{base}/work-orders/{work_order_id}/transitions/submit", headers=headers
-            )
+            wo_url = f"{base}/work-orders/{work_order_id}"
+            current = client.get(f"{wo_url}/checklist", headers=headers)
+            if current.status_code == 200:
+                saved = client.put(
+                    f"{wo_url}/checklist", json=checklist_fill_body(current.json()), headers=headers
+                )
+                if saved.status_code != 200:
+                    print(f"Checklist: {error_text(saved)}")
+                    return 1
+                print("Checklist rellenado (todos los ítems en ok y las tres mediciones).")
+            elif current.status_code == 404 and error_code(current) == "checklist_not_found":
+                print("La OT no lleva checklist: se envía directamente.")
+            else:
+                print(f"Checklist: {error_text(current)}")
+                return 1
+            result = client.post(f"{wo_url}/transitions/submit", headers=headers)
             if result.status_code == 200:
                 body = result.json()
                 print(
