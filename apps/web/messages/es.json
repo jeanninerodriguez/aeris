@@ -391,5 +391,41 @@
         "offline": "Sin conexión. Para iniciar la intervención necesitas señal; vuelve a intentarlo cuando la recuperes."
       }
     }
+  },
+  "Checklist": {
+    "title": "Checklist",
+    "intro": "Marca cada punto y guarda cuando quieras: puedes ir completándolo poco a poco.",
+    "readOnlyHint": "Solo se puede editar mientras la orden está en ejecución.",
+    "results": {
+      "ok": "OK",
+      "incident": "Incidencia",
+      "na": "No aplica"
+    },
+    "observation": "Describe la incidencia",
+    "measurementsTitle": "Mediciones",
+    "measurements": {
+      "supply_air_temp_c": "Temperatura de inyección (°C)",
+      "return_air_temp_c": "Temperatura de retorno (°C)",
+      "air_speed_ms": "Velocidad del aire (m/s)"
+    },
+    "empty": "—",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Checklist guardado.",
+    "fieldErrors": {
+      "required": "Describe la incidencia para poder guardar.",
+      "invalid": "Revisa este valor: usa un número con hasta 2 decimales.",
+      "out_of_range_temp": "Escribe un valor entre -100 y 100.",
+      "out_of_range_speed": "Escribe un valor entre 0 y 100."
+    },
+    "errors": {
+      "forbidden": "Esta orden no es tuya o no tienes permiso para modificar su checklist.",
+      "not_found": "Esta orden ya no existe o no tienes acceso a ella.",
+      "conflict": "La OT ya no está en ejecución.",
+      "unauthorized": "Tu sesión ha caducado. Entra de nuevo para continuar.",
+      "server_error": "No hemos podido guardar el checklist. Inténtalo de nuevo en unos minutos.",
+      "offline": "Sin conexión. Para guardar el checklist necesitas señal; vuelve a intentarlo cuando la recuperes.",
+      "validation": "Revisa las respuestas y las mediciones e inténtalo de nuevo."
+    }
   }
 }

@@ -120,3 +120,40 @@ test("varios errores a la vez", () => {
   });
   assert.deepEqual(errors, { "answers.coil": "required", supply_air_temp_c: "invalid", air_speed_ms: "out_of_range" });
 });
+
+// Medición vaciada: con los valores guardados como cuarto argumento, vaciar un campo que tenía valor
+// envía null (la API lo borra); un campo vacío que ya estaba vacío no se envía.
+const runInitial = (over, initial) =>
+  validateChecklist({ ...empty, ...over }, ITEMS, checklistSaveSchema, initial);
+
+test("medición con valor guardado y vaciada: se envía null", () => {
+  for (const blank of ["", "   "]) {
+    const { data, errors } = runInitial({ supply_air_temp_c: blank }, { supply_air_temp_c: 12.5 });
+    assert.deepEqual(errors, {});
+    assert.deepEqual(data, { answers: [], supply_air_temp_c: null });
+  }
+});
+
+test("medición vacía que ya estaba vacía (null o ausente): no se envía", () => {
+  const { data, errors } = runInitial({}, { supply_air_temp_c: null, return_air_temp_c: null });
+  assert.deepEqual(errors, {});
+  assert.deepEqual(data, { answers: [] });
+  assert.equal("supply_air_temp_c" in data, false);
+  assert.equal("air_speed_ms" in data, false);
+});
+
+test("medición guardada con 0: vaciarla envía null (0 es un valor)", () => {
+  const { data } = runInitial({}, { air_speed_ms: 0 });
+  assert.deepEqual(data, { answers: [], air_speed_ms: null });
+});
+
+test("medición con valor nuevo sigue enviando el número, haya o no valor guardado", () => {
+  const { data } = runInitial({ supply_air_temp_c: "7,5", return_air_temp_c: "" }, { supply_air_temp_c: 12.5 });
+  assert.deepEqual(data, { answers: [], supply_air_temp_c: 7.5 });
+});
+
+test("medición inválida con valor guardado: error, no null", () => {
+  const { data, errors } = runInitial({ supply_air_temp_c: "abc" }, { supply_air_temp_c: 12.5 });
+  assert.equal(data, undefined);
+  assert.deepEqual(errors, { supply_air_temp_c: "invalid" });
+});

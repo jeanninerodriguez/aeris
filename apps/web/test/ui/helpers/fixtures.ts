@@ -1,4 +1,5 @@
 import type {
+  ChecklistOut,
   EquipmentSummary,
   MeResponse,
   WorkOrderDetail,
@@ -73,5 +74,42 @@ export function makeSession(roles: MeResponse["roles"]): MeResponse {
     roles,
     tenant: { id: TENANT_ID, name: "Climas Norte" },
     user: { id: USER_ID, language: "es", name: "Ana Técnica" },
+  };
+}
+
+export function makeChecklist(over: Partial<ChecklistOut> = {}): ChecklistOut {
+  return {
+    template_code: "wall_split",
+    template_version: 1,
+    supply_air_temp_c: null,
+    return_air_temp_c: null,
+    air_speed_ms: null,
+    items: [
+      {
+        code: "filters",
+        label: { es: "Filtros limpios", en: "Filters clean" },
+        required: true,
+        response_type: "ok_incidencia",
+        result: null,
+        observation: null,
+      },
+      {
+        code: "pump",
+        label: { es: "Bomba de condensados", en: "Condensate pump" },
+        required: true,
+        response_type: "ok_incidencia_na",
+        result: null,
+        observation: null,
+      },
+      {
+        code: "coil",
+        label: { es: "Batería limpia", en: "Coil clean" },
+        required: true,
+        response_type: "ok_incidencia",
+        result: null,
+        observation: null,
+      },
+    ],
+    ...over,
   };
 }

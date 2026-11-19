@@ -391,5 +391,41 @@
         "offline": "No connection. You need a signal to start the work; try again when it comes back."
       }
     }
+  },
+  "Checklist": {
+    "title": "Checklist",
+    "intro": "Mark each item and save whenever you like: you can complete it bit by bit.",
+    "readOnlyHint": "It can only be edited while the work order is in progress.",
+    "results": {
+      "ok": "OK",
+      "incident": "Issue",
+      "na": "Not applicable"
+    },
+    "observation": "Describe the issue",
+    "measurementsTitle": "Measurements",
+    "measurements": {
+      "supply_air_temp_c": "Supply air temperature (°C)",
+      "return_air_temp_c": "Return air temperature (°C)",
+      "air_speed_ms": "Air speed (m/s)"
+    },
+    "empty": "—",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Checklist saved.",
+    "fieldErrors": {
+      "required": "Describe the issue to be able to save.",
+      "invalid": "Check this value: use a number with up to 2 decimal places.",
+      "out_of_range_temp": "Enter a value between -100 and 100.",
+      "out_of_range_speed": "Enter a value between 0 and 100."
+    },
+    "errors": {
+      "forbidden": "This work order is not assigned to you, or you don’t have permission to change its checklist.",
+      "not_found": "This work order no longer exists or you don’t have access to it.",
+      "conflict": "The work order is no longer in progress.",
+      "unauthorized": "Your session has expired. Log in again to continue.",
+      "server_error": "We couldn’t save the checklist. Please try again in a few minutes.",
+      "offline": "No connection. You need a signal to save the checklist; try again when it comes back.",
+      "validation": "Check the answers and measurements and try again."
+    }
   }
 }

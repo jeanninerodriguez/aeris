@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import {
+  getChecklistApiV1WorkOrdersWorkOrderIdChecklistGet,
   getCustomerApiV1CustomersCustomerIdGet,
   getInstallationApiV1InstallationsInstallationIdGet,
   getWorkOrderApiV1WorkOrdersWorkOrderIdGet,
@@ -12,6 +13,7 @@ import {
 } from "@aeris/api-client/fetch";
 import type { ListWorkOrdersApiV1WorkOrdersGetStatus, WorkOrderListItem } from "@aeris/api-client/model";
 import { LOGIN_PATH } from "./access";
+import { errorOf } from "./create-response";
 import { actionForStatus, callWithUuid, requestInit } from "./api-request";
 import { offsetFor, PAGE_SIZE } from "./pagination";
 import { SESSION_COOKIE } from "./session";
@@ -153,6 +155,20 @@ export async function getWorkOrder(id: string) {
   });
   if (!checked.valid) return notFound();
   const res = checked.result;
+  if (res.status !== 200) return fail(res.status);
+  return res.data;
+}
+
+// Checklist de la OT. null = la OT no tiene checklist (404 con código checklist_not_found); un 404
+// de OT inexistente sigue siendo notFound. El código se mira en el cuerpo del error.
+export async function getChecklist(id: string) {
+  const checked = await callWithUuid(id, async (uuid) => {
+    const init = await authedInit();
+    return getChecklistApiV1WorkOrdersWorkOrderIdChecklistGet(uuid, init);
+  });
+  if (!checked.valid) return notFound();
+  const res = checked.result;
+  if (res.status === 404 && errorOf(res.data)?.code === "checklist_not_found") return null;
   if (res.status !== 200) return fail(res.status);
   return res.data;
 }

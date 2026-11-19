@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import type { WorkOrderDetail } from "@aeris/api-client/model";
+import type { ChecklistOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DetailList } from "@/components/manager/DetailList";
 import { formatPlainDate } from "@/lib/format-date";
 import { canStartWorkOrder, statusTone } from "@/lib/my-work-orders";
+import { ChecklistSection } from "./ChecklistSection";
 import { StartWorkOrderButton } from "./StartWorkOrderButton";
 
-type Props = { workOrder: WorkOrderDetail; userId: string };
+// `checklist` es null (o falta) si la OT no tiene checklist: entonces no hay sección.
+type Props = { workOrder: WorkOrderDetail; userId: string; checklist?: ChecklistOut | null };
 
-export function WorkOrderDetailView({ workOrder, userId }: Readonly<Props>) {
+export function WorkOrderDetailView({ workOrder, userId, checklist = null }: Readonly<Props>) {
   const t = useTranslations("WorkOrders");
   const nav = useTranslations("Technician.nav");
   const typology = useTranslations("Equipment.typology");
@@ -68,6 +70,10 @@ export function WorkOrderDetailView({ workOrder, userId }: Readonly<Props>) {
         <div className="mt-6">
           <StartWorkOrderButton workOrderId={workOrder.id} />
         </div>
+      )}
+
+      {checklist && (
+        <ChecklistSection workOrderId={workOrder.id} status={workOrder.status} checklist={checklist} />
       )}
     </div>
   );

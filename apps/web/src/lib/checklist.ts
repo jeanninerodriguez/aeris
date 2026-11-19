@@ -24,6 +24,10 @@ export type ChecklistFormValues = {
   air_speed_ms: string;
 };
 
+// Mediciones guardadas en el servidor (null = sin valor). Sirven para saber si un campo vaciado
+// había tenido valor: entonces se envía null para borrarlo.
+export type SavedMeasurements = Partial<Record<MeasurementField, number | null>>;
+
 export type ChecklistValidation = { data?: Record<string, unknown>; errors: ChecklistErrors };
 
 // Mismos topes que el backend (apps/api/src/aeris/checklists/schemas.py).
@@ -53,6 +57,7 @@ export function validateChecklist(
   values: ChecklistFormValues,
   items: readonly ChecklistItemSpec[],
   schema: SchemaLike,
+  saved: SavedMeasurements = {},
 ): ChecklistValidation {
   const errors: ChecklistErrors = {};
   const answers: Array<{ item_code: string; result: string; observation: string | null }> = [];
@@ -77,7 +82,10 @@ export function validateChecklist(
   const data: Record<string, unknown> = { answers };
   for (const field of MEASUREMENT_FIELDS) {
     const n = parseMeasurement(values[field]);
-    if (n === undefined) continue;
+    if (n === undefined) {
+      if (saved[field] != null) data[field] = null; // vaciada con valor guardado: la API la borra
+      continue;
+    }
     const { min, max } = RANGES[field];
     if (!Number.isFinite(n)) errors[field] = "invalid";
     else if (n < min || n > max) errors[field] = "out_of_range";

@@ -21,16 +21,21 @@ function isProxyPath(path: string): boolean {
   return /^\/api\/v1\/[a-z0-9\-/]+$/.test(path) && !path.includes("//") && !path.includes("..");
 }
 
-// POST por el proxy con doble envío CSRF. Sin cookie CSRF no se llama a la API. Un fallo de red es
+// POST (o PUT, con `method`) por el proxy con doble envío CSRF. Sin cookie CSRF no se llama a la API. Un fallo de red es
 // «sin conexión» si el navegador lo dice, y error de red si no. Sin `body`, no se envía cuerpo.
-export async function postRaw(path: string, body: unknown, deps: SubmitDeps): Promise<RawPostOutcome> {
+export async function postRaw(
+  path: string,
+  body: unknown,
+  deps: SubmitDeps,
+  method: "POST" | "PUT" = "POST",
+): Promise<RawPostOutcome> {
   if (!isProxyPath(path)) throw new Error("invalid_path");
   const csrf = readCsrfToken(deps.readCookie());
   if (!csrf) return { kind: "no_session" };
 
   const headers: Record<string, string> = { [CSRF_HEADER]: csrf };
   const init: RequestInit & { headers: Record<string, string> } = {
-    method: "POST",
+    method,
     headers,
     credentials: "same-origin",
   };

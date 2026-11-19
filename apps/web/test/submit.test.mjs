@@ -78,3 +78,28 @@ test("fallo de red: offline si no hay conexión, server_error si la hay", async 
     { kind: "server_error" },
   );
 });
+
+import { postRaw } from "../src/lib/submit.ts";
+
+test("postRaw con method PUT: método, CSRF, JSON, same-origin y cuerpo; por defecto sigue siendo POST", async () => {
+  const { calls, deps: d } = deps();
+  const body = { answers: [], supply_air_temp_c: null };
+  const out = await postRaw("/api/v1/work-orders/abc/checklist", body, d, "PUT");
+  assert.equal(out.kind, "response");
+  const { url, init } = calls[0];
+  assert.equal(url, "/api/v1/work-orders/abc/checklist");
+  assert.equal(init.method, "PUT");
+  assert.equal(init.credentials, "same-origin");
+  assert.equal(init.headers["X-CSRF-Token"], "tok en");
+  assert.equal(init.headers["Content-Type"], "application/json");
+  assert.deepEqual(JSON.parse(init.body), body);
+
+  await postRaw("/api/v1/work-orders/abc/checklist", body, d);
+  assert.equal(calls[1].init.method, "POST");
+});
+
+test("postRaw con PUT sin cookie CSRF no llama a la API", async () => {
+  const { calls, deps: d } = deps({ cookie: "" });
+  assert.deepEqual(await postRaw("/api/v1/x", {}, d, "PUT"), { kind: "no_session" });
+  assert.equal(calls.length, 0);
+});
