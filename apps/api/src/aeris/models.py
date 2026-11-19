@@ -1,4 +1,4 @@
-"""Modelos SQLAlchemy base (migraciones 0001 a 0005).
+"""Modelos SQLAlchemy base (migraciones 0001 a 0008).
 
 El esquema real lo crea la migración 0001 (SQL explícito: RLS, permisos y funciones). Estos
 modelos describen las mismas tablas para el código de la aplicación; un test comprueba que sus
@@ -7,9 +7,10 @@ columnas coinciden con las de la base de datos migrada.
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, Text, func, text
+from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, Text, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -238,5 +239,37 @@ class WoEquipment(Base):
     equipment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     installation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     position: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class WoChecklist(Base):
+    """Checklist de una OT (una por OT). Guarda código y versión de la plantilla usada."""
+
+    __tablename__ = "wo_checklist"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    work_order_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    template_code: Mapped[str] = mapped_column(Text)
+    template_version: Mapped[int] = mapped_column(Integer)
+    supply_air_temp_c: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))  # inyección, °C
+    return_air_temp_c: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))  # retorno, °C
+    air_speed_ms: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))  # m/s, >= 0
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class WoChecklistAnswer(Base):
+    """Respuesta a un ítem de la plantilla (ok / incident / na). Incidencia exige observación."""
+
+    __tablename__ = "wo_checklist_answer"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    work_order_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    item_code: Mapped[str] = mapped_column(Text)
+    result: Mapped[str] = mapped_column(Text)
+    observation: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()

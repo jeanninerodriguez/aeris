@@ -1,7 +1,6 @@
 # apps/api
 
-API en FastAPI: dominio, endpoints, PDF y trabajos. Incluirá `seeds/checklists/` con las plantillas
-versionadas. Python 3.14 (ver `.python-version` en la raíz), dependencias con uv.
+API en FastAPI: dominio, endpoints, PDF y trabajos. Python 3.14 (ver `.python-version` en la raíz), dependencias con uv.
 
 ## Uso local
 
@@ -51,6 +50,11 @@ Pasado el límite responde 503 sin detalles. **Es un arreglo solo de `/api/v1/he
 que cualquier petición falle rápido sin base de datos (resolución del nombre incluida), revisando
 también los hilos abandonados: la comprobación corre en un ejecutor propio de 4 hilos y un hilo
 bloqueado en libpq no se puede cancelar, solo termina cuando libpq acaba.
+
+`seeds/checklists/` guarda las plantillas de checklist como datos versionados (`<código>.v<n>.json`;
+hoy `split_preventivo.v1.json`). Una versión nueva es un archivo nuevo: los publicados no se editan.
+`CHECKLIST_SEEDS_DIR` (por defecto `seeds/checklists`, relativo a `apps/api`; `/app` en la imagen,
+que copia `seeds/`) cambia la carpeta de donde se leen.
 
 También hay imagen Docker (`Dockerfile`, perfil `stack` del Compose); ver `infra/README.md`.
 

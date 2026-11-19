@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     seed_password_manager: SecretStr = SecretStr("")
     seed_password_technician: SecretStr = SecretStr("")
 
+    # Directorio de las plantillas de checklist (JSON versionados). Relativo al directorio de
+    # trabajo: apps/api en local, /app en la imagen. Variable de entorno: CHECKLIST_SEEDS_DIR.
+    checklist_seeds_dir: str = "seeds/checklists"
+
     # Sesión y cookies (ADR 0004). Secure y HttpOnly (la de sesión) no son configurables.
     session_cookie_name: str = "aeris_session"
     csrf_cookie_name: str = "aeris_csrf"

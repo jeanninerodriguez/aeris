@@ -1,0 +1,96 @@
+{
+  "code": "split_preventivo",
+  "version": 1,
+  "items": [
+    {
+      "code": "filters",
+      "label": {
+        "es": "Filtros de aire",
+        "en": "Air filters"
+      },
+      "response_type": "ok_incidencia",
+      "required": true,
+      "order": 10
+    },
+    {
+      "code": "condensate_tray_drain",
+      "label": {
+        "es": "Bandeja y desagüe de condensados",
+        "en": "Condensate tray and drain"
+      },
+      "response_type": "ok_incidencia",
+      "required": true,
+      "order": 20
+    },
+    {
+      "code": "condensate_pump",
+      "label": {
+        "es": "Bomba de condensados",
+        "en": "Condensate pump"
+      },
+      "response_type": "ok_incidencia_na",
+      "required": true,
+      "order": 30
+    },
+    {
+      "code": "indoor_coil_cleaning",
+      "label": {
+        "es": "Limpieza de la batería interior",
+        "en": "Indoor coil cleaning"
+      },
+      "response_type": "ok_incidencia",
+      "required": true,
+      "order": 40
+    },
+    {
+      "code": "outdoor_coil_fan",
+      "label": {
+        "es": "Batería y ventilador de la unidad exterior",
+        "en": "Outdoor unit coil and fan"
+      },
+      "response_type": "ok_incidencia",
+      "required": true,
+      "order": 50
+    },
+    {
+      "code": "pipe_insulation",
+      "label": {
+        "es": "Estado del aislamiento de las tuberías",
+        "en": "Condition of the pipe insulation"
+      },
+      "response_type": "ok_incidencia",
+      "required": true,
+      "order": 60
+    },
+    {
+      "code": "electrical_connections",
+      "label": {
+        "es": "Conexiones eléctricas y apriete",
+        "en": "Electrical connections and tightness"
+      },
+      "response_type": "ok_incidencia",
+      "required": true,
+      "order": 70
+    },
+    {
+      "code": "noise_vibration",
+      "label": {
+        "es": "Ruidos y vibraciones",
+        "en": "Noise and vibration"
+      },
+      "response_type": "ok_incidencia",
+      "required": true,
+      "order": 80
+    },
+    {
+      "code": "remote_control",
+      "label": {
+        "es": "Mando a distancia",
+        "en": "Remote control"
+      },
+      "response_type": "ok_incidencia",
+      "required": true,
+      "order": 90
+    }
+  ]
+}

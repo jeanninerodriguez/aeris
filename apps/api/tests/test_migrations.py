@@ -19,6 +19,8 @@ EXPECTED_TABLES = {
     "equipment",
     "work_order",
     "wo_equipment",
+    "wo_checklist",
+    "wo_checklist_answer",
 }
 TENANT_TABLES = EXPECTED_TABLES - {"tenant"}
 
@@ -39,6 +41,55 @@ def test_upgrade_downgrade_upgrade(empty_db: MigratedDb) -> None:
     assert _tables(empty_db) == set()
     command.upgrade(config, "head")
     assert _tables(empty_db) == EXPECTED_TABLES
+
+
+SCHEMA_QUERIES = {
+    "tables": "SELECT c.relname, c.relkind, pg_get_userbyid(c.relowner), c.relrowsecurity, "
+    "c.relforcerowsecurity, c.relacl::text FROM pg_class c JOIN pg_namespace n "
+    "ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r', 'S', 'i', 'v')",
+    "columns": "SELECT table_name, column_name, ordinal_position, data_type, numeric_precision, "
+    "numeric_scale, is_nullable, column_default FROM information_schema.columns "
+    "WHERE table_schema = 'public'",
+    "constraints": "SELECT conrelid::regclass::text, conname, pg_get_constraintdef(oid) "
+    "FROM pg_constraint WHERE connamespace = 'public'::regnamespace",
+    "indexes": "SELECT tablename, indexname, indexdef FROM pg_indexes WHERE schemaname = 'public'",
+    "policies": "SELECT tablename, policyname, roles::text, cmd, qual, with_check "
+    "FROM pg_policies WHERE schemaname = 'public'",
+    "triggers": "SELECT tgrelid::regclass::text, tgname, pg_get_triggerdef(oid) "
+    "FROM pg_trigger WHERE NOT tgisinternal",
+    "table_grants": "SELECT table_name, grantee, privilege_type FROM "
+    "information_schema.role_table_grants WHERE table_schema = 'public'",
+    "column_grants": "SELECT table_name, column_name, grantee, privilege_type FROM "
+    "information_schema.column_privileges WHERE table_schema = 'public'",
+    "functions": "SELECT p.proname, pg_get_userbyid(p.proowner), p.proacl::text, "
+    "pg_get_functiondef(p.oid) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace",
+}
+
+
+def _schema_snapshot(db: MigratedDb) -> dict[str, list[tuple[object, ...]]]:
+    engine = create_engine(db.admin_url)
+    try:
+        with engine.connect() as conn:
+            return {
+                name: sorted((tuple(map(str, row)) for row in conn.execute(text(sql))), key=repr)
+                for name, sql in SCHEMA_QUERIES.items()
+            }
+    finally:
+        engine.dispose()
+
+
+def test_downgrade_0008_restores_the_0007_schema(empty_db: MigratedDb) -> None:
+    config = alembic_config(empty_db.owner_url)
+    command.upgrade(config, "0007")
+    before = _schema_snapshot(empty_db)
+    command.upgrade(config, "0008")
+    after_upgrade = _schema_snapshot(empty_db)
+    assert after_upgrade != before  # la comparación detecta cambios de verdad
+    assert {"wo_checklist", "wo_checklist_answer"} <= {r[0] for r in after_upgrade["tables"]}
+    command.downgrade(config, "0007")
+    after_downgrade = _schema_snapshot(empty_db)
+    for name, rows in before.items():
+        assert after_downgrade[name] == rows, name
 
 
 def test_auth_tables_and_lockout_columns(migrated_db: MigratedDb) -> None:

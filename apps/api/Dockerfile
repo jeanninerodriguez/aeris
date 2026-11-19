@@ -39,6 +39,8 @@ COPY --from=builder --chown=aeris:aeris /app/.venv ./.venv
 # Alembic se lanza desde esta misma imagen con el comando aparte (servicio «migrate»).
 COPY --chown=aeris:aeris apps/api/alembic.ini ./alembic.ini
 COPY --chown=aeris:aeris apps/api/migrations ./migrations
+# Plantillas de checklist (datos versionados); se leen de ./seeds/checklists (CHECKLIST_SEEDS_DIR).
+COPY --chown=aeris:aeris apps/api/seeds ./seeds
 
 USER aeris
 
