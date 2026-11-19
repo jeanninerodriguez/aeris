@@ -1,4 +1,5 @@
 export * from './auth/auth';
+export * from './checklists/checklists';
 export * from './customers/customers';
 export * from './equipment/equipment';
 export * from './health/health';

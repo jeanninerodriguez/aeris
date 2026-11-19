@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from aeris import __version__
 from aeris.auth.router import router as auth_router
+from aeris.checklists.router import router as checklists_router
 from aeris.config import get_settings
 from aeris.customers.router import customers_router, installations_router
 from aeris.equipment.router import router as equipment_router
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
     app.include_router(equipment_router, prefix=API_PREFIX)
     app.include_router(users_router, prefix=API_PREFIX)
     app.include_router(work_orders_router, prefix=API_PREFIX)
+    app.include_router(checklists_router, prefix=API_PREFIX)
     return app
 
 

@@ -5,7 +5,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './answerIn';
+export * from './answerInResult';
 export * from './assignBody';
+export * from './checklistItemOut';
+export * from './checklistItemOutResponseType';
+export * from './checklistItemOutResult';
+export * from './checklistOut';
+export * from './checklistSave';
 export * from './customerCreate';
 export * from './customerCreateReportLanguage';
 export * from './customerCreateType';
@@ -32,6 +39,7 @@ export * from './installationOut';
 export * from './installationOutBuildingUse';
 export * from './installationPage';
 export * from './installationSummary';
+export * from './itemLabel';
 export * from './listCustomersApiV1CustomersGetParams';
 export * from './listEquipmentApiV1EquipmentGetParams';
 export * from './listInstallationsApiV1InstallationsGetParams';

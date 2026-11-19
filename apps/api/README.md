@@ -79,3 +79,32 @@ uv run python scripts/seed_dev.py           # crea lo que falta; avisa de los qu
 uv run python scripts/seed_dev.py --reset   # además restablece contraseña, bloqueo y sesiones
                                             # de los usuarios @demo-a.test y @demo-b.test
 ```
+
+## Checklist de la OT (S5, paso 2)
+
+`GET` y `PUT /api/v1/work-orders/{id}/checklist` (módulo `checklists`). Ambos devuelven el estado
+completo (`ChecklistOut`: `template_code`, `template_version`, `items` en el orden de la plantilla con
+`code`, `label {es,en}`, `response_type`, `required`, `result`, `observation`, y las tres mediciones
+`supply_air_temp_c`, `return_air_temp_c`, `air_speed_ms`).
+
+- **Plantilla** (`template_for_work_order`, única regla): `split_preventivo` v1 solo si la OT tiene
+  `has_checklist`, es preventiva y todos sus equipos (al menos uno) son `wall_split`. Si no, 404
+  `checklist_not_found`.
+- **GET**: admin y gerente leen cualquier OT de su empresa; el técnico, solo las suyas y en cualquier
+  estado. Sin fila guardada devuelve el esqueleto vacío de la plantilla vigente sin escribir nada. Si
+  hay fila, usa la versión guardada en ella.
+- **PUT** (cuerpo `ChecklistSave`: `answers` hasta 50 con `item_code`, `result` ok / incident / na y
+  `observation` hasta 2000 caracteres, obligatoria en una incidencia; mediciones como `number` (nunca
+  cadena) con 2 decimales como máximo, temperaturas de -100 a 100 y velocidad de 0 a 100; más de 2
+  decimales es 422, no se redondea; en el servicio y en la BD son `Decimal`/`numeric(6,2)`): guardado parcial e idempotente. Las respuestas
+  se asignan por ítem; en las mediciones, ausente = intacta, presente = se asigna, `null` = se borra.
+  Si el cuerpo no cambia nada no se escribe nada ni se audita; si cambia algo, una fila de auditoría
+  `checklist.save` con ítems y mediciones cambiados, sin textos libres. El primer PUT con cambios crea
+  la fila fijando la versión vigente. Solo escribe el técnico asignado, y con la OT en ejecución.
+- **Pendiente de E5:** si una fila `wo_checklist` guarda una versión de plantilla cuyo archivo ya no
+  existe, `load_template` lanza `TemplateNotFoundError` y la API responde 500 genérico. Es un dato
+  corrupto, no un caso de uso; se decide su respuesta en E5.
+- **Errores**: 401 `unauthorized`; 403 `forbidden` (escritura sin ser el técnico asignado) o
+  `csrf_failed`; 404 `work_order_not_found` / `checklist_not_found`; 409 `work_order_not_editable`;
+  422 `validation_error`, `invalid_item_code`, `na_not_allowed`. Orden en el PUT: 401/403 de rol y
+  422 de forma (FastAPI) -> 404 OT -> 404 plantilla -> 403 -> 409 -> 422 de ítems.

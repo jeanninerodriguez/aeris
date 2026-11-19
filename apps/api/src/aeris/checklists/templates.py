@@ -18,8 +18,11 @@ from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from aeris.config import get_settings
+from aeris.models import Equipment, WoEquipment, WorkOrder
 
 # Tipos de respuesta admitidos en esta fase. `numero` y `texto` (Definición, sección 11) no tienen
 # ítems todavía: se añadirán cuando una plantilla los necesite.
@@ -30,6 +33,10 @@ _CODE = re.compile(r"[a-z][a-z0-9_]*")
 # Plantilla vigente por tipo de OT. Hoy la ÚNICA plantilla que existe es split_preventivo v1 (OT
 # preventiva). Para otros tipos no hay plantilla: se añadirá cuando el técnico experto las revise.
 _CURRENT: dict[str, tuple[str, int]] = {"preventive": ("split_preventivo", 1)}
+
+
+# Tipologías de equipo para las que existe plantilla. Hoy solo el split de pared.
+SUPPORTED_TYPOLOGIES = frozenset({"wall_split"})
 
 
 class TemplateNotFoundError(LookupError):
@@ -120,3 +127,29 @@ def current_template(work_order_type: str) -> ChecklistTemplate:
     except KeyError:
         raise TemplateNotFoundError(f"sin plantilla para el tipo {work_order_type}") from None
     return load_template(code, version)
+
+
+def template_for_work_order(session: Session, work_order: WorkOrder) -> ChecklistTemplate:
+    """Plantilla vigente que corresponde a una OT, o TemplateNotFoundError si no tiene checklist.
+
+    ÚNICA regla de plantilla (decisión de la fundadora): split_preventivo v1 se aplica solo si
+    la OT tiene `has_checklist`, es preventiva y TODOS sus equipos (al menos uno) son de una
+    tipología de `SUPPORTED_TYPOLOGIES`. En cualquier otro caso no hay checklist (la API
+    responde 404 `checklist_not_found`). La usan GET y PUT del checklist y, después, el envío (T6).
+    Si la OT ya tiene fila en `wo_checklist`, la versión que se lee es la guardada, no esta.
+
+    Pendiente de E5: plantillas de otros tipos de OT y de otras tipologías de equipo, y checklist
+    por equipo (en V0 hay uno por OT).
+    """
+    if not work_order.has_checklist or work_order.type != "preventive":
+        raise TemplateNotFoundError("la OT no lleva checklist")
+    typologies = set(
+        session.scalars(
+            select(Equipment.typology)
+            .join(WoEquipment, WoEquipment.equipment_id == Equipment.id)
+            .where(WoEquipment.work_order_id == work_order.id)
+        )
+    )
+    if not typologies or not typologies <= SUPPORTED_TYPOLOGIES:
+        raise TemplateNotFoundError("equipos sin plantilla")
+    return current_template(work_order.type)

@@ -1,6 +1,44 @@
 {
   "components": {
     "schemas": {
+      "AnswerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "item_code": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Item Code",
+            "type": "string"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation"
+          },
+          "result": {
+            "enum": [
+              "ok",
+              "incident",
+              "na"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_code",
+          "result"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
       "AssignBody": {
         "additionalProperties": false,
         "properties": {
@@ -20,6 +58,184 @@
           "scheduled_date"
         ],
         "title": "AssignBody",
+        "type": "object"
+      },
+      "ChecklistItemOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/ItemLabel"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "response_type": {
+            "enum": [
+              "ok_incidencia",
+              "ok_incidencia_na"
+            ],
+            "title": "Response Type",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ok",
+                  "incident",
+                  "na"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "response_type",
+          "required",
+          "result",
+          "observation"
+        ],
+        "title": "ChecklistItemOut",
+        "type": "object"
+      },
+      "ChecklistOut": {
+        "properties": {
+          "air_speed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Speed Ms"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "return_air_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Air Temp C"
+          },
+          "supply_air_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Air Temp C"
+          },
+          "template_code": {
+            "title": "Template Code",
+            "type": "string"
+          },
+          "template_version": {
+            "title": "Template Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "template_code",
+          "template_version",
+          "items",
+          "supply_air_temp_c",
+          "return_air_temp_c",
+          "air_speed_ms"
+        ],
+        "title": "ChecklistOut",
+        "type": "object"
+      },
+      "ChecklistSave": {
+        "additionalProperties": false,
+        "description": "Guardado parcial: se asigna lo enviado y lo demás queda igual.\n\nUna medición ausente no se toca; presente se asigna; `null` la borra.",
+        "properties": {
+          "air_speed_ms": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Speed Ms"
+          },
+          "answers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AnswerIn"
+            },
+            "maxItems": 50,
+            "title": "Answers",
+            "type": "array"
+          },
+          "return_air_temp_c": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Air Temp C"
+          },
+          "supply_air_temp_c": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Air Temp C"
+          }
+        },
+        "title": "ChecklistSave",
         "type": "object"
       },
       "CustomerCreate": {
@@ -924,6 +1140,24 @@
           "city"
         ],
         "title": "InstallationSummary",
+        "type": "object"
+      },
+      "ItemLabel": {
+        "properties": {
+          "en": {
+            "title": "En",
+            "type": "string"
+          },
+          "es": {
+            "title": "Es",
+            "type": "string"
+          }
+        },
+        "required": [
+          "es",
+          "en"
+        ],
+        "title": "ItemLabel",
         "type": "object"
       },
       "LoginRequest": {
@@ -2836,6 +3070,170 @@
         "summary": "Ver una orden de trabajo con cliente, instalación y equipos reducidos",
         "tags": [
           "work_orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{work_order_id}/checklist": {
+      "get": {
+        "operationId": "get_checklist_api_v1_work_orders__work_order_id__checklist_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Work Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "forbidden o csrf_failed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "work_order_not_found o checklist_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver el checklist de la OT (esqueleto vacío si aún no se ha guardado nada)",
+        "tags": [
+          "checklists"
+        ]
+      },
+      "put": {
+        "operationId": "save_checklist_api_v1_work_orders__work_order_id__checklist_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Work Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "forbidden o csrf_failed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "work_order_not_found o checklist_not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "work_order_not_editable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "validation_error, invalid_item_code o na_not_allowed"
+          }
+        },
+        "summary": "Guardar respuestas y mediciones (parcial e idempotente; solo el técnico asignado)",
+        "tags": [
+          "checklists"
         ]
       }
     },
