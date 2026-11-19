@@ -17,7 +17,7 @@ export type ClassifyOptions = {
   taxIdConflict?: boolean;
 };
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
+export function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : undefined;
@@ -25,7 +25,7 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
 
 // Forma de la API (apps/api/src/aeris/errors.py): {"error": {code, message, request_id, fields?}},
 // con fields = [{loc: ["body", "campo"], message}].
-function errorOf(body: unknown): Record<string, unknown> | undefined {
+export function errorOf(body: unknown): Record<string, unknown> | undefined {
   return asRecord(asRecord(body)?.error);
 }
 

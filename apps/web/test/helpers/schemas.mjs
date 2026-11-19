@@ -66,3 +66,20 @@ export const assignSchema = z.object({
   scheduled_date: z.iso.date(),
   technician_id: z.uuid(),
 });
+
+// Réplica de SaveChecklistApiV1WorkOrdersWorkOrderIdChecklistPutBody (checklists.zod.ts).
+export const checklistSaveSchema = z.object({
+  air_speed_ms: z.union([z.number().min(0).max(100), z.null()]).optional(),
+  answers: z
+    .array(
+      z.object({
+        item_code: z.string().min(1).max(100),
+        observation: z.union([z.string().max(2000), z.null()]).optional(),
+        result: z.enum(["ok", "incident", "na"]),
+      }),
+    )
+    .max(50)
+    .default([]),
+  return_air_temp_c: z.union([z.number().min(-100).max(100), z.null()]).optional(),
+  supply_air_temp_c: z.union([z.number().min(-100).max(100), z.null()]).optional(),
+});
