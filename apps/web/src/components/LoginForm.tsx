@@ -62,7 +62,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-busy={submitting} className="mt-6 space-y-4">
+    <form method="post" onSubmit={onSubmit} noValidate aria-busy={submitting} className="mt-6 space-y-4">
       {formError && (
         <div
           role="alert"
