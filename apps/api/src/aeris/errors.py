@@ -37,15 +37,28 @@ class ErrorResponse(BaseModel):
     error: ErrorDetail
 
 
+class ChecklistIncompleteDetail(ErrorDetail):
+    """Error 422 `checklist_incomplete` de submit: qué falta, solo códigos y nombres de campo."""
+
+    missing_items: list[str]
+    missing_measurements: list[str]
+
+
+class ChecklistIncompleteResponse(BaseModel):
+    error: ChecklistIncompleteDetail
+
+
 class ApiError(StarletteHTTPException):
     """Error con código estable para el frontend (que lo traduce con sus catálogos).
 
     `message` repite el código: nunca lleva frases ni detalles internos.
     """
 
-    def __init__(self, status_code: int, code: str) -> None:
+    def __init__(self, status_code: int, code: str, extra: dict[str, Any] | None = None) -> None:
         super().__init__(status_code=status_code, detail=code)
         self.code = code
+        # Claves adicionales dentro de "error" (solo datos estructurados, nunca frases).
+        self.extra = extra
 
 
 def error_response(
@@ -63,7 +76,8 @@ async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     exc = cast(StarletteHTTPException, exc)
     code = exc.code if isinstance(exc, ApiError) else _CODES.get(exc.status_code, "http_error")
     message = exc.detail if isinstance(exc.detail, str) else code
-    return error_response(exc.status_code, code, message)
+    extra = exc.extra if isinstance(exc, ApiError) else None
+    return error_response(exc.status_code, code, message, extra)
 
 
 async def _validation_error(_: Request, exc: Exception) -> JSONResponse:

@@ -114,6 +114,27 @@ def _to_decimal(value: float | None) -> Decimal | None:
     return Decimal(int(value)) if value.is_integer() else Decimal(repr(value))
 
 
+def missing_for_submit(
+    session: Session, work_order: WorkOrder
+) -> tuple[list[str], list[str]] | None:
+    """Qué falta para enviar la OT (T6): (ítems `required` sin respuesta, mediciones a NULL).
+
+    None si la OT no lleva checklist (misma regla que GET y PUT, `template_for_work_order`). Si lo
+    lleva, usa la plantilla de la fila guardada o la vigente si aún no hay fila. Ítems en el orden
+    de la plantilla y mediciones en el de `MEASUREMENTS`. La OT debe llegar ya bloqueada.
+    """
+    try:
+        current = template_for_work_order(session, work_order)
+    except TemplateNotFoundError:
+        return None
+    row = _checklist_row(session, work_order)
+    template = _template_of(row, current)
+    answered = _answers(session, work_order)
+    items = [i.code for i in template.items if i.required and i.code not in answered]
+    measurements = [name for name in MEASUREMENTS if row is None or getattr(row, name) is None]
+    return items, measurements
+
+
 def can_write(user: CurrentUser, work_order: WorkOrder) -> bool:
     """Solo escribe el técnico asignado (con rol técnico)."""
     return "technician" in user.roles and work_order.assigned_technician_id == user.user_id

@@ -25,6 +25,7 @@ import type {
 
 import type {
   AssignBody,
+  ChecklistIncompleteResponse,
   ErrorResponse,
   HTTPValidationError,
   ListWorkOrdersApiV1WorkOrdersGetParams,
@@ -998,7 +999,7 @@ export type submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostResponse409 = {
 }
 
 export type submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostResponse422 = {
-  data: HTTPValidationError
+  data: ChecklistIncompleteResponse
   status: 422
 }
 
@@ -1046,7 +1047,7 @@ export const submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost = async (work
 
 export const getSubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationKey = () => ['submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost'] as const;
 
-export const getSubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationOptions = <TError = ErrorResponse | HTTPValidationError,
+export const getSubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationOptions = <TError = ErrorResponse | ChecklistIncompleteResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost>>, TError,SubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost>>, TError,SubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationVariables, TContext> => {
 
@@ -1075,13 +1076,13 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type SubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationResult = NonNullable<Awaited<ReturnType<typeof submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost>>>
 
-    export type SubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationError = ErrorResponse | HTTPValidationError
+    export type SubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationError = ErrorResponse | ChecklistIncompleteResponse
     export type SubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationVariables = {workOrderId: string}
 
     /**
  * @summary Enviar a aprobación (T6, solo el técnico asignado)
  */
-export const useSubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost = <TError = ErrorResponse | HTTPValidationError,
+export const useSubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost = <TError = ErrorResponse | ChecklistIncompleteResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost>>, TError,SubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPost>>,

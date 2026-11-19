@@ -41,7 +41,7 @@ def _order(session: Session, wo_id: str) -> WorkOrder:
 
 
 def test_supported_typologies_constant() -> None:
-    assert frozenset({"wall_split"}) == SUPPORTED_TYPOLOGIES
+    assert frozenset({"wall_split", "cassette"}) == SUPPORTED_TYPOLOGIES
 
 
 def test_two_wall_splits_get_the_template(tadmin: Engine, tenant_session: Session) -> None:
@@ -60,15 +60,15 @@ def _case_corrective(admin: Engine) -> str:
     return insert_work_order(admin, split_site(admin), type="corrective")
 
 
-def _case_cassette(admin: Engine) -> str:
+def _case_ducted(admin: Engine) -> str:
     site = split_site(admin)
-    set_typology(admin, site.equipment, "cassette")
+    set_typology(admin, site.equipment, "ducted")
     return insert_work_order(admin, site)
 
 
 def _case_mixed(admin: Engine) -> str:
     site = split_site(admin, equipment_count=2)
-    set_typology(admin, site.equipment[1:], "cassette")
+    set_typology(admin, site.equipment[1:], "ducted")
     return insert_work_order(admin, site)
 
 
@@ -79,7 +79,7 @@ def _case_no_equipment(admin: Engine) -> str:
 CASES = [
     _case_without_checklist,
     _case_corrective,
-    _case_cassette,
+    _case_ducted,
     _case_mixed,
     _case_no_equipment,
 ]

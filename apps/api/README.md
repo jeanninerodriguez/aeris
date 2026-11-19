@@ -27,8 +27,9 @@ uv run python scripts/submit_work_order_dev.py <id-de-la-OT>
 ```
 
 `submit_work_order_dev.py` entra como `tecnico@demo-a.test` por la API (contraseña `SEED_PASSWORD_TECHNICIAN`),
-solo con `AERIS_ENV=local` y URL de loopback, y siempre cierra la sesión. No comprueba checklist, fotos ni
-firma: `submit` todavía no los exige (llegan con S5 a S7).
+solo con `AERIS_ENV=local` y URL de loopback, y siempre cierra la sesión. Si la OT lleva checklist, antes
+de enviar lo rellena (todos los ítems en `ok` y las tres mediciones); no cubre fotos, firma ni próxima
+acción: `submit` todavía no los exige (llegan con S5 a S7).
 
 La API conecta como `aeris_app` y Alembic como `aeris_owner` (`AERIS_*` del `.env`); `POSTGRES_*`
 (superusuario) solo lo usa `provision_roles.py`. Los tests de migraciones y aislamiento usan
@@ -88,7 +89,8 @@ completo (`ChecklistOut`: `template_code`, `template_version`, `items` en el ord
 `supply_air_temp_c`, `return_air_temp_c`, `air_speed_ms`).
 
 - **Plantilla** (`template_for_work_order`, única regla): `split_preventivo` v1 solo si la OT tiene
-  `has_checklist`, es preventiva y todos sus equipos (al menos uno) son `wall_split`. Si no, 404
+  `has_checklist`, es preventiva y todos sus equipos (al menos uno) son `wall_split` o `cassette` (`ducted` queda fuera: puede ser de
+  agua; plantilla propia pendiente de E5). Si no, 404
   `checklist_not_found`.
 - **GET**: admin y gerente leen cualquier OT de su empresa; el técnico, solo las suyas y en cualquier
   estado. Sin fila guardada devuelve el esqueleto vacío de la plantilla vigente sin escribir nada. Si
@@ -101,6 +103,11 @@ completo (`ChecklistOut`: `template_code`, `template_version`, `items` en el ord
   Si el cuerpo no cambia nada no se escribe nada ni se audita; si cambia algo, una fila de auditoría
   `checklist.save` con ítems y mediciones cambiados, sin textos libres. El primer PUT con cambios crea
   la fila fijando la versión vigente. Solo escribe el técnico asignado, y con la OT en ejecución.
+- **Submit (T6)**: `POST /work-orders/{id}/transitions/submit` exige, si la OT lleva checklist, todos
+  los ítems `required` respondidos y las tres mediciones no nulas. Si falta algo: 422
+  `checklist_incomplete` con `error.missing_items` (códigos, en el orden de la plantilla) y
+  `error.missing_measurements` (nombres de campo, en el orden de las mediciones). Sin plantilla, submit
+  no cambia. Se evalúa tras el bloqueo de la OT y los controles 403 y 409; un 422 no cambia nada.
 - **Pendiente de E5:** si una fila `wo_checklist` guarda una versión de plantilla cuyo archivo ya no
   existe, `load_template` lanza `TemplateNotFoundError` y la API responde 500 genérico. Es un dato
   corrupto, no un caso de uso; se decide su respuesta en E5.

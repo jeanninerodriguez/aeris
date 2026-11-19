@@ -6,6 +6,11 @@ aprobación automática (T8) llegan en etapas posteriores.
 
 Orden de comprobaciones de `apply_transition`: actor (403) -> estado de partida (409) -> datos de
 la acción (404/422). El rol general de cada acción lo exige el router antes de cargar la OT.
+
+Submit (T6): si la OT tiene plantilla de checklist, exige los ítems `required` respondidos y las
+tres mediciones no nulas; si falta algo, 422 `checklist_incomplete` con `missing_items` y
+`missing_measurements`. Se evalúa dentro de la transición, tras el FOR UPDATE de la OT y tras los
+controles 403 y 409, y un 422 no cambia nada. Sin plantilla, submit se comporta como antes.
 """
 
 import uuid
@@ -18,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aeris.auth.deps import CurrentUser
+from aeris.checklists.service import missing_for_submit
 from aeris.errors import ApiError
 from aeris.models import AppUser, WorkOrder
 
@@ -60,7 +66,15 @@ def _start(_s: Session, _w: WorkOrder, _p: Params, now: datetime) -> dict[str, A
     return {"started_at": now}
 
 
-def _submit(_s: Session, _w: WorkOrder, _p: Params, now: datetime) -> dict[str, Any]:
+def _submit(session: Session, wo: WorkOrder, _p: Params, now: datetime) -> dict[str, Any]:
+    # Checklist completo (si la OT lo lleva). Corre tras el FOR UPDATE y los controles 403 y 409.
+    gaps = missing_for_submit(session, wo)
+    if gaps is not None and (gaps[0] or gaps[1]):
+        raise ApiError(
+            422,
+            "checklist_incomplete",
+            {"missing_items": gaps[0], "missing_measurements": gaps[1]},
+        )
     # Tras una subsanación, al reenviar se cierran los bloques desbloqueados.
     return {"submitted_at": now, "unlocked_blocks": []}
 

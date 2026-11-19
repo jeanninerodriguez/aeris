@@ -60,6 +60,64 @@
         "title": "AssignBody",
         "type": "object"
       },
+      "ChecklistIncompleteDetail": {
+        "description": "Error 422 `checklist_incomplete` de submit: qué falta, solo códigos y nombres de campo.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "missing_items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Items",
+            "type": "array"
+          },
+          "missing_measurements": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Measurements",
+            "type": "array"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "missing_items",
+          "missing_measurements"
+        ],
+        "title": "ChecklistIncompleteDetail",
+        "type": "object"
+      },
+      "ChecklistIncompleteResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ChecklistIncompleteDetail"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ChecklistIncompleteResponse",
+        "type": "object"
+      },
       "ChecklistItemOut": {
         "properties": {
           "code": {
@@ -3659,11 +3717,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ChecklistIncompleteResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "checklist_incomplete: ítems obligatorios o mediciones sin rellenar"
           }
         },
         "summary": "Enviar a aprobación (T6, solo el técnico asignado)",

@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Query
 
 from aeris.audit.log import record_audit
 from aeris.auth.deps import Clock, CurrentUser, get_clock, require_roles
-from aeris.errors import ErrorResponse
+from aeris.errors import ChecklistIncompleteResponse, ErrorResponse
 from aeris.pagination import Pagination
 from aeris.tenancy import TenantSession
 from aeris.work_orders import service
@@ -177,7 +177,13 @@ def start(
     "/{work_order_id}/transitions/submit",
     response_model=WorkOrderDetail,
     summary="Enviar a aprobación (T6, solo el técnico asignado)",
-    responses=TRANSITION_RESPONSES,
+    responses={
+        **TRANSITION_RESPONSES,
+        422: {
+            "model": ChecklistIncompleteResponse,
+            "description": "checklist_incomplete: ítems obligatorios o mediciones sin rellenar",
+        },
+    },
 )
 def submit(
     work_order_id: uuid.UUID,

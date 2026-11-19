@@ -35,8 +35,10 @@ _CODE = re.compile(r"[a-z][a-z0-9_]*")
 _CURRENT: dict[str, tuple[str, int]] = {"preventive": ("split_preventivo", 1)}
 
 
-# Tipologías de equipo para las que existe plantilla. Hoy solo el split de pared.
-SUPPORTED_TYPOLOGIES = frozenset({"wall_split"})
+# Tipologías de equipo para las que existe plantilla: split de pared y cassette. El técnico experto
+# validó el cassette el 19/11/2026 con los mismos 9 puntos de la plantilla. `ducted` queda fuera:
+# puede ser de agua y no tener unidad exterior; su plantilla propia está pendiente de E5.
+SUPPORTED_TYPOLOGIES = frozenset({"wall_split", "cassette"})
 
 
 class TemplateNotFoundError(LookupError):
@@ -119,7 +121,7 @@ def current_template(work_order_type: str) -> ChecklistTemplate:
 
     Pendiente de E5:
     - Plantillas de otros tipos de OT y de equipo: `corrective`, `installation` y los equipos que
-      no son split hoy lanzan TemplateNotFoundError.
+      no son split de pared ni cassette (p. ej. `ducted`) hoy lanzan TemplateNotFoundError.
     - Checklist por equipo: en V0 hay uno por OT (UNIQUE tenant_id, work_order_id).
     """
     try:
@@ -134,8 +136,9 @@ def template_for_work_order(session: Session, work_order: WorkOrder) -> Checklis
 
     ÚNICA regla de plantilla (decisión de la fundadora): split_preventivo v1 se aplica solo si
     la OT tiene `has_checklist`, es preventiva y TODOS sus equipos (al menos uno) son de una
-    tipología de `SUPPORTED_TYPOLOGIES`. En cualquier otro caso no hay checklist (la API
-    responde 404 `checklist_not_found`). La usan GET y PUT del checklist y, después, el envío (T6).
+    tipología de `SUPPORTED_TYPOLOGIES` (split de pared o cassette). En cualquier otro caso no hay
+    checklist (la API responde 404 `checklist_not_found`). La usan GET y PUT del checklist y el
+    envío (T6, `missing_for_submit`).
     Si la OT ya tiene fila en `wo_checklist`, la versión que se lee es la guardada, no esta.
 
     Pendiente de E5: plantillas de otros tipos de OT y de otras tipologías de equipo, y checklist

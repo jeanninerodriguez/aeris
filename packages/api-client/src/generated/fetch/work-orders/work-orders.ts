@@ -6,6 +6,7 @@
  */
 import type {
   AssignBody,
+  ChecklistIncompleteResponse,
   ErrorResponse,
   HTTPValidationError,
   ListWorkOrdersApiV1WorkOrdersGetParams,
@@ -557,7 +558,7 @@ export type submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostResponse409 = {
 }
 
 export type submitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostResponse422 = {
-  data: HTTPValidationError
+  data: ChecklistIncompleteResponse
   status: 422
 }
 
