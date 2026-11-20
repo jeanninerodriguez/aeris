@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { ChecklistOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { SaveChecklistApiV1WorkOrdersWorkOrderIdChecklistPutBody } from "@aeris/api-client/zod";
 import { Button } from "@/components/Button";
@@ -24,6 +24,7 @@ import { classifyChecklistResponse } from "@/lib/checklist-response";
 import { checklistLabel, formatMeasurement } from "@/lib/checklist-form";
 import { postRaw } from "@/lib/submit";
 import { ChecklistReadOnly } from "./ChecklistReadOnly";
+import { SubmitWorkOrderButton } from "./SubmitWorkOrderButton";
 
 type Props = {
   workOrderId: string;
@@ -38,8 +39,11 @@ const CHOICE_ON = "border-action bg-action text-on-action";
 const CHOICE_OFF = "border-border-control bg-surface-raised text-ink";
 
 // Editable solo con la OT en ejecución; en cualquier otro estado, lectura de lo guardado.
+// El botón de enviar a aprobación vive aquí (siempre montado) para que su aviso de éxito sobreviva
+// cuando la OT pasa a pending_approval y el formulario se sustituye por la lectura.
 export function ChecklistSection({ workOrderId, status, checklist }: Readonly<Props>) {
   const t = useTranslations("Checklist");
+  const [dirty, setDirty] = useState(false);
   return (
     <section className="mt-8" aria-labelledby="checklist-title">
       <h2 id="checklist-title" className="font-heading text-lg font-semibold">
@@ -47,10 +51,18 @@ export function ChecklistSection({ workOrderId, status, checklist }: Readonly<Pr
       </h2>
       <div className="mt-3">
         {status === "in_progress" ? (
-          <ChecklistForm workOrderId={workOrderId} checklist={checklist} />
+          <ChecklistForm workOrderId={workOrderId} checklist={checklist} onDirtyChange={setDirty} />
         ) : (
           <ChecklistReadOnly checklist={checklist} />
         )}
+      </div>
+      <div className="mt-6">
+        <SubmitWorkOrderButton
+          workOrderId={workOrderId}
+          status={status}
+          checklist={checklist}
+          hasUnsavedChanges={status === "in_progress" && dirty}
+        />
       </div>
     </section>
   );
@@ -65,7 +77,24 @@ function initialAnswers(checklist: ChecklistOut): Record<string, ChecklistAnswer
   );
 }
 
-function ChecklistForm({ workOrderId, checklist }: Readonly<Omit<Props, "status">>) {
+// Lo editable del formulario, normalizado para compararlo con lo último guardado.
+function snapshot(answers: Record<string, ChecklistAnswerValues>, measurements: Record<MeasurementField, string>): string {
+  return JSON.stringify([
+    Object.keys(answers)
+      .sort()
+      .map((code) => {
+        const { result, observation } = answers[code]!;
+        return [code, result, result === "incident" ? observation.trim() : ""];
+      }),
+    MEASUREMENT_FIELDS.map((field) => measurements[field].trim()),
+  ]);
+}
+
+function ChecklistForm({
+  workOrderId,
+  checklist,
+  onDirtyChange,
+}: Readonly<Omit<Props, "status"> & { onDirtyChange: (dirty: boolean) => void }>) {
   const t = useTranslations("Checklist");
   const common = useTranslations("Errors");
   const locale = useLocale();
@@ -77,6 +106,10 @@ function ChecklistForm({ workOrderId, checklist }: Readonly<Omit<Props, "status"
     return_air_temp_c: formatMeasurement(checklist.return_air_temp_c),
     air_speed_ms: formatMeasurement(checklist.air_speed_ms),
   }));
+  // Instantánea de lo último guardado: se renueva tras un guardado correcto.
+  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshot(answers, measurements));
+  const dirty = snapshot(answers, measurements) !== savedSnapshot;
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   const [errors, setErrors] = useState<ChecklistErrors>({});
   const [error, setError] = useState<ErrorKind | null>(null);
   const [saved, setSaved] = useState(false);
@@ -118,6 +151,7 @@ function ChecklistForm({ workOrderId, checklist }: Readonly<Omit<Props, "status"
 
     inFlight.current = true;
     setSubmitting(true);
+    const sentSnapshot = snapshot(answers, measurements);
     const raw = await postRaw(
       `/api/v1/work-orders/${workOrderId}/checklist`,
       result.data,
@@ -140,6 +174,7 @@ function ChecklistForm({ workOrderId, checklist }: Readonly<Omit<Props, "status"
         case "ok":
           refresh = true;
           setSaved(true);
+          setSavedSnapshot(sentSnapshot);
           for (const field of MEASUREMENT_FIELDS) {
             if (field in result.data) savedMeasurements.current[field] = result.data[field] as number | null;
           }

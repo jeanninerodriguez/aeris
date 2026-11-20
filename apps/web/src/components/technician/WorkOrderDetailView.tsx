@@ -7,6 +7,7 @@ import { formatPlainDate } from "@/lib/format-date";
 import { canStartWorkOrder, statusTone } from "@/lib/my-work-orders";
 import { ChecklistSection } from "./ChecklistSection";
 import { StartWorkOrderButton } from "./StartWorkOrderButton";
+import { SubmitWorkOrderButton } from "./SubmitWorkOrderButton";
 
 // `checklist` es null (o falta) si la OT no tiene checklist: entonces no hay sección.
 type Props = { workOrder: WorkOrderDetail; userId: string; checklist?: ChecklistOut | null };
@@ -72,8 +73,12 @@ export function WorkOrderDetailView({ workOrder, userId, checklist = null }: Rea
         </div>
       )}
 
-      {checklist && (
+      {checklist ? (
         <ChecklistSection workOrderId={workOrder.id} status={workOrder.status} checklist={checklist} />
+      ) : (
+        <div className="mt-6">
+          <SubmitWorkOrderButton workOrderId={workOrder.id} status={workOrder.status} />
+        </div>
       )}
     </div>
   );

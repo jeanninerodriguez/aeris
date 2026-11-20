@@ -390,6 +390,19 @@
         "server_error": "No hemos podido iniciar la intervención. Inténtalo de nuevo en unos minutos.",
         "offline": "Sin conexión. Para iniciar la intervención necesitas señal; vuelve a intentarlo cuando la recuperes."
       }
+    },
+    "submit": {
+      "label": "Enviar a aprobación",
+      "submitting": "Enviando…",
+      "success": "Enviada a aprobación",
+      "unsaved": "Guarda el checklist antes de enviar",
+      "missingTitle": "Antes de enviar, completa lo que falta:",
+      "unknownItem": "Hay un punto del checklist sin completar.",
+      "errors": {
+        "conflict": "La OT ya no está en ejecución.",
+        "server_error": "No hemos podido enviar la orden a aprobación. Inténtalo de nuevo en unos minutos.",
+        "offline": "Sin conexión. Para enviar a aprobación necesitas señal; vuelve a intentarlo cuando la recuperes."
+      }
     }
   },
   "Checklist": {

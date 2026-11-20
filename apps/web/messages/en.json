@@ -390,6 +390,19 @@
         "server_error": "We couldn’t start the work. Please try again in a few minutes.",
         "offline": "No connection. You need a signal to start the work; try again when it comes back."
       }
+    },
+    "submit": {
+      "label": "Send for approval",
+      "submitting": "Sending…",
+      "success": "Sent for approval",
+      "unsaved": "Save the checklist before sending",
+      "missingTitle": "Before sending, complete what is missing:",
+      "unknownItem": "A checklist item is not completed.",
+      "errors": {
+        "conflict": "The work order is no longer in progress.",
+        "server_error": "We couldn’t send the work order for approval. Please try again in a few minutes.",
+        "offline": "No connection. You need a signal to send for approval; try again when it comes back."
+      }
     }
   },
   "Checklist": {
