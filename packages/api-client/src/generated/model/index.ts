@@ -52,6 +52,8 @@ export * from './meResponse';
 export * from './meResponseRolesItem';
 export * from './requestFixBody';
 export * from './requestFixBodyUnlockedBlocksItem';
+export * from './signatureCreate';
+export * from './signatureOut';
 export * from './technicianOut';
 export * from './tenantOut';
 export * from './userOut';

@@ -1299,6 +1299,65 @@
         "title": "RequestFixBody",
         "type": "object"
       },
+      "SignatureCreate": {
+        "additionalProperties": false,
+        "description": "Cuerpo del POST. Los hashes y la fecha los calcula siempre el servidor.",
+        "properties": {
+          "signature_png": {
+            "description": "PNG de la firma en base64 estricto (hasta 200 KiB una vez decodificado)",
+            "maxLength": 273068,
+            "title": "Signature Png",
+            "type": "string"
+          },
+          "signer_name": {
+            "description": "Quien firma por el cliente (1-120 caracteres)",
+            "title": "Signer Name",
+            "type": "string"
+          },
+          "signer_role": {
+            "description": "Cargo o relación con el titular (1-120)",
+            "title": "Signer Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "signer_name",
+          "signer_role",
+          "signature_png"
+        ],
+        "title": "SignatureCreate",
+        "type": "object"
+      },
+      "SignatureOut": {
+        "description": "Resumen de la firma. Nunca incluye la imagen ni la instantánea.",
+        "properties": {
+          "signed_at": {
+            "format": "date-time",
+            "title": "Signed At",
+            "type": "string"
+          },
+          "signer_name": {
+            "title": "Signer Name",
+            "type": "string"
+          },
+          "signer_role": {
+            "title": "Signer Role",
+            "type": "string"
+          },
+          "snapshot_sha256": {
+            "title": "Snapshot Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "signed_at",
+          "signer_name",
+          "signer_role",
+          "snapshot_sha256"
+        ],
+        "title": "SignatureOut",
+        "type": "object"
+      },
       "TechnicianOut": {
         "properties": {
           "id": {
@@ -3295,6 +3354,170 @@
         ]
       }
     },
+    "/api/v1/work-orders/{work_order_id}/signature": {
+      "get": {
+        "operationId": "get_signature_api_v1_work_orders__work_order_id__signature_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Work Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignatureOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "forbidden o csrf_failed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "work_order_not_found o signature_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver el resumen de la firma de la OT (sin imagen ni instantánea)",
+        "tags": [
+          "signatures"
+        ]
+      },
+      "post": {
+        "operationId": "sign_work_order_api_v1_work_orders__work_order_id__signature_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Work Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignatureCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignatureOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "forbidden o csrf_failed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "work_order_not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "already_signed o work_order_not_editable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistIncompleteResponse"
+                }
+              }
+            },
+            "description": "checklist_incomplete (ítems o mediciones sin rellenar), invalid_signature_image o validation_error (nombre, cargo o cuerpo no válidos)"
+          }
+        },
+        "summary": "Firmar la OT en nombre del cliente (solo el técnico asignado, OT en ejecución)",
+        "tags": [
+          "signatures"
+        ]
+      }
+    },
     "/api/v1/work-orders/{work_order_id}/transitions/approve": {
       "post": {
         "operationId": "approve_api_v1_work_orders__work_order_id__transitions_approve_post",
@@ -3721,7 +3944,7 @@
                 }
               }
             },
-            "description": "checklist_incomplete: ítems obligatorios o mediciones sin rellenar"
+            "description": "checklist_incomplete (ítems obligatorios o mediciones sin rellenar) o signature_missing (la OT no está firmada; se evalúa después del checklist)"
           }
         },
         "summary": "Enviar a aprobación (T6, solo el técnico asignado)",
