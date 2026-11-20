@@ -9,8 +9,10 @@ la acción (404/422). El rol general de cada acción lo exige el router antes de
 
 Submit (T6): si la OT tiene plantilla de checklist, exige los ítems `required` respondidos y las
 tres mediciones no nulas; si falta algo, 422 `checklist_incomplete` con `missing_items` y
-`missing_measurements`. Se evalúa dentro de la transición, tras el FOR UPDATE de la OT y tras los
-controles 403 y 409, y un 422 no cambia nada. Sin plantilla, submit se comporta como antes.
+`missing_measurements`. Después exige que la OT esté firmada (`wo_signature`); si no, 422
+`signature_missing`. Se evalúa dentro de la transición, tras el FOR UPDATE de la OT y tras los
+controles 403 y 409, y un 422 no cambia nada. Sin plantilla se omite solo el chequeo del checklist;
+la firma se exige siempre.
 """
 
 import uuid
@@ -26,6 +28,7 @@ from aeris.auth.deps import CurrentUser
 from aeris.checklists.service import missing_for_submit
 from aeris.errors import ApiError
 from aeris.models import AppUser, WorkOrder
+from aeris.signatures.service import has_signature
 
 Params = dict[str, Any]
 Builder = Callable[[Session, WorkOrder, Params, datetime], dict[str, Any]]
@@ -75,6 +78,9 @@ def _submit(session: Session, wo: WorkOrder, _p: Params, now: datetime) -> dict[
             "checklist_incomplete",
             {"missing_items": gaps[0], "missing_measurements": gaps[1]},
         )
+    # Firma (POST /work-orders/{id}/signature): sin ella no se envía. Va después del checklist.
+    if not has_signature(session, wo):
+        raise ApiError(422, "signature_missing")
     # Tras una subsanación, al reenviar se cierran los bloques desbloqueados.
     return {"submitted_at": now, "unlocked_blocks": []}
 

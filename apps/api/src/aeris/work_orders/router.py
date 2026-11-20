@@ -181,7 +181,10 @@ def start(
         **TRANSITION_RESPONSES,
         422: {
             "model": ChecklistIncompleteResponse,
-            "description": "checklist_incomplete: ítems obligatorios o mediciones sin rellenar",
+            "description": (
+                "checklist_incomplete (ítems obligatorios o mediciones sin rellenar) o "
+                "signature_missing (la OT no está firmada; se evalúa después del checklist)"
+            ),
         },
     },
 )

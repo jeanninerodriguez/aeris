@@ -31,6 +31,7 @@ from tests.wo_helpers import (
     insert_work_order,
     make_site,
     new_user,
+    sign_work_order,
     transition,
     work_order_row,
 )
@@ -73,11 +74,19 @@ def prepare(
 
 @pytest.mark.parametrize("action", ACTIONS)
 @pytest.mark.parametrize("status", STATUSES)
-def test_every_state_and_action(api: TestClient, tadmin: Engine, status: str, action: str) -> None:
+def test_every_state_and_action(
+    api: TestClient,
+    tadmin: Engine,
+    tfactory: sessionmaker[Session],
+    status: str,
+    action: str,
+) -> None:
     roles = ACTOR_OF[action]
     kind = f"{roles}|assigned" if roles == TECH else roles
     wo, actor, _ = prepare(tadmin, status, kind)
     target_tech = new_user(tadmin, TECH)
+    if (status, action) == ("in_progress", "submit"):
+        sign_work_order(tfactory, wo)  # submit exige la firma
     as_user(api, actor)
     response = transition(api, wo, action, action_body(action, target_tech["id"]))
     row = work_order_row(tadmin, wo)
@@ -161,7 +170,9 @@ SOURCE_OF = {
 
 @pytest.mark.parametrize("kind", list(KINDS))
 @pytest.mark.parametrize("action", ACTIONS)
-def test_role_matrix(api: TestClient, tadmin: Engine, action: str, kind: str) -> None:
+def test_role_matrix(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session], action: str, kind: str
+) -> None:
     status = SOURCE_OF[action]
     spec = KINDS[kind]
     target_tech = new_user(tadmin, TECH)
@@ -173,6 +184,8 @@ def test_role_matrix(api: TestClient, tadmin: Engine, action: str, kind: str) ->
         return
     roles, flag = spec
     wo, actor, _ = prepare(tadmin, status, f"{roles}|{flag}")
+    if action == "submit":
+        sign_work_order(tfactory, wo)  # submit exige la firma
     as_user(api, actor)
     response = transition(api, wo, action, body)
     assert response.status_code == EXPECTED[action][kind], response.text
@@ -304,12 +317,15 @@ def test_assign_never_reads_password_hash_or_credentials(
 # ---- start y submit
 
 
-def test_start_and_submit_fix_timestamps(api: TestClient, tadmin: Engine) -> None:
+def test_start_and_submit_fix_timestamps(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     wo, tech, _ = prepare(tadmin, "assigned", f"{TECH}|assigned")
     as_user(api, tech)
     started = transition(api, wo, "start").json()
     assert (started["status"], started["started_at"]) == ("in_progress", started["started_at"])
     assert started["started_at"] is not None and started["submitted_at"] is None
+    sign_work_order(tfactory, wo)
     submitted = transition(api, wo, "submit").json()
     assert submitted["status"] == "pending_approval"
     assert submitted["submitted_at"] is not None
@@ -378,7 +394,7 @@ def test_request_fix_rejects_the_assigned_technician(api: TestClient, tadmin: En
 
 
 def test_submit_clears_unlocked_blocks_and_records_it_in_the_audit(
-    api: TestClient, tadmin: Engine
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
 ) -> None:
     site = make_site(tadmin)
     tech = new_user(tadmin, TECH)
@@ -387,6 +403,7 @@ def test_submit_clears_unlocked_blocks_and_records_it_in_the_audit(
     body = {"reason": "Faltan datos.", "unlocked_blocks": ["photos", "measurements"]}
     assert transition(api, wo, "request-fix", body).status_code == 200
     assert sorted(work_order_row(tadmin, wo)["unlocked_blocks"]) == ["measurements", "photos"]
+    sign_work_order(tfactory, wo)
     as_user(api, tech)
     response = transition(api, wo, "submit")
     assert response.status_code == 200, response.text
@@ -398,9 +415,10 @@ def test_submit_clears_unlocked_blocks_and_records_it_in_the_audit(
 
 
 def test_submit_without_unlocked_blocks_still_records_the_empty_change(
-    api: TestClient, tadmin: Engine
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
 ) -> None:
     wo, tech, _ = prepare(tadmin, "in_progress", f"{TECH}|assigned")
+    sign_work_order(tfactory, wo)
     as_user(api, tech)
     assert transition(api, wo, "submit").status_code == 200
     change = audit_rows(tadmin, wo)[0]["delta_payload"]["changed"]["unlocked_blocks"]
@@ -463,7 +481,9 @@ def test_request_fix_stores_blocks_and_reason_in_audit(api: TestClient, tadmin: 
     assert (delta["from_status"], delta["to_status"]) == ("pending_approval", "in_progress")
 
 
-def test_full_cycle_with_fix(api: TestClient, tadmin: Engine) -> None:
+def test_full_cycle_with_fix(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     site = make_site(tadmin)
     tech = new_user(tadmin, TECH)
     manager = new_user(tadmin, MANAGER)
@@ -478,6 +498,7 @@ def test_full_cycle_with_fix(api: TestClient, tadmin: Engine) -> None:
     assert transition(api, wo, "assign", action_body("assign", tech["id"])).status_code == 200
     as_user(api, tech)
     assert transition(api, wo, "start").status_code == 200
+    sign_work_order(tfactory, wo)
     assert transition(api, wo, "submit").status_code == 200
     as_user(api, manager)
     assert transition(api, wo, "request-fix", action_body("request-fix")).status_code == 200

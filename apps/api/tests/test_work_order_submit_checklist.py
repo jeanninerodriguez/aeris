@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session, sessionmaker
 
 from tests.checklist_helpers import (
     ITEMS,
@@ -27,6 +28,7 @@ from tests.wo_helpers import (
     insert_work_order,
     make_site,
     new_user,
+    sign_work_order,
     transition,
     work_order_row,
 )
@@ -68,10 +70,13 @@ def status_and_code(response: Any) -> tuple[int, str | None]:
     return response.status_code, body.get("error", {}).get("code")
 
 
-def test_complete_checklist_submits(api: TestClient, tadmin: Engine) -> None:
+def test_complete_checklist_submits(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     wo, tech = in_progress(tadmin)
     as_user(api, tech)
     fill(api, wo)
+    sign_work_order(tfactory, wo)
     response = transition(api, wo, "submit")
     assert response.status_code == 200, response.text
     assert response.json()["status"] == "pending_approval"
@@ -131,17 +136,22 @@ def test_nothing_saved_reports_everything(api: TestClient, tadmin: Engine) -> No
     assert error["missing_measurements"] == list(MEASUREMENTS)
 
 
-def test_na_answer_counts_as_answered(api: TestClient, tadmin: Engine) -> None:
+def test_na_answer_counts_as_answered(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     wo, tech = in_progress(tadmin)
     as_user(api, tech)
     body: dict[str, Any] = {"answers": [answer(c) for c in ITEMS if c != "condensate_pump"]}
     body["answers"].append(answer("condensate_pump", "na"))
     body.update(VALUES)
     assert put(api, wo, body).status_code == 200
+    sign_work_order(tfactory, wo)
     assert transition(api, wo, "submit").status_code == 200
 
 
-def test_without_template_submit_works_as_before(api: TestClient, tadmin: Engine) -> None:
+def test_without_template_submit_works_as_before(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     technician = new_user(tadmin, TECH)
     cases = {
         "ducted": insert_work_order(
@@ -163,17 +173,21 @@ def test_without_template_submit_works_as_before(api: TestClient, tadmin: Engine
     as_user(api, technician)
     for name, wo in cases.items():
         assert api.get(checklist_url(wo)).status_code == 404, name
+        sign_work_order(tfactory, wo)
         response = transition(api, wo, "submit")
         assert response.status_code == 200, (name, response.text)
         assert response.json()["status"] == "pending_approval"
 
 
-def test_cassette_has_checklist_and_submit_requires_it(api: TestClient, tadmin: Engine) -> None:
+def test_cassette_has_checklist_and_submit_requires_it(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     wo, tech = in_progress(tadmin, "cassette")
     as_user(api, tech)
     assert api.get(checklist_url(wo)).status_code == 200
     assert status_and_code(transition(api, wo, "submit")) == (422, "checklist_incomplete")
     fill(api, wo)
+    sign_work_order(tfactory, wo)
     assert transition(api, wo, "submit").status_code == 200
 
 
@@ -184,10 +198,13 @@ def test_wall_split_plus_cassette_has_checklist(api: TestClient, tadmin: Engine)
     assert status_and_code(transition(api, wo, "submit")) == (422, "checklist_incomplete")
 
 
-def test_wall_split_plus_ducted_has_no_checklist(api: TestClient, tadmin: Engine) -> None:
+def test_wall_split_plus_ducted_has_no_checklist(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     wo, tech = in_progress(tadmin, "wall_split", "ducted")
     as_user(api, tech)
     assert api.get(checklist_url(wo)).status_code == 404
+    sign_work_order(tfactory, wo)
     assert transition(api, wo, "submit").status_code == 200
 
 

@@ -4,6 +4,8 @@ import httpx
 
 import submit_work_order_dev as script  # scripts/ está en sys.path por conftest
 from aeris.checklists.schemas import ChecklistSave
+from aeris.signatures.image import decode_signature_image
+from aeris.signatures.schemas import SignatureCreate
 
 
 def test_fill_body_marks_every_item_ok_with_fixed_measurements() -> None:
@@ -29,3 +31,10 @@ def test_error_code_reads_the_standard_error_shape() -> None:
     assert script.error_code(httpx.Response(404, json={"detail": "x"})) is None
     assert script.error_code(httpx.Response(500, content=b"no json")) is None
     assert script.error_code(httpx.Response(404, json={"error": {"code": 5}})) is None
+
+
+def test_dev_signature_png_passes_the_api_validation() -> None:
+    body = script.signature_body()
+    assert decode_signature_image(body["signature_png"]) == script.dev_signature_png()
+    parsed = SignatureCreate.model_validate(body)
+    assert (parsed.signer_name, parsed.signer_role) == ("Técnico demo", "Técnico")

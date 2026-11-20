@@ -18,15 +18,21 @@ Antes de enviar, lee el checklist de la OT (GET). Si la OT lo lleva (200), lo re
 ítems en «ok» y mediciones fijas (PUT) y luego envía; si no lo lleva (404 checklist_not_found),
 envía directamente.
 
-AVISO: submit ya comprueba el checklist, pero todavía NO comprueba fotos, firma ni próxima acción
-(T6 del Documento Maestro); llegan con S5 a S7 y hasta entonces este script no las ejercita.
+Después firma la OT (POST /signature) con el nombre «Técnico demo», el cargo «Técnico» y un PNG
+mínimo generado aquí; si la OT ya estaba firmada (409 already_signed), continúa con el envío.
+
+AVISO: submit ya comprueba el checklist y la firma, pero todavía NO comprueba fotos ni próxima
+acción (T6 del Documento Maestro); llegan en etapas posteriores y este script no las ejercita.
 """
 
 import argparse
+import base64
 import ipaddress
 import os
+import struct
 import sys
 import uuid
+import zlib
 from collections.abc import Mapping, Sequence
 from http.cookies import SimpleCookie
 from typing import Any
@@ -39,6 +45,33 @@ TECHNICIAN_EMAIL = "tecnico@demo-a.test"
 TIMEOUT_S = 10.0
 # Mediciones fijas con las que se rellena el checklist de desarrollo.
 DEV_MEASUREMENTS = {"supply_air_temp_c": 12, "return_air_temp_c": 24, "air_speed_ms": 2.5}
+DEV_SIGNER_NAME = "Técnico demo"
+DEV_SIGNER_ROLE = "Técnico"
+
+
+def _png_chunk(kind: bytes, data: bytes = b"") -> bytes:
+    crc = zlib.crc32(kind + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", crc)
+
+
+def dev_signature_png() -> bytes:
+    """PNG mínimo de 1x1 píxel blanco (RGB 8 bits), solo con la librería estándar."""
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
+    idat = zlib.compress(b"\x00\xff\xff\xff")  # filtro 0 + un píxel RGB
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", header)
+        + _png_chunk(b"IDAT", idat)
+        + _png_chunk(b"IEND")
+    )
+
+
+def signature_body() -> dict[str, str]:
+    return {
+        "signer_name": DEV_SIGNER_NAME,
+        "signer_role": DEV_SIGNER_ROLE,
+        "signature_png": base64.b64encode(dev_signature_png()).decode("ascii"),
+    }
 
 
 def is_loopback_url(url: str) -> bool:
@@ -139,6 +172,14 @@ def run(
                 print("La OT no lleva checklist: se envía directamente.")
             else:
                 print(f"Checklist: {error_text(current)}")
+                return 1
+            signed = client.post(f"{wo_url}/signature", json=signature_body(), headers=headers)
+            if signed.status_code == 201:
+                print("OT firmada.")
+            elif signed.status_code == 409 and error_code(signed) == "already_signed":
+                print("La OT ya estaba firmada: se continúa con el envío.")
+            else:
+                print(f"Firma: {error_text(signed)}")
                 return 1
             result = client.post(f"{wo_url}/transitions/submit", headers=headers)
             if result.status_code == 200:

@@ -6,10 +6,16 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, select, text
+from sqlalchemy.orm import Session, sessionmaker
 
+from aeris.auth.deps import CurrentUser
+from aeris.models import WorkOrder
+from aeris.signatures.schemas import SignatureCreate, SignatureOut
+from aeris.signatures.service import create_signature
 from tests.conftest import TENANT_A
 from tests.crud_helpers import insert_customer, insert_equipment, insert_installation, post
+from tests.signature_helpers import make_png, to_b64
 from tests.test_auth_http import csrf, login, make_user
 
 PATH = "/api/v1/work-orders"
@@ -153,3 +159,38 @@ def audit_rows(admin: Engine, entity_id: str) -> list[Any]:
                 {"i": entity_id},
             ).mappings()
         )
+
+
+def sign_work_order(
+    factory: sessionmaker[Session],
+    wo_id: str,
+    *,
+    tenant: str = TENANT_A,
+    signer_name: str = "Cliente Ficticio",
+    signer_role: str = "Titular",
+) -> SignatureOut:
+    """Firma la OT como su técnico asignado con `create_signature` (mismos CHECK que la API).
+
+    Sesión de la app con el contexto de tenant (como `get_tenant_session`) y commit propio.
+    La OT debe estar en ejecución y con el checklist completo, como en la API.
+    """
+    with factory() as session:
+        session.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant})
+        work_order = session.scalars(
+            select(WorkOrder).where(WorkOrder.id == uuid.UUID(wo_id)).with_for_update()
+        ).one()
+        assert work_order.assigned_technician_id is not None
+        user = CurrentUser(
+            user_id=work_order.assigned_technician_id,
+            tenant_id=uuid.UUID(tenant),
+            roles=("technician",),
+            name="Nombre Ficticio",
+            language="es",
+            token_hash="x",
+        )
+        body = SignatureCreate(
+            signer_name=signer_name, signer_role=signer_role, signature_png=to_b64(make_png())
+        )
+        out = create_signature(session, user, work_order, body)
+        session.commit()
+        return out
