@@ -189,3 +189,66 @@ def test_normalize_trims_and_accepts_bounds() -> None:
 def test_normalize_rejects_empty_and_too_long(value: str) -> None:
     with pytest.raises(ValueError):
         normalize_signer_field(value)
+
+
+# --- OT sin plantilla -----------------------------------------------------------------------
+
+
+def make_untemplated(**overrides: object) -> SnapshotInput:
+    return make_input(
+        template_code=None,
+        template_version=None,
+        answers=(),
+        measurements={},
+        **overrides,
+    )
+
+
+def test_snapshot_without_template_has_exact_shape() -> None:
+    assert build_snapshot(make_untemplated()) == {
+        "snapshot_version": 1,
+        "work_order": {
+            "id": str(WO_ID),
+            "type": "preventive",
+            "equipment_ids": [str(EQ_1), str(EQ_2)],
+        },
+        "template": None,
+        "answers": [],
+        "measurements": {},
+        "signer": {"name": "María Núñez", "role": "Responsable de la instalación"},
+        "technician": {"user_id": str(TECH)},
+        "signed_at": "2026-11-20T10:30:15.123456Z",
+        "png_sha256": png_sha256(PNG),
+        "photos": [],
+    }
+
+
+def test_snapshot_without_template_keeps_the_template_key_as_null() -> None:
+    snap = build_snapshot(make_untemplated())
+    assert "template" in snap
+    assert snap["template"] is None
+    assert '"template":null' in canonical_json(snap).decode()
+
+
+def test_snapshot_without_template_hash_is_deterministic_and_differs_from_templated() -> None:
+    assert digest(make_untemplated()) == digest(make_untemplated())
+    assert digest(make_untemplated()) != digest(make_input())
+
+
+@pytest.mark.parametrize(("code", "version"), [("split", None), (None, 1), ("", None), (None, 0)])
+def test_template_code_and_version_must_be_both_or_neither(
+    code: str | None, version: int | None
+) -> None:
+    with pytest.raises(ValueError):
+        build_snapshot(make_input(template_code=code, template_version=version))
+
+
+def test_order_without_template_rejects_answers_or_measurements() -> None:
+    with pytest.raises(ValueError):
+        build_snapshot(make_input(template_code=None, template_version=None))  # trae respuestas
+    with pytest.raises(ValueError):
+        build_snapshot(
+            dataclasses.replace(
+                make_untemplated(), measurements={"supply_air_temp_c": Decimal("9")}
+            )
+        )

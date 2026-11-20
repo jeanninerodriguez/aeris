@@ -40,8 +40,8 @@ class SnapshotInput:
     work_order_id: uuid.UUID
     work_order_type: str
     equipment_ids: tuple[uuid.UUID, ...]  # ya en orden de `position`
-    template_code: str
-    template_version: int
+    template_code: str | None  # None solo junto a template_version None (OT sin plantilla)
+    template_version: int | None
     answers: tuple[AnswerInput, ...]
     measurements: Mapping[str, Decimal | None]
     signer_name: str
@@ -98,6 +98,15 @@ def _utc_iso(moment: datetime) -> str:
 
 
 def build_snapshot(inp: SnapshotInput) -> dict[str, Any]:
+    template: dict[str, Any] | None
+    if inp.template_code is None and inp.template_version is None:
+        if inp.answers or inp.measurements:
+            raise ValueError("an order without template cannot have answers or measurements")
+        template = None  # la clave "template" existe con valor null
+    elif inp.template_code is None or inp.template_version is None:
+        raise ValueError("template_code and template_version must be both set or both None")
+    else:
+        template = {"code": inp.template_code, "version": inp.template_version}
     answers = sorted(inp.answers, key=lambda a: a.item_code)
     return {
         "snapshot_version": SNAPSHOT_VERSION,
@@ -106,7 +115,7 @@ def build_snapshot(inp: SnapshotInput) -> dict[str, Any]:
             "type": inp.work_order_type,
             "equipment_ids": [str(eid) for eid in inp.equipment_ids],
         },
-        "template": {"code": inp.template_code, "version": inp.template_version},
+        "template": template,
         "answers": [
             {"item_code": a.item_code, "result": a.result, "observation": a.observation}
             for a in answers

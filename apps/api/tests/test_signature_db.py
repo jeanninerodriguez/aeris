@@ -7,6 +7,7 @@ solo inserción: la BD recalcula los dos SHA-256 y rechaza lo que no cuadre.
 import hashlib
 import json
 import re
+import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
@@ -17,6 +18,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import DataError, IntegrityError, ProgrammingError
 
 from aeris.models import WoSignature
+from aeris.signatures.snapshot import SnapshotInput, build_snapshot, canonical_json
 from tests.conftest import MigratedDb
 
 TA = "00000000-0000-0000-0000-00000000000a"
@@ -858,3 +860,52 @@ def test_select_of_the_model_does_not_load_the_heavy_columns() -> None:
     # El resto sí: los hashes y la versión siguen cargándose.
     for col in ("png_sha256", "snapshot_sha256", "snapshot_version", "signer_name"):
         assert f"wo_signature.{col}" in sql
+
+
+# --- UUID en mayúsculas y OT sin plantilla (parte A de S7 paso 2a) --------------------------
+
+
+def test_snapshot_with_uppercase_work_order_id_is_rejected(conn: Connection) -> None:
+    """build_snapshot escribe str(UUID) en minúsculas; la BD no acepta otra grafía."""
+    as_tenant(conn, TA)
+    snap = snapshot_of(DEFAULT_PNG_SHA, work_order_id=WA2.upper())
+    assert WA2.upper() != WA2
+    err = expect_violation(conn, _sig(snapshot=snap))
+    assert constraint(err) == "wo_signature_snapshot_work_order_id_matches"
+
+
+def test_snapshot_with_uppercase_technician_id_is_rejected(conn: Connection) -> None:
+    as_tenant(conn, TA)
+    snap = snapshot_of(DEFAULT_PNG_SHA, user_id=UA.upper())
+    assert UA.upper() != UA
+    err = expect_violation(conn, _sig(snapshot=snap))
+    assert constraint(err) == "wo_signature_snapshot_technician_matches"
+
+
+def test_snapshot_without_template_is_accepted(conn: Connection) -> None:
+    """Snapshot real de build_snapshot para una OT sin plantilla: "template": null."""
+    as_tenant(conn, TA)
+    snap_obj = build_snapshot(
+        SnapshotInput(
+            work_order_id=uuid.UUID(WA2),
+            work_order_type="corrective",
+            equipment_ids=(),
+            template_code=None,
+            template_version=None,
+            answers=(),
+            measurements={},
+            signer_name="Ana Núñez",
+            signer_role="Titular de la instalación",
+            technician_id=uuid.UUID(UA),
+            signed_at=SIGNED_AT,
+            png_sha256=DEFAULT_PNG_SHA,
+        )
+    )
+    assert snap_obj["template"] is None
+    text_snapshot = canonical_json(snap_obj).decode("utf-8")
+    conn.execute(text(INSERT), _sig(snapshot=text_snapshot))
+    stored = conn.execute(
+        text("SELECT snapshot FROM wo_signature WHERE work_order_id = :w"), {"w": WA2}
+    ).scalar_one()
+    assert stored == text_snapshot
+    assert '"template":null' in stored
