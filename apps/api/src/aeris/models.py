@@ -1,4 +1,4 @@
-"""Modelos SQLAlchemy base (migraciones 0001 a 0008).
+"""Modelos SQLAlchemy base (migraciones 0001 a 0009).
 
 El esquema real lo crea la migración 0001 (SQL explícito: RLS, permisos y funciones). Estos
 modelos describen las mismas tablas para el código de la aplicación; un test comprueba que sus
@@ -10,9 +10,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, Text, func, text
+from sqlalchemy import Boolean, Date, DateTime, Integer, LargeBinary, Numeric, Text, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, deferred, mapped_column
 
 
 class Base(DeclarativeBase):
@@ -271,5 +271,31 @@ class WoChecklistAnswer(Base):
     item_code: Mapped[str] = mapped_column(Text)
     result: Mapped[str] = mapped_column(Text)
     observation: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class WoSignature(Base):
+    """Firma de una OT (una por OT). Solo inserción: la BD no admite UPDATE ni DELETE.
+
+    `snapshot` es el JSON canónico tal cual (text, no jsonb) y los dos SHA-256 se comprueban en la
+    BD. `signature_png` y `snapshot` son deferred (pesan hasta 200 KB y 1 MB): se cargan solo al
+    acceder o con undefer(). `signed_at` lo fija el servidor y no tiene valor por defecto.
+    """
+
+    __tablename__ = "wo_signature"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    work_order_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    signer_name: Mapped[str] = mapped_column(Text)
+    signer_role: Mapped[str] = mapped_column(Text)
+    signed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    signed_by_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    signature_png: Mapped[bytes] = deferred(mapped_column(LargeBinary))
+    png_sha256: Mapped[str] = mapped_column(Text)
+    snapshot: Mapped[str] = deferred(mapped_column(Text))
+    snapshot_sha256: Mapped[str] = mapped_column(Text)
+    snapshot_version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()

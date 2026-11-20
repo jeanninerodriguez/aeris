@@ -21,6 +21,7 @@ EXPECTED_TABLES = {
     "wo_equipment",
     "wo_checklist",
     "wo_checklist_answer",
+    "wo_signature",
 }
 TENANT_TABLES = EXPECTED_TABLES - {"tenant"}
 
@@ -87,6 +88,20 @@ def test_downgrade_0008_restores_the_0007_schema(empty_db: MigratedDb) -> None:
     assert after_upgrade != before  # la comparación detecta cambios de verdad
     assert {"wo_checklist", "wo_checklist_answer"} <= {r[0] for r in after_upgrade["tables"]}
     command.downgrade(config, "0007")
+    after_downgrade = _schema_snapshot(empty_db)
+    for name, rows in before.items():
+        assert after_downgrade[name] == rows, name
+
+
+def test_downgrade_0009_restores_the_0008_schema(empty_db: MigratedDb) -> None:
+    config = alembic_config(empty_db.owner_url)
+    command.upgrade(config, "0008")
+    before = _schema_snapshot(empty_db)
+    command.upgrade(config, "0009")
+    after_upgrade = _schema_snapshot(empty_db)
+    assert after_upgrade != before  # la comparación detecta cambios de verdad
+    assert "wo_signature" in {r[0] for r in after_upgrade["tables"]}
+    command.downgrade(config, "0008")
     after_downgrade = _schema_snapshot(empty_db)
     for name, rows in before.items():
         assert after_downgrade[name] == rows, name
@@ -212,7 +227,7 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
         assert not has("aeris_auth", table, "INSERT"), table
         assert not has("aeris_auth", table, "UPDATE"), table
         assert not has("aeris_auth", table, "DELETE"), table
-    for table in ("audit_log", "sync_operation"):
+    for table in ("audit_log", "sync_operation", "wo_signature"):
         assert has("aeris_app", table, "SELECT") and has("aeris_app", table, "INSERT")
         assert not has("aeris_app", table, "UPDATE"), table
     assert has("aeris_app", "tenant", "SELECT")
@@ -264,7 +279,7 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
 
 def test_app_cannot_update_delete_truncate_append_only_tables(migrated_db: MigratedDb) -> None:
     engine = create_engine(migrated_db.app_url)
-    for table in ("audit_log", "sync_operation"):
+    for table in ("audit_log", "sync_operation", "wo_signature"):
         for stmt in (
             f"UPDATE {table} SET tenant_id = tenant_id",
             f"DELETE FROM {table}",
