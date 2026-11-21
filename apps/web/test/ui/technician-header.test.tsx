@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { AreaBar } from "@/components/AreaBar";
 import { TechnicianHeader } from "@/components/TechnicianHeader";
 import { catalogs, renderIntl } from "./helpers/intl";
 
@@ -18,9 +17,9 @@ describe.each([["es"], ["en"]] as const)("TechnicianHeader (%s)", (locale) => {
   const m = catalogs[locale];
 
   test("banner de 56 px con empresa a la izquierda y menú a la derecha", () => {
-    renderIntl(<TechnicianHeader tenantName="Climas Norte" menu={menu} />, locale);
+    renderIntl(<TechnicianHeader area="technician" tenantName="Climas Norte" menu={menu} />, locale);
     const header = screen.getByRole("banner");
-    expect(header.className).toContain("h-14");
+    expect(header.querySelector("div")!.className).toContain("h-14");
     const name = within(header).getByText("Climas Norte");
     const trigger = within(header).getByRole("button", { name: "MENU-USUARIO" });
     // Orden en el DOM = orden visual: icono, empresa, menú.
@@ -29,7 +28,7 @@ describe.each([["es"], ["en"]] as const)("TechnicianHeader (%s)", (locale) => {
   });
 
   test("dos iconos de 32 px decorativos: C para claro y D para oscuro", () => {
-    renderIntl(<TechnicianHeader tenantName="Climas Norte" menu={menu} />, locale);
+    renderIntl(<TechnicianHeader area="technician" tenantName="Climas Norte" menu={menu} />, locale);
     const imgs = Array.from(screen.getByRole("banner").querySelectorAll("img"));
     expect(imgs).toHaveLength(2);
     for (const img of imgs) {
@@ -44,7 +43,7 @@ describe.each([["es"], ["en"]] as const)("TechnicianHeader (%s)", (locale) => {
   });
 
   test("sin enlace «Mis OT» ni «Cerrar sesión» suelto", () => {
-    renderIntl(<TechnicianHeader tenantName="Climas Norte" menu={menu} />, locale);
+    renderIntl(<TechnicianHeader area="technician" tenantName="Climas Norte" menu={menu} />, locale);
     const header = screen.getByRole("banner");
     expect(within(header).queryAllByRole("link")).toHaveLength(0);
     expect(within(header).queryByText(m.Technician.nav.myWorkOrders)).toBeNull();
@@ -53,13 +52,18 @@ describe.each([["es"], ["en"]] as const)("TechnicianHeader (%s)", (locale) => {
   });
 
   test("sin empresa solo se ve el icono y el menú", () => {
-    renderIntl(<TechnicianHeader tenantName={null} menu={menu} />, locale);
+    renderIntl(<TechnicianHeader area="technician" tenantName={null} menu={menu} />, locale);
     expect(screen.getByRole("banner").querySelectorAll("img")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "MENU-USUARIO" })).toBeTruthy();
   });
 
+  test("en el área del gerente el enlace «Panel» sobra aunque tenga los dos roles", () => {
+    renderIntl(<TechnicianHeader area="manager" tenantName="Climas Norte" menu={menu} showManagerLink />, locale);
+    expect(within(screen.getByRole("banner")).queryAllByRole("link")).toHaveLength(0);
+  });
+
   test("gerente y técnico a la vez: un enlace al panel para no quedarse sin salida", () => {
-    renderIntl(<TechnicianHeader tenantName="Climas Norte" menu={menu} showManagerLink />, locale);
+    renderIntl(<TechnicianHeader area="technician" tenantName="Climas Norte" menu={menu} showManagerLink />, locale);
     const links = within(screen.getByRole("banner")).getAllByRole("link");
     expect(links).toHaveLength(1);
     expect(links[0]!.getAttribute("href")).toBe("/manager");
@@ -89,9 +93,9 @@ describe("estructura de las rutas", () => {
     expect(header + topPadding + title + groupGap + card).toBeLessThan(844 - 100);
   });
 
-  test("el layout de (app) ya no pinta la barra común; la del gerente va en su layout", () => {
+  test("el layout de (app) no pinta cabecera; cada área pone la suya", () => {
     expect(read("src/app/(app)/layout.tsx")).not.toContain("UserMenuSlot");
-    expect(read("src/app/(app)/manager/layout.tsx")).toContain("AreaBar");
+    expect(read("src/app/(app)/manager/layout.tsx")).toContain("ManagerShell");
   });
 
   test("los iconos se sirven desde packages/tokens/assets, sin copia dentro de apps/web", () => {
@@ -107,23 +111,6 @@ describe("estructura de las rutas", () => {
     expect(css).toMatch(/data-theme="dark"\]\s+\.brand-icon-light/);
     expect(css).toMatch(/prefers-color-scheme:\s*dark[\s\S]*:not\(\[data-theme="light"\]\)\s+\.brand-icon-dark/);
   });
-});
-
-describe.each([["es"], ["en"]] as const)("AreaBar (%s): barra común que pasa al layout del panel", (locale) => {
-  const m = catalogs[locale];
-
-  test("enlaces a las áreas accesibles y menú; «Mis OT» se llama igual que en el detalle", () => {
-    renderIntl(<AreaBar areas={["manager", "technician"]} menu={menu} />, locale);
-    const nav = screen.getByRole("navigation", { name: m.Shell.navLabel });
-    expect(within(nav).getByRole("link", { name: m.Shell.areas.manager }).getAttribute("href")).toBe("/manager");
-    expect(within(nav).getByRole("link", { name: m.Shell.areas.technician }).getAttribute("href")).toBe("/technician");
-    expect(m.Shell.areas.technician).toBe(m.Technician.nav.myWorkOrders);
-    expect(screen.getByRole("button", { name: "MENU-USUARIO" })).toBeTruthy();
-  });
-});
-
-test("en español «Mis OT» del panel sigue siendo «Mis OT»", () => {
-  expect(catalogs.es.Shell.areas.technician).toBe("Mis OT");
 });
 
 test("el catálogo ya no tiene la etiqueta de la barra inferior, pero conserva «Mis OT» del detalle", () => {

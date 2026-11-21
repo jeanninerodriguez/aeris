@@ -8,6 +8,7 @@ export default async function TechnicianLayout({ children }: Readonly<{ children
   return (
     <>
       <TechnicianHeader
+        area="technician"
         tenantName={session.tenant.name}
         showManagerLink={canAccessArea(session.roles, "manager")}
         menu={<UserMenuSlot name={session.user.name} tenantName={session.tenant.name} roles={session.roles} />}

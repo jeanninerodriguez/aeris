@@ -12,7 +12,7 @@ export default async function LoginPage() {
   const t = await getTranslations("Login");
 
   return (
-    <main className="flex flex-col items-center px-4 py-6 md:py-10">
+    <main className="flex flex-col items-center pt-[calc(1.5rem+env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-6 pl-[max(1rem,env(safe-area-inset-left))] md:pt-[calc(2.5rem+env(safe-area-inset-top))] md:pb-10">
       {/* Preferencias de la pantalla de acceso: idioma y tema (el tema guardado ya se aplica en el layout raíz). */}
       <div className="mb-6 flex w-full max-w-100 justify-end gap-3">
         <div className="w-32">

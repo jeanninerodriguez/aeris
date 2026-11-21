@@ -33,6 +33,7 @@ vi.mock("next-intl/server", async () => {
 });
 
 import ManagerLayout from "@/app/(app)/manager/layout";
+import { ManagerShell } from "@/components/manager/ManagerShell";
 import ManagerHome from "@/app/(app)/manager/page";
 import ManagerWorkOrderPage from "@/app/(app)/manager/work-orders/[id]/page";
 import ManagerWorkOrdersPage from "@/app/(app)/manager/work-orders/page";
@@ -301,10 +302,13 @@ describe("acceso: solo gerente y administrador", () => {
   test("gerente y administrador pasan el layout", async () => {
     for (const roles of [["manager"], ["admin"]] as MeResponse["roles"][]) {
       meReturns(roles);
-      // A3: el layout del panel ahora antepone la barra común (AreaBar) a los hijos.
+      // A2: el layout del panel pinta el menú lateral (ManagerShell) con los hijos dentro.
+      server.use(http.get(`${API}/work-orders`, () => HttpResponse.json({ items: [], total: 4, limit: 1, offset: 0 })));
       const layout = await ManagerLayout({ children: "contenido" });
-      expect(layout.props.children).toHaveLength(2);
-      expect(layout.props.children[1]).toBe("contenido");
+      expect(layout.type).toBe(ManagerShell);
+      expect(layout.props.children).toBe("contenido");
+      expect(layout.props.roles).toEqual(roles);
+      expect(layout.props.pending).toBe(4);
     }
   });
 

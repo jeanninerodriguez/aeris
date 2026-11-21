@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Inter, Montserrat } from "next/font/google";
@@ -19,6 +19,10 @@ const texto = Inter({
   variable: "--font-texto",
   display: "swap",
 });
+
+// viewport-fit=cover: el contenido llega bajo el notch y la barra de inicio; las pantallas lo
+// compensan con env(safe-area-inset-*).
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");

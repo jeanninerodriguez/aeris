@@ -9,6 +9,12 @@
   --breakpoint-lg: 1024px;
 }
 
+/* Borde del menú lateral (carbon en los dos temas). #334155 solo existe como token en el tema oscuro
+   (--line), así que aquí se fija una vez para ambos. Excepción aprobada por la fundadora (A2). */
+:root {
+  --sidebar-border: #334155;
+}
+
 /* Objetivo táctil mínimo de 44 px (WCAG 2.2 AA, Manual de marca). */
 @utility touch-target {
   min-height: 44px;

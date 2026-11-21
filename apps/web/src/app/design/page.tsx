@@ -6,7 +6,7 @@ export default async function Home() {
   const t = await getTranslations("Home");
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 md:px-8">
+    <main className="mx-auto max-w-3xl px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-8 md:px-8">
       <h1 className="font-heading text-3xl font-bold md:text-4xl">{t("title")}</h1>
       <p className="mt-2 text-body-sm text-ink-muted">{t("intro")}</p>
 

@@ -116,11 +116,19 @@
     "home": "Back to home"
   },
   "Manager": {
-    "title": "Panel",
-    "intro": "Hola, {name}.",
+    "title": "Dashboard",
+    "intro": "Hi, {name}.",
+    "nav": {
+      "label": "Dashboard sections",
+      "dashboard": "Dashboard",
+      "workOrders": "Work orders",
+      "customers": "Customers",
+      "myWorkOrders": "My work orders",
+      "pending": "{count} pending approval"
+    },
     "customers": {
-      "title": "Clientes",
-      "description": "Consulta tus clientes, sus instalaciones y sus equipos."
+      "title": "Customers",
+      "description": "Browse your customers, their sites and their equipment."
     },
     "workOrders": {
       "title": "Work orders",

@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 
-// Iconos de línea de 16 px, decorativos (aria-hidden): el nombre accesible lo da el texto o el
+// Iconos de línea (16 px por defecto; 20 px los de navegación), decorativos (aria-hidden): el nombre accesible lo da el texto o el
 // aria-label del botón que los contiene. Usan currentColor, así que siguen el color del texto.
-function Icon({ children }: Readonly<{ children: ReactNode }>) {
+function Icon({ children, size = 16 }: Readonly<{ children: ReactNode; size?: number }>) {
   return (
     <svg
       aria-hidden="true"
       focusable="false"
-      width="16"
-      height="16"
+      width={size}
+      height={size}
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
@@ -52,6 +52,44 @@ export function LogOutIcon() {
   return (
     <Icon>
       <path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 5 13.5 8l-3 3M13.5 8H6" />
+    </Icon>
+  );
+}
+
+// Navegación (20 px): panel, órdenes de trabajo, clientes y «Mis OT».
+export function DashboardIcon() {
+  return (
+    <Icon size={20}>
+      <rect x="2" y="2" width="5" height="6" rx="1" />
+      <rect x="9" y="2" width="5" height="3.5" rx="1" />
+      <rect x="9" y="7.5" width="5" height="6.5" rx="1" />
+      <rect x="2" y="10" width="5" height="4" rx="1" />
+    </Icon>
+  );
+}
+
+export function ClipboardIcon() {
+  return (
+    <Icon size={20}>
+      <rect x="3" y="2.5" width="10" height="11.5" rx="1.25" />
+      <path d="M6 2.5v-1h4v1M5.5 7h5M5.5 10h3.5" />
+    </Icon>
+  );
+}
+
+export function UsersIcon() {
+  return (
+    <Icon size={20}>
+      <circle cx="6" cy="5.5" r="2.25" />
+      <path d="M1.75 13.5a4.25 4.25 0 0 1 8.5 0M10.5 3.5a2.25 2.25 0 0 1 0 4.25M12 9.5a4 4 0 0 1 2.25 4" />
+    </Icon>
+  );
+}
+
+export function WrenchIcon() {
+  return (
+    <Icon size={20}>
+      <path d="M10.5 2a3.5 3.5 0 0 0-3.1 4.9L2.5 11.8a1.4 1.4 0 0 0 2 2l4.9-4.9A3.5 3.5 0 0 0 14 5.5l-2.1 2.1-2-.5-.5-2L11.5 2.9A3.5 3.5 0 0 0 10.5 2Z" />
     </Icon>
   );
 }

@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { BrandIcon } from "./BrandIcon";
 
 type TechnicianHeaderProps = {
+  // Área en la que se usa la cabecera. «Panel» solo se ofrece desde el área del técnico.
+  area: "manager" | "technician";
   tenantName: string | null;
   // Botón del menú de usuario (UserMenuSlot), pasado desde el servidor.
   menu: ReactNode;
@@ -13,17 +15,19 @@ type TechnicianHeaderProps = {
 
 // Cabecera de la PWA del técnico: 56 px, icono de marca de 32 px y empresa a la izquierda, menú de
 // usuario a la derecha. Sin «Mis OT» ni «Cerrar sesión» sueltos (el cierre vive en el menú).
-export function TechnicianHeader({ tenantName, menu, showManagerLink = false }: Readonly<TechnicianHeaderProps>) {
+export function TechnicianHeader({ area, tenantName, menu, showManagerLink = false }: Readonly<TechnicianHeaderProps>) {
   const t = useTranslations("Shell");
   return (
-    <header className="h-14 border-b border-line bg-surface-raised px-4 md:px-8">
-      <div className="mx-auto flex h-full max-w-3xl items-center justify-between gap-3">
+    // Con viewport-fit=cover el contenido llega bajo el notch: se respeta el safe-area (arriba y en
+    // horizontal, para el móvil girado). La altura útil sigue siendo de 56 px (h-14 en el interior).
+    <header className="border-b border-line bg-surface-raised pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:px-8">
+      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <BrandIcon />
           {tenantName && <span className="truncate text-body font-semibold">{tenantName}</span>}
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          {showManagerLink && (
+          {area === "technician" && showManagerLink && (
             <Link href="/manager" className="touch-target inline-flex items-center text-body-sm text-link underline">
               {t("areas.manager")}
             </Link>

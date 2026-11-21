@@ -8,13 +8,16 @@ type UserMenuProps = {
   name: string;
   tenantName: string | null;
   roles: readonly ("admin" | "manager" | "technician")[];
+  // «header»: botón redondo (cabeceras). «sidebar»: fila con avatar, nombre y rol, al pie del menú
+  // lateral (oscuro en los dos temas); el panel se abre hacia arriba.
+  variant?: "header" | "sidebar";
   // Controles de preferencias (idioma y tema), pasados desde el servidor.
   children: ReactNode;
 };
 
 // Botón de usuario (44 px) que abre un panel con nombre, empresa, preferencias y «Cerrar sesión».
 // Patrón de desplegable: aria-expanded, Esc cierra y devuelve el foco, clic fuera cierra.
-export function UserMenu({ name, tenantName, roles, children }: Readonly<UserMenuProps>) {
+export function UserMenu({ name, tenantName, roles, variant = "header", children }: Readonly<UserMenuProps>) {
   const t = useTranslations("UserMenu");
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -41,10 +44,11 @@ export function UserMenu({ name, tenantName, roles, children }: Readonly<UserMen
 
   const initial = name.trim().charAt(0).toUpperCase();
   const roleText = roles.map((role) => t(`roles.${role}`)).join(" / ");
+  const sidebar = variant === "sidebar";
   const subtitle = [roleText, tenantName].filter(Boolean).join(" · ");
 
   return (
-    <div ref={rootRef} className="md:relative">
+    <div ref={rootRef} className={sidebar ? "relative" : "md:relative"}>
       <button
         ref={buttonRef}
         type="button"
@@ -52,16 +56,39 @@ export function UserMenu({ name, tenantName, roles, children }: Readonly<UserMen
         aria-controls={panelId}
         aria-label={t("open", { name })}
         onClick={() => setOpen((value) => !value)}
-        className="touch-target inline-flex items-center justify-center rounded-pill bg-action text-body-sm font-semibold text-on-action"
+        className={
+          sidebar
+            ? "touch-target flex w-full items-center gap-3 rounded-md px-2 py-1 text-left text-hielo hover:bg-hielo/10 focus-visible:outline-cian-claro"
+            : "touch-target inline-flex items-center justify-center rounded-pill bg-action text-body-sm font-semibold text-on-action"
+        }
       >
-        <span aria-hidden="true">{initial}</span>
+        {sidebar ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-pill bg-cian-claro text-body-sm font-semibold text-carbon"
+            >
+              {initial}
+            </span>
+            <span aria-hidden="true" className="hidden min-w-0 lg:block">
+              <span className="block truncate text-body-sm font-semibold text-hielo">{name}</span>
+              <span className="block truncate text-label text-hielo/80">{roleText}</span>
+            </span>
+          </>
+        ) : (
+          <span aria-hidden="true">{initial}</span>
+        )}
       </button>
       {open && (
         <div
           id={panelId}
           role="group"
           aria-label={t("label")}
-          className="absolute inset-x-4 z-30 mt-2 flex max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-lg md:inset-x-auto md:right-0 md:top-full md:w-80"
+          className={`absolute z-30 flex max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 text-ink shadow-lg ${
+            sidebar
+              ? "bottom-full left-2 mb-2 w-80 md:w-80"
+              : "inset-x-4 mt-2 md:inset-x-auto md:right-0 md:top-full md:w-80"
+          }`}
         >
           <div className="flex items-center gap-3">
             <span

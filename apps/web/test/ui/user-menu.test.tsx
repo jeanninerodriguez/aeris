@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -142,5 +142,28 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
   test("en el idioma contrario hay las mismas claves de rol", () => {
     expect(Object.keys(catalogs.es.UserMenu.roles).sort()).toEqual(["admin", "manager", "technician"]);
     expect(Object.keys(catalogs.en.UserMenu.roles).sort()).toEqual(["admin", "manager", "technician"]);
+  });
+
+  test("variante sidebar: fila con avatar, nombre y rol; el panel se abre hacia arriba", async () => {
+    renderIntl(
+      <UserMenu name="Marta Ruiz" tenantName="Climas Norte" roles={["manager"]} variant="sidebar">
+        <p>preferencias</p>
+      </UserMenu>,
+      locale,
+    );
+    const button = trigger();
+    expect(button.className).toContain("w-full");
+    expect(button.className).toContain("hover:bg-hielo/10");
+    expect(button.className).toContain("focus-visible:outline-cian-claro");
+    expect(within(button).getByText("Marta Ruiz").className).toContain("text-hielo");
+    expect(within(button).getByText(m.UserMenu.roles.manager).className).toContain("text-hielo/80");
+    await userEvent.click(button);
+    const panel = screen.getByRole("group", { name: m.UserMenu.label });
+    expect(panel.className).toContain("bottom-full");
+    expect(panel.className).toContain("md:w-80");
+    expect(screen.getByRole("button", { name: m.Shell.logout })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: m.UserMenu.label })).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 });

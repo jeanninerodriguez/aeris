@@ -140,6 +140,21 @@ export async function getWorkOrderPage(
   return res.data;
 }
 
+// Nº de OT pendientes de aprobación (contador del menú del gerente; reutilizable en el dashboard).
+// Una sola llamada con limit=1 y se lee `total`. Es un adorno: cualquier fallo (sesión, permisos,
+// API caída, red, respuesta rara) devuelve null y no redirige ni lanza, para no tumbar la pantalla.
+export async function getPendingApprovalCount(): Promise<number | null> {
+  try {
+    const init = await authedInit();
+    const res = await listWorkOrdersApiV1WorkOrdersGet({ status: "pending_approval", limit: 1 }, init);
+    if (res.status !== 200) return null;
+    const total: unknown = res.data.total;
+    return typeof total === "number" && Number.isInteger(total) && total >= 0 ? total : null;
+  } catch {
+    return null;
+  }
+}
+
 // Técnicos activos de la empresa (solo gerente y admin). Si falla, la pantalla muestra el error
 // habitual: no se sustituye por «Técnico no disponible».
 export async function getTechnicians() {

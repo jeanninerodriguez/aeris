@@ -118,6 +118,14 @@
   "Manager": {
     "title": "Panel",
     "intro": "Hola, {name}.",
+    "nav": {
+      "label": "Secciones del panel",
+      "dashboard": "Dashboard",
+      "workOrders": "Órdenes de trabajo",
+      "customers": "Clientes",
+      "myWorkOrders": "Mis OT",
+      "pending": "{count, plural, one {# pendiente de aprobación} other {# pendientes de aprobación}}"
+    },
     "customers": {
       "title": "Clientes",
       "description": "Consulta tus clientes, sus instalaciones y sus equipos."
