@@ -41,3 +41,4 @@ next-env.d.ts
 prototypes/pwa-offline/.data/
 prototypes/pwa-offline/node_modules/
 prototypes/pwa-offline/.next/
+.claude/settings.local.json
