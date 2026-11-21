@@ -349,7 +349,7 @@ describe("tras guardar: resumen de solo lectura", () => {
     await saveOk(makeSignature(), "en");
     const text = document.body.textContent!;
     expect(text).toMatch(/(?<!\d)10:30(?!\d)/);
-    expect(text).toMatch(/14 Jul/i); // formato británico: día antes que mes
+    expect(text).toContain("14/07/2026 · 10:30"); // A5: dd/mm/aaaa también en inglés
     expect(text).not.toMatch(/(digital|electronic) signature/i);
     expect(screen.queryByRole("button", { name: /guardar/i })).toBeNull();
   });

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { ChecklistOut, SignatureOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DetailList } from "@/components/manager/DetailList";
-import { formatPlainDate } from "@/lib/format-date";
+import { formatDate } from "@/lib/format-date";
 import { canStartWorkOrder, statusTone } from "@/lib/my-work-orders";
 import { ChecklistSection } from "./ChecklistSection";
 import { ClientAcceptanceSection } from "./ClientAcceptanceSection";
@@ -31,7 +31,6 @@ export function WorkOrderDetailView({
   const nav = useTranslations("Technician.nav");
   const typology = useTranslations("Equipment.typology");
   const equipmentFields = useTranslations("Equipment.fields");
-  const locale = useLocale();
   const { installation } = workOrder;
 
   const cityLine = [installation.postal_code, installation.city].filter(Boolean).join(" ");
@@ -66,7 +65,8 @@ export function WorkOrderDetailView({
           { label: t("fields.type"), value: t(`type.${workOrder.type}`) },
           {
             label: t("fields.scheduledDate"),
-            value: workOrder.scheduled_date ? formatPlainDate(workOrder.scheduled_date, locale) : null,
+            value: workOrder.scheduled_date ? formatDate(workOrder.scheduled_date) : null,
+            tabular: true,
           },
           { label: t("fields.refrigerant"), value: workOrder.involves_refrigerant ? t("yes") : t("no") },
           { label: t("fields.reason"), value: workOrder.reason },

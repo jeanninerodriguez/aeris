@@ -349,19 +349,20 @@ describe("conformidad", () => {
     const box = within(summary());
     expect(box.getByText("Marta Ruiz")).toBeTruthy();
     expect(box.getByText("Responsable de mantenimiento")).toBeTruthy();
-    expect(box.getByText(/14 de julio de 2026.*10:30/)).toBeTruthy(); // 08:30 UTC = 10:30 Madrid
+    expect(box.getByText("14/07/2026 · 10:30")).toBeTruthy(); // 08:30 UTC = 10:30 Madrid
     expect(box.getByText("Ana Técnica")).toBeTruthy();
     expect(box.getByText(SIGNATURE_HASH.slice(0, 12))).toBeTruthy();
   });
 
-  test("los datos van en la tarjeta de conformidad y la huella en monoespaciada pequeña", () => {
+  test("los datos van en la tarjeta de conformidad y la huella en monoespaciada de 14 px", () => {
     renderView();
     const acc = within(tid("acceptance-card"));
     expect(acc.getByText("Marta Ruiz")).toBeTruthy();
     expect(acc.getByText("Ana Técnica")).toBeTruthy();
     const hash = acc.getByText(SIGNATURE_HASH.slice(0, 12));
     expect(hash.className).toMatch(/\bfont-mono\b/);
-    expect(hash.className).toMatch(/\btext-caption\b/);
+    expect(hash.className).toMatch(/\btext-body-sm\b/); // A5: la huella es un dato, mínimo 14 px
+    expect(hash.className).toMatch(/\btabular-nums\b/);
   });
 
   test("la huella completa no se muestra en ningún sitio", () => {
@@ -402,7 +403,7 @@ describe("conformidad", () => {
   test("en inglés: formato británico y etiquetas en inglés", () => {
     renderView({}, {}, "en");
     const box = within(screen.getByRole("region", { name: "Report summary" }));
-    expect(box.getByText(/14 July 2026.*10:30/)).toBeTruthy();
+    expect(box.getByText("14/07/2026 · 10:30")).toBeTruthy();
     expect(box.getByText("Marta Ruiz")).toBeTruthy();
   });
 });

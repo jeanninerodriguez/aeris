@@ -36,7 +36,7 @@ describe("WorkOrderCard", () => {
     expect(within(link).getByText(es.WorkOrders.status.assigned)).toBeTruthy();
   });
 
-  test("solo 3–4 datos: no pinta motivo ni descripción, y la fecha es la corta", () => {
+  test("solo 3–4 datos: no pinta motivo ni descripción, y la fecha es dd/mm/aaaa", () => {
     renderIntl(
       <WorkOrderCard
         today={TODAY}
@@ -50,16 +50,15 @@ describe("WorkOrderCard", () => {
     const text = screen.getByRole("link").textContent ?? "";
     expect(text).not.toContain("MOTIVO-X");
     expect(text).not.toContain("DESCRIPCION-X");
-    expect(text).not.toContain("2026");
-    expect(screen.getByText("20/11")).toBeTruthy();
+    expect(screen.getByText("20/11/2026").className).toContain("tabular-nums");
   });
 
-  test("muestra Hoy, Mañana, Ayer y dd/mm dentro de un span", () => {
+  test("muestra Hoy, Mañana, Ayer y dd/mm/aaaa dentro de un span", () => {
     const cases: Array<[string, string]> = [
       ["2026-11-13", es.Technician.dateLabels.today],
       ["2026-11-14", es.Technician.dateLabels.tomorrow],
       ["2026-11-12", es.Technician.dateLabels.yesterday],
-      ["2026-11-25", "25/11"],
+      ["2026-11-25", "25/11/2026"],
     ];
     for (const [scheduled_date, label] of cases) {
       const view = renderIntl(<WorkOrderCard workOrder={makeItem({ scheduled_date })} today={TODAY} />);
@@ -328,21 +327,21 @@ describe("WorkOrderDetailView", () => {
     expect(text).toContain("FTXM");
     expect(text).toContain("Sala 1");
     expect(text).toContain(es.WorkOrders.type.preventive);
-    expect(text).toContain("14 de julio de 2026");
+    expect(text).toContain("14/07/2026");
     expect(text).toContain(es.WorkOrders.no);
     expect(text).toContain("Revisión anual");
     expect(text).toContain("Limpiar filtros y revisar drenaje");
     expect(text).toContain(es.WorkOrders.status.assigned);
   });
 
-  test("refrigerante sí y fecha en inglés británico", () => {
+  test("refrigerante sí y fecha dd/mm/aaaa también en inglés", () => {
     renderIntl(
       <WorkOrderDetailView workOrder={makeDetail({ involves_refrigerant: true })} userId={USER_ID} />,
       "en",
     );
     const text = document.body.textContent ?? "";
     expect(text).toContain(catalogs.en.WorkOrders.yes);
-    expect(text).toContain("14 July 2026");
+    expect(text).toContain("14/07/2026");
   });
 
   test("sin fecha, motivo ni descripción: «Sin indicar»", () => {

@@ -36,7 +36,6 @@ import ManagerLayout from "@/app/(app)/manager/layout";
 import ManagerHome from "@/app/(app)/manager/page";
 import ManagerWorkOrderPage from "@/app/(app)/manager/work-orders/[id]/page";
 import ManagerWorkOrdersPage from "@/app/(app)/manager/work-orders/page";
-import { formatPlainDate } from "@/lib/format-date";
 import { resolveTechnician } from "@/lib/manager-work-orders";
 
 const es = catalogs.es;
@@ -112,7 +111,8 @@ describe("listado de OT del gerente", () => {
     expect(link.getAttribute("href")).toBe("/manager/work-orders/wo-1");
     expect(within(link).getByText(es.WorkOrders.status.assigned)).toBeTruthy();
     expect(within(link).getByText(/Ana Técnica/)).toBeTruthy();
-    expect(within(link).getByText(new RegExp(formatPlainDate("2026-07-14", "es")))).toBeTruthy();
+    const date = within(link).getByText("14/07/2026");
+    expect(date.className).toContain("tabular-nums");
   });
 
   test("técnico que no está en /technicians (desactivado) → «Técnico no disponible»", async () => {

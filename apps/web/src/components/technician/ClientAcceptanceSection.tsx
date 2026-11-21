@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import type { SignatureOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { Button } from "@/components/Button";
@@ -15,10 +15,10 @@ import {
   MAX_SIGNER_LENGTH,
   bytesToBase64,
   classifySignatureResponse,
-  formatSignedAt,
   isValidSigner,
   shortHash,
 } from "@/lib/signature";
+import { formatDateTime } from "@/lib/format-date";
 import { postRaw } from "@/lib/submit";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 
@@ -66,7 +66,6 @@ export function ClientAcceptanceSection({
 }: Readonly<Props>) {
   const t = useTranslations("Signature");
   const common = useTranslations("Errors");
-  const locale = useLocale();
   const router = useRouter();
   const pad = useRef<SignaturePadHandle>(null);
   const inFlight = useRef(false);
@@ -179,7 +178,7 @@ export function ClientAcceptanceSection({
         {t("title")}
       </h2>
       {shown ? (
-        <Summary signature={shown} technicianName={technicianName} locale={locale} justSaved={justSaved} />
+        <Summary signature={shown} technicianName={technicianName} justSaved={justSaved} />
       ) : (
         <form
           noValidate
@@ -248,11 +247,10 @@ export function ClientAcceptanceSection({
 function Summary({
   signature,
   technicianName,
-  locale,
   justSaved,
-}: Readonly<{ signature: SignatureOut; technicianName: string; locale: string; justSaved: boolean }>) {
+}: Readonly<{ signature: SignatureOut; technicianName: string; justSaved: boolean }>) {
   const t = useTranslations("Signature");
-  const when = formatSignedAt(signature.signed_at, locale);
+  const when = formatDateTime(signature.signed_at);
   const items = [
     { label: t("signer"), value: signature.signer_name },
     { label: t("signerRole"), value: signature.signer_role },
@@ -267,7 +265,7 @@ function Summary({
         {items.map((item) => (
           <div key={item.label}>
             <dt className="text-body-sm font-semibold">{item.label}</dt>
-            <dd className="break-words">{item.value}</dd>
+            <dd className="break-words tabular-nums">{item.value}</dd>
           </div>
         ))}
       </dl>

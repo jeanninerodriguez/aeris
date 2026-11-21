@@ -51,7 +51,7 @@ export function WorkOrderCard({
           {dateText !== null && (
             <>
               {" "}
-              <span className="text-body-sm font-medium text-ink-muted">{dateText}</span>
+              <span className="text-body-sm font-medium tabular-nums text-ink-muted">{dateText}</span>
             </>
           )}
           {overdue && (

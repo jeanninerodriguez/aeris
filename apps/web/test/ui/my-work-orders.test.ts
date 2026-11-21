@@ -213,9 +213,9 @@ describe("shortDateLabel", () => {
     expect(shortDateLabel("2026-11-12", today)).toEqual({ kind: "yesterday" });
   });
 
-  test("otra fecha: dd/mm", () => {
-    expect(shortDateLabel("2026-11-20", today)).toEqual({ kind: "date", text: "20/11" });
-    expect(shortDateLabel("2026-01-05", today)).toEqual({ kind: "date", text: "05/01" });
+  test("otra fecha: dd/mm/aaaa", () => {
+    expect(shortDateLabel("2026-11-20", today)).toEqual({ kind: "date", text: "20/11/2026" });
+    expect(shortDateLabel("2026-01-05", today)).toEqual({ kind: "date", text: "05/01/2026" });
   });
 
   test("cambio de mes", () => {
@@ -254,6 +254,6 @@ describe("shortDateLabel", () => {
     expect(todayMadrid).toBe("2026-07-15");
     expect(shortDateLabel("2026-07-14", todayMadrid)).toEqual({ kind: "yesterday" });
     expect(shortDateLabel("2026-07-15", todayMadrid)).toEqual({ kind: "today" });
-    expect(shortDateLabel("2026-07-20", todayMadrid)).toEqual({ kind: "date", text: "20/07" });
+    expect(shortDateLabel("2026-07-20", todayMadrid)).toEqual({ kind: "date", text: "20/07/2026" });
   });
 });

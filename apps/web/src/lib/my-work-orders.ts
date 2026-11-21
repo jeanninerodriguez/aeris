@@ -1,4 +1,5 @@
 import type { WorkOrderListItem } from "@aeris/api-client/model";
+import { formatDate } from "./format-date";
 import { offsetFor, PAGE_SIZE } from "./pagination";
 
 // Lógica pura de «Mis OT» (sin Next): agrupa y ordena lo que la API devuelve. `now` se inyecta
@@ -34,14 +35,13 @@ export type ShortDateLabel =
   | { kind: "date"; text: string };
 
 const DAY_MS = 86_400_000;
-const dayMonthFormat = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
 function utcDay(iso: string): number {
   const [year, month, day] = iso.split("-").map(Number);
   return Date.UTC(year!, month! - 1, day!);
 }
 
-// Fecha corta de la tarjeta a partir de `scheduled_date` y del «hoy» de Madrid (`today`, ya calculado
+// Fecha de la tarjeta (dd/mm/aaaa) a partir de `scheduled_date` y del «hoy» de Madrid (`today`, ya calculado
 // por madridDate). Diferencia en días sobre fechas ISO en UTC: no depende de zona ni de cambios de hora.
 // Sin textos visibles: la tarjeta traduce `kind` con el catálogo.
 export function shortDateLabel(scheduledDate: string | null, today: string): ShortDateLabel | null {
@@ -52,7 +52,7 @@ export function shortDateLabel(scheduledDate: string | null, today: string): Sho
   if (diff === 0) return { kind: "today" };
   if (diff === 1) return { kind: "tomorrow" };
   if (diff === -1) return { kind: "yesterday" };
-  return { kind: "date", text: dayMonthFormat.format(date) };
+  return { kind: "date", text: formatDate(scheduledDate) };
 }
 
 // D195: Hoy → Atrasadas → Próximas → Sin fecha. Sin ordenar por criticidad dentro del grupo (E4).

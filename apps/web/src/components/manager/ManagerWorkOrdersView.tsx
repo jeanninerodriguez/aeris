@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { TechnicianOut, WorkOrderListItem, WorkOrderPage } from "@aeris/api-client/model";
 import { ButtonLink } from "@/components/Button";
 import { Pagination } from "@/components/forms/Pagination";
 import { PageHeader } from "@/components/manager/PageHeader";
 import { WorkOrderStatusFilter } from "@/components/manager/WorkOrderStatusFilter";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatPlainDate } from "@/lib/format-date";
+import { formatDate } from "@/lib/format-date";
 import {
   resolveTechnician,
   type WorkOrderStatusFilter as Status,
@@ -32,7 +32,6 @@ function WorkOrderRow({
   technicians,
 }: Readonly<{ workOrder: WorkOrderListItem; technicians: readonly TechnicianOut[] }>) {
   const t = useTranslations("WorkOrders");
-  const locale = useLocale();
   const installation = [workOrder.installation_name, workOrder.installation_city].filter(Boolean).join(" · ");
   return (
     <li>
@@ -50,8 +49,8 @@ function WorkOrderRow({
           {workOrder.scheduled_date && (
             <>
               {" "}
-              <span className="text-body-sm font-medium text-ink-muted">
-                {formatPlainDate(workOrder.scheduled_date, locale)}
+              <span className="text-body-sm font-medium tabular-nums text-ink-muted">
+                {formatDate(workOrder.scheduled_date)}
               </span>
             </>
           )}
