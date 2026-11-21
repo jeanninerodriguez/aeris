@@ -475,6 +475,23 @@
   "ReportSummary": {
     "title": "Resumen del parte",
     "noChecklist": "Sin checklist",
-    "noSignature": "Sin conformidad del cliente"
+    "noSignature": "Sin conformidad del cliente",
+    "healthLabel": "Estado del parte",
+    "cardChecklist": "Checklist",
+    "checklistCount": "{ok}/{total} OK",
+    "cardIncidents": "Incidencias",
+    "cardMeasurements": "Mediciones",
+    "measurementsCount": "{count}/3",
+    "cardAcceptance": "Conformidad",
+    "acceptanceSigned": "Firmada",
+    "acceptanceMissing": "Sin conformidad",
+    "noIncidents": "Sin incidencias",
+    "incidentsTitle": "Incidencias",
+    "noObservation": "Sin observación",
+    "checklistPoints": "Puntos del checklist",
+    "viewPoints": "{count, plural, one {Ver el # punto} other {Ver los # puntos}}",
+    "deltaTitle": "Salto térmico (ΔT)",
+    "deltaHint": "Retorno menos inyección.",
+    "deltaMissing": "Falta una medición"
   }
 }

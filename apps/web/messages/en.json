@@ -475,6 +475,23 @@
   "ReportSummary": {
     "title": "Report summary",
     "noChecklist": "No checklist",
-    "noSignature": "No client acceptance"
+    "noSignature": "No client acceptance",
+    "healthLabel": "Report status",
+    "cardChecklist": "Checklist",
+    "checklistCount": "{ok}/{total} OK",
+    "cardIncidents": "Issues",
+    "cardMeasurements": "Measurements",
+    "measurementsCount": "{count}/3",
+    "cardAcceptance": "Acceptance",
+    "acceptanceSigned": "Signed",
+    "acceptanceMissing": "No acceptance",
+    "noIncidents": "No issues",
+    "incidentsTitle": "Issues",
+    "noObservation": "No note",
+    "checklistPoints": "Checklist points",
+    "viewPoints": "{count, plural, one {View # point} other {View all # points}}",
+    "deltaTitle": "Temperature difference (ΔT)",
+    "deltaHint": "Return minus supply air.",
+    "deltaMissing": "A measurement is missing"
   }
 }
