@@ -9,9 +9,9 @@ import { server } from "./server";
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-function renderMenu(locale: "es" | "en" = "es") {
+function renderMenu(locale: "es" | "en" = "es", roles: ("admin" | "manager" | "technician")[] = ["manager"]) {
   return renderIntl(
-    <UserMenu name="Marta Ruiz" tenantName="Climas Norte">
+    <UserMenu name="Marta Ruiz" tenantName="Climas Norte" roles={roles}>
       <p>preferencias</p>
     </UserMenu>,
     locale,
@@ -32,7 +32,7 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     renderMenu(locale);
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
     expect(trigger().className).toContain("touch-target");
-    expect(screen.queryByText("Climas Norte")).toBeNull();
+    expect(screen.queryByText("Marta Ruiz")).toBeNull();
     expect(screen.queryByRole("button", { name: m.Shell.logout })).toBeNull();
   });
 
@@ -41,7 +41,7 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     await userEvent.click(trigger());
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Marta Ruiz")).toBeTruthy();
-    expect(screen.getByText("Climas Norte")).toBeTruthy();
+    expect(screen.getByText(`${m.UserMenu.roles.manager} · Climas Norte`)).toBeTruthy();
     expect(screen.getByText("preferencias")).toBeTruthy();
     expect(screen.getByRole("button", { name: m.Shell.logout })).toBeTruthy();
   });
@@ -50,7 +50,7 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     renderMenu(locale);
     await userEvent.click(trigger());
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByText("Climas Norte")).toBeNull();
+    expect(screen.queryByText("Marta Ruiz")).toBeNull();
     expect(document.activeElement).toBe(trigger());
   });
 
@@ -58,7 +58,7 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     renderMenu(locale);
     await userEvent.click(trigger());
     await userEvent.click(document.body);
-    expect(screen.queryByText("Climas Norte")).toBeNull();
+    expect(screen.queryByText("Marta Ruiz")).toBeNull();
   });
 
   test("«Cerrar sesión» llama a la API y lleva a /login", async () => {
@@ -83,5 +83,64 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     await userEvent.click(screen.getByRole("button", { name: m.Shell.logout }));
     expect((await screen.findByRole("alert")).textContent).toBe(m.Shell.logoutFailed);
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  test("cabecera: inicial en círculo, nombre en 16 px / 600 y «rol · empresa» en 14 px apagado", async () => {
+    renderMenu(locale);
+    await userEvent.click(trigger());
+    const name = screen.getByText("Marta Ruiz");
+    expect(name.className).toContain("font-semibold");
+    expect(name.className).toContain("text-body");
+    const sub = screen.getByText(`${m.UserMenu.roles.manager} · Climas Norte`);
+    expect(sub.className).toContain("text-body-sm");
+    expect(sub.className).toContain("text-ink-muted");
+    const circle = screen.getAllByText("M").find((el) => el.className.includes("rounded-pill"));
+    expect(circle).toBeTruthy();
+  });
+
+  test("varios roles se unen con « / » y sin empresa solo se muestra el rol", async () => {
+    renderIntl(
+      <UserMenu name="Marta Ruiz" tenantName={null} roles={["manager", "technician"]}>
+        <p>preferencias</p>
+      </UserMenu>,
+      locale,
+    );
+    await userEvent.click(trigger());
+    expect(
+      screen.getByText(`${m.UserMenu.roles.manager} / ${m.UserMenu.roles.technician}`),
+    ).toBeTruthy();
+  });
+
+  test("dos separadores de 1 px con el token line", async () => {
+    renderMenu(locale);
+    await userEvent.click(trigger());
+    const separators = screen.getAllByRole("separator");
+    expect(separators).toHaveLength(2);
+    for (const separator of separators) expect(separator.className).toContain("border-line");
+  });
+
+  test("panel: 16 px de padding, 12 px entre bloques, 320 px y 16 px de margen en móvil", async () => {
+    renderMenu(locale);
+    await userEvent.click(trigger());
+    const panel = screen.getByRole("group", { name: m.UserMenu.label });
+    for (const token of ["p-4", "gap-3", "md:w-80", "inset-x-4", "max-w-[calc(100vw-2rem)]"]) {
+      expect(panel.className).toContain(token);
+    }
+  });
+
+  test("«Cerrar sesión» es una fila de ancho completo sin borde, con icono y hover en surface", async () => {
+    renderMenu(locale);
+    await userEvent.click(trigger());
+    const logout = screen.getByRole("button", { name: m.Shell.logout });
+    expect(logout.className).toContain("w-full");
+    expect(logout.className).toContain("text-ink");
+    expect(logout.className).toContain("hover:bg-surface");
+    expect(logout.className).not.toMatch(/\bborder/);
+    expect(logout.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  });
+
+  test("en el idioma contrario hay las mismas claves de rol", () => {
+    expect(Object.keys(catalogs.es.UserMenu.roles).sort()).toEqual(["admin", "manager", "technician"]);
+    expect(Object.keys(catalogs.en.UserMenu.roles).sort()).toEqual(["admin", "manager", "technician"]);
   });
 });

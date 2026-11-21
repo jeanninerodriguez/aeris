@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { LoginForm } from "@/components/LoginForm";
 import { Logo } from "@/components/Logo";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { redirectIfSignedIn } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -12,10 +13,13 @@ export default async function LoginPage() {
 
   return (
     <main className="flex flex-col items-center px-4 py-6 md:py-10">
-      {/* Provisional hasta A4: el selector de idioma sale de la cabecera global. */}
-      <div className="mb-6 w-full max-w-100">
-        <div className="ml-auto w-32">
+      {/* Preferencias de la pantalla de acceso: idioma y tema (el tema guardado ya se aplica en el layout raíz). */}
+      <div className="mb-6 flex w-full max-w-100 justify-end gap-3">
+        <div className="w-32">
           <LocaleSwitcher hideLegend />
+        </div>
+        <div className="w-40">
+          <ThemeSwitcher variant="icons" />
         </div>
       </div>
       <div className="w-full max-w-100 rounded-lg border border-line bg-surface-raised p-6 md:p-8">

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { CSRF_HEADER, readCsrfToken } from "@/lib/csrf";
 import { classifyLogoutResponse } from "@/lib/login";
+import { LogOutIcon } from "./icons";
 
 type State = "idle" | "working" | "failed" | "offline";
 
@@ -42,8 +43,9 @@ export function LogoutButton() {
         onClick={logout}
         disabled={state === "working"}
         aria-busy={state === "working"}
-        className="touch-target w-full rounded-md border border-border-control px-4 text-body font-semibold text-ink disabled:opacity-70"
+        className="touch-target flex w-full items-center gap-2 rounded-md px-2 text-left text-body text-ink hover:bg-surface disabled:opacity-70"
       >
+        <LogOutIcon />
         {state === "working" ? t("loggingOut") : t("logout")}
       </button>
       {(state === "failed" || state === "offline") && (

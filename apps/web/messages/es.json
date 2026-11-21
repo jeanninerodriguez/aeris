@@ -41,7 +41,12 @@
   },
   "UserMenu": {
     "open": "Abrir menú de {name}",
-    "label": "Menú de usuario"
+    "label": "Menú de usuario",
+    "roles": {
+      "admin": "Administrador",
+      "manager": "Gerente",
+      "technician": "Técnico"
+    }
   },
   "ApiStatus": {
     "title": "Estado de la API",

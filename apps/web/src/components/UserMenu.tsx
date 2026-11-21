@@ -7,13 +7,14 @@ import { LogoutButton } from "./LogoutButton";
 type UserMenuProps = {
   name: string;
   tenantName: string | null;
+  roles: readonly ("admin" | "manager" | "technician")[];
   // Controles de preferencias (idioma y tema), pasados desde el servidor.
   children: ReactNode;
 };
 
 // Botón de usuario (44 px) que abre un panel con nombre, empresa, preferencias y «Cerrar sesión».
 // Patrón de desplegable: aria-expanded, Esc cierra y devuelve el foco, clic fuera cierra.
-export function UserMenu({ name, tenantName, children }: Readonly<UserMenuProps>) {
+export function UserMenu({ name, tenantName, roles, children }: Readonly<UserMenuProps>) {
   const t = useTranslations("UserMenu");
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -39,9 +40,11 @@ export function UserMenu({ name, tenantName, children }: Readonly<UserMenuProps>
   }, [open]);
 
   const initial = name.trim().charAt(0).toUpperCase();
+  const roleText = roles.map((role) => t(`roles.${role}`)).join(" / ");
+  const subtitle = [roleText, tenantName].filter(Boolean).join(" · ");
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="md:relative">
       <button
         ref={buttonRef}
         type="button"
@@ -58,13 +61,23 @@ export function UserMenu({ name, tenantName, children }: Readonly<UserMenuProps>
           id={panelId}
           role="group"
           aria-label={t("label")}
-          className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-4 rounded-lg border border-line bg-surface-raised p-4 shadow-lg"
+          className="absolute inset-x-4 z-30 mt-2 flex max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-lg md:inset-x-auto md:right-0 md:top-full md:w-80"
         >
-          <div>
-            <p className="font-semibold break-words">{name}</p>
-            {tenantName && <p className="text-body-sm text-ink-muted break-words">{tenantName}</p>}
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-pill bg-action text-body font-semibold text-on-action"
+            >
+              {initial}
+            </span>
+            <div className="min-w-0">
+              <p className="text-body font-semibold break-words">{name}</p>
+              {subtitle && <p className="text-body-sm text-ink-muted break-words">{subtitle}</p>}
+            </div>
           </div>
-          {children}
+          <hr className="border-t border-line" />
+          <div className="flex flex-col gap-3">{children}</div>
+          <hr className="border-t border-line" />
           <LogoutButton />
         </div>
       )}

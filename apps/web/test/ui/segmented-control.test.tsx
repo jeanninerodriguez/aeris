@@ -36,3 +36,40 @@ test("cada opción envía su valor con el nombre del grupo y mide 44 px", () => 
   expect(dark.className).toContain("touch-target");
   expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
 });
+
+test("variante de iconos: cada botón lleva aria-label y tooltip con su nombre y mide 44 px", () => {
+  render(
+    <SegmentedControl
+      name="theme"
+      legend="Tema"
+      current="dark"
+      action={() => {}}
+      options={[
+        { value: "system", label: "Sistema", icon: <svg data-testid="i-system" />, iconOnly: true },
+        { value: "dark", label: "Oscuro", icon: <svg data-testid="i-dark" />, iconOnly: true },
+      ]}
+    />,
+  );
+  const dark = screen.getByRole("button", { name: "Oscuro" });
+  expect(dark.getAttribute("aria-label")).toBe("Oscuro");
+  expect(dark.getAttribute("title")).toBe("Oscuro");
+  expect(dark.getAttribute("aria-pressed")).toBe("true");
+  expect(dark.className).toContain("touch-target");
+  expect(dark.textContent).toBe("");
+  expect(screen.getByRole("button", { name: "Sistema" }).getAttribute("title")).toBe("Sistema");
+});
+
+test("variante icono + texto: muestra ambos", () => {
+  render(
+    <SegmentedControl
+      name="theme"
+      legend="Tema"
+      current="system"
+      action={() => {}}
+      options={[{ value: "system", label: "Sistema", icon: <svg data-testid="i-system" /> }]}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "Sistema" });
+  expect(button.textContent).toBe("Sistema");
+  expect(button.querySelector("[data-testid='i-system']")).toBeTruthy();
+});

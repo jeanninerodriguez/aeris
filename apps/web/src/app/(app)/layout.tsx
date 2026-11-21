@@ -33,7 +33,11 @@ export default async function AppLayout({ children }: Readonly<{ children: React
             </nav>
           )}
           <div className="ml-auto">
-            <UserMenuSlot name={session.user.name} tenantName={session.tenant.name} />
+            <UserMenuSlot
+              name={session.user.name}
+              tenantName={session.tenant.name}
+              roles={session.roles}
+            />
           </div>
         </div>
       </div>

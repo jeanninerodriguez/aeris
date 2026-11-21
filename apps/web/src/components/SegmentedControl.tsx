@@ -6,6 +6,10 @@ export type SegmentedOption = {
   // Texto completo para lectores de pantalla cuando la etiqueta visible es una abreviatura.
   srLabel?: string;
   lang?: string;
+  // Icono decorativo (aria-hidden) que se pinta antes de la etiqueta.
+  icon?: ReactNode;
+  // Solo icono: la etiqueta pasa a ser aria-label y tooltip (title) del botón.
+  iconOnly?: boolean;
 };
 
 type SegmentedControlProps = {
@@ -37,6 +41,8 @@ export function SegmentedControl({
         <div className="flex w-full gap-1 rounded-md border border-line bg-surface p-1">
           {options.map((option) => {
             const active = option.value === current;
+            const iconOnly = option.iconOnly && option.icon;
+            const accessibleName = typeof option.label === "string" ? option.label : option.srLabel;
             return (
               <button
                 key={option.value}
@@ -45,14 +51,23 @@ export function SegmentedControl({
                 value={option.value}
                 lang={option.lang}
                 aria-pressed={active}
-                className={`touch-target flex-1 rounded-sm px-3 text-body-sm ${
+                aria-label={iconOnly ? accessibleName : undefined}
+                title={iconOnly ? accessibleName : undefined}
+                className={`touch-target flex flex-1 items-center justify-center gap-2 rounded-sm text-body-sm ${
+                  iconOnly ? "px-2" : "px-3"
+                } ${
                   active
                     ? "bg-estado-info-fondo font-semibold text-estado-info"
                     : "font-medium text-ink hover:bg-surface-raised"
                 }`}
               >
-                <span aria-hidden={option.srLabel ? "true" : undefined}>{option.label}</span>
-                {option.srLabel ? <span className="sr-only">{option.srLabel}</span> : null}
+                {option.icon}
+                {iconOnly ? null : (
+                  <>
+                    <span aria-hidden={option.srLabel ? "true" : undefined}>{option.label}</span>
+                    {option.srLabel ? <span className="sr-only">{option.srLabel}</span> : null}
+                  </>
+                )}
               </button>
             );
           })}
