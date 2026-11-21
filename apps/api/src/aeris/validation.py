@@ -10,9 +10,14 @@ from pydantic import AfterValidator, StringConstraints
 
 
 def _no_nul(value: str) -> str:
-    # PostgreSQL no admite NUL en text: sin esta comprobación sería un 500.
+    # PostgreSQL no admite NUL en text ni surrogates sueltos (no son UTF-8 válido): sin esta
+    # comprobación sería un 500. Mismo mensaje para ambos y sin eco del valor.
     if "\x00" in value:
         raise ValueError("caracter no permitido")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("caracter no permitido") from None
     return value
 
 
