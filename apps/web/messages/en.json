@@ -471,5 +471,10 @@
       "checklist_incomplete": "Before collecting the acceptance, complete the checklist and measurements.",
       "summary_failed": "This work order already has its acceptance saved. Refresh the screen to see it."
     }
+  },
+  "ReportSummary": {
+    "title": "Report summary",
+    "noChecklist": "No checklist",
+    "noSignature": "No client acceptance"
   }
 }

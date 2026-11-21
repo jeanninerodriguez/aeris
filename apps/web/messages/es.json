@@ -471,5 +471,10 @@
       "checklist_incomplete": "Antes de recoger la conformidad, completa el checklist y las mediciones.",
       "summary_failed": "Esta orden ya tiene la conformidad guardada. Actualiza la pantalla para verla."
     }
+  },
+  "ReportSummary": {
+    "title": "Resumen del parte",
+    "noChecklist": "Sin checklist",
+    "noSignature": "Sin conformidad del cliente"
   }
 }

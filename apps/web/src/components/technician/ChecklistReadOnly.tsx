@@ -7,13 +7,18 @@ import { checklistLabel, formatMeasurement } from "@/lib/checklist-form";
 export function ChecklistReadOnly({ checklist, hint }: Readonly<{ checklist: ChecklistOut; hint?: string }>) {
   const t = useTranslations("Checklist");
   const locale = useLocale();
+  const intro = hint ?? t("readOnlyHint");
 
   return (
     <div className="space-y-4">
-      <p className="text-body-sm text-ink-muted">{hint ?? t("readOnlyHint")}</p>
+      {intro && <p className="text-body-sm text-ink-muted">{intro}</p>}
       <ul className="space-y-3">
         {checklist.items.map((item) => (
-          <li key={item.code} className="rounded-md border border-border-control p-3">
+          <li
+            key={item.code}
+            data-result={item.result ?? "empty"}
+            className={`rounded-md border p-3 ${item.result === "incident" ? "border-2 border-ink" : "border-border-control"}`}
+          >
             <p className="font-semibold">{checklistLabel(item.label, locale)}</p>
             <p>{item.result ? t(`results.${item.result}`) : t("empty")}</p>
             {item.result === "incident" && item.observation && (

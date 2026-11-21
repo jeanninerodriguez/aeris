@@ -1,20 +1,29 @@
 import { useLocale, useTranslations } from "next-intl";
-import type { TechnicianOut, WorkOrderDetail } from "@aeris/api-client/model";
+import type { ChecklistOut, SignatureOut, TechnicianOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { AssignWorkOrderForm } from "@/components/manager/AssignWorkOrderForm";
 import { DetailList } from "@/components/manager/DetailList";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { ReportSummary } from "@/components/manager/ReportSummary";
 import { ReviewActions } from "@/components/manager/ReviewActions";
 import { StatusBadge } from "@/components/StatusBadge";
 import { canAssign } from "@/lib/assign-work-order";
 import { formatPlainDate } from "@/lib/format-date";
 import { resolveTechnician } from "@/lib/manager-work-orders";
 import { statusTone } from "@/lib/my-work-orders";
+import { showsReportSummary } from "@/lib/report-summary";
 
-type Props = { workOrder: WorkOrderDetail; technicians: readonly TechnicianOut[]; canReview: boolean };
+type Props = {
+  workOrder: WorkOrderDetail;
+  technicians: readonly TechnicianOut[];
+  canReview: boolean;
+  // Solo los carga la página cuando el resumen se va a mostrar; `undefined` = no cargado.
+  checklist?: ChecklistOut | null;
+  signature?: SignatureOut | null;
+};
 
 // Detalle del gerente. Asignar solo en los estados que admite la API; aprobar y pedir subsanación
 // solo en pendiente de aprobación y si `canReview` (lo calcula la página con la sesión).
-export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview }: Readonly<Props>) {
+export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview, checklist, signature }: Readonly<Props>) {
   const t = useTranslations("WorkOrders");
   const manager = useTranslations("WorkOrders.manager");
   const assign = useTranslations("WorkOrders.assign");
@@ -71,6 +80,16 @@ export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview }
           />
         </section>
       )}
+
+      {checklist !== undefined &&
+        signature !== undefined &&
+        showsReportSummary(workOrder.status, workOrder.unlocked_blocks) && (
+          <ReportSummary
+            checklist={checklist}
+            signature={signature}
+            technicianName={technician.kind === "found" ? technician.name : manager(`technician.${technician.kind}`)}
+          />
+        )}
 
       <ReviewActions id={workOrder.id} status={workOrder.status} canReview={canReview} />
 

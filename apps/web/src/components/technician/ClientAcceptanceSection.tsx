@@ -15,6 +15,7 @@ import {
   MAX_SIGNER_LENGTH,
   bytesToBase64,
   classifySignatureResponse,
+  formatSignedAt,
   isValidSigner,
   shortHash,
 } from "@/lib/signature";
@@ -43,8 +44,6 @@ type ErrorKind =
   | "validation"
   | "checklist_incomplete"
   | "summary_failed";
-
-const INTL_LOCALE = { es: "es-ES", en: "en-GB" } as const;
 
 function isSignatureOut(value: unknown): value is SignatureOut {
   const v = value as Record<string, unknown> | null;
@@ -253,15 +252,7 @@ function Summary({
   justSaved,
 }: Readonly<{ signature: SignatureOut; technicianName: string; locale: string; justSaved: boolean }>) {
   const t = useTranslations("Signature");
-  const when = new Intl.DateTimeFormat(INTL_LOCALE[locale as keyof typeof INTL_LOCALE] ?? "es-ES", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Madrid",
-    hourCycle: "h23",
-  }).format(new Date(signature.signed_at));
+  const when = formatSignedAt(signature.signed_at, locale);
   const items = [
     { label: t("signer"), value: signature.signer_name },
     { label: t("signerRole"), value: signature.signer_role },

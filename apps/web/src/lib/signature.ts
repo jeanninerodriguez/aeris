@@ -69,3 +69,18 @@ export function bytesToBase64(bytes: Uint8Array): string {
   }
   return btoa(binary);
 }
+
+const INTL_LOCALE = { es: "es-ES", en: "en-GB" } as const;
+
+// Fecha y hora de la conformidad, siempre en Europe/Madrid (es-ES o en-GB según el idioma).
+export function formatSignedAt(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale as keyof typeof INTL_LOCALE] ?? "es-ES", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Madrid",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
