@@ -42,3 +42,27 @@
     outline-offset: 2px;
   }
 }
+
+/* Icono de marca de la cabecera: C (claro) por defecto y D (oscuro) con data-theme="dark" o con el
+   tema del sistema cuando no se fuerza el claro. */
+.brand-icon-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand-icon-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand-icon-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-icon-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .brand-icon-dark {
+    display: block;
+  }
+}

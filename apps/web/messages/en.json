@@ -245,7 +245,6 @@
   "Technician": {
     "title": "My work orders",
     "nav": {
-      "label": "Technician navigation",
       "myWorkOrders": "My work orders"
     },
     "loading": "Loading your work orders…",

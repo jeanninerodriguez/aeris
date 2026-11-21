@@ -245,7 +245,6 @@
   "Technician": {
     "title": "Mis OT",
     "nav": {
-      "label": "Navegación del técnico",
       "myWorkOrders": "Mis OT"
     },
     "loading": "Cargando tus órdenes de trabajo…",

@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { catalogs, renderIntl } from "./helpers/intl";
-import { OTHER_USER_ID, USER_ID, WO_ID, makeDetail, makeEquipment, makeItem } from "./helpers/fixtures";
+import { OTHER_USER_ID, USER_ID, makeDetail, makeEquipment, makeItem } from "./helpers/fixtures";
 import { installCanvas } from "./helpers/canvas";
 
 const nav = vi.hoisted(() => ({ pathname: "/technician" }));
@@ -14,7 +14,6 @@ vi.mock("next/navigation", () => ({
 import ErrorPage from "@/app/(app)/technician/error";
 import Loading from "@/app/(app)/technician/loading";
 import { MyWorkOrdersList } from "@/components/technician/MyWorkOrdersList";
-import { TechnicianNav } from "@/components/technician/TechnicianNav";
 import { WorkOrderCard } from "@/components/technician/WorkOrderCard";
 import { WorkOrderDetailView } from "@/components/technician/WorkOrderDetailView";
 
@@ -265,36 +264,6 @@ describe("MyWorkOrdersList", () => {
   test("el aviso de truncado también sale en inglés", () => {
     renderIntl(<MyWorkOrdersList today={TODAY} groups={[]} pendingApproval={emptyPending} truncated={true} />, "en");
     expect(screen.getByRole("status").textContent).toContain(catalogs.en.Technician.truncated);
-  });
-});
-
-describe("TechnicianNav (barra inferior)", () => {
-  test("solo «Mis OT», con aria-current, objetivo táctil y fija abajo", () => {
-    nav.pathname = "/technician";
-    renderIntl(<TechnicianNav />);
-    const bar = screen.getByRole("navigation", { name: es.Technician.nav.label });
-    const links = within(bar).getAllByRole("link");
-    expect(links).toHaveLength(1);
-    const link = links[0]!;
-    expect(link.textContent).toBe(es.Technician.nav.myWorkOrders);
-    expect(link.getAttribute("href")).toBe("/technician");
-    expect(link.getAttribute("aria-current")).toBe("page");
-    expect(link.className).toContain("touch-target");
-    expect(bar.className).toMatch(/fixed/);
-    expect(bar.className).toMatch(/bottom-0/);
-    expect(bar.outerHTML).not.toMatch(/orange|naranja/i);
-  });
-
-  test("dentro del detalle sigue marcada como sección actual", () => {
-    nav.pathname = `/technician/work-orders/${WO_ID}`;
-    renderIntl(<TechnicianNav />);
-    expect(screen.getByRole("link").getAttribute("aria-current")).toBeTruthy();
-  });
-
-  test("en inglés", () => {
-    nav.pathname = "/technician";
-    renderIntl(<TechnicianNav />, "en");
-    expect(screen.getByRole("link").textContent).toBe(catalogs.en.Technician.nav.myWorkOrders);
   });
 });
 

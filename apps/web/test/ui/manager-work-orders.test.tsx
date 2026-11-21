@@ -301,7 +301,10 @@ describe("acceso: solo gerente y administrador", () => {
   test("gerente y administrador pasan el layout", async () => {
     for (const roles of [["manager"], ["admin"]] as MeResponse["roles"][]) {
       meReturns(roles);
-      await expect(ManagerLayout({ children: "contenido" })).resolves.toBe("contenido");
+      // A3: el layout del panel ahora antepone la barra común (AreaBar) a los hijos.
+      const layout = await ManagerLayout({ children: "contenido" });
+      expect(layout.props.children).toHaveLength(2);
+      expect(layout.props.children[1]).toBe("contenido");
     }
   });
 
