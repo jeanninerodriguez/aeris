@@ -1,8 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { catalogs, renderIntl } from "./helpers/intl";
 import { OTHER_USER_ID, USER_ID, WO_ID, makeDetail, makeEquipment, makeItem } from "./helpers/fixtures";
+import { installCanvas } from "./helpers/canvas";
 
 const nav = vi.hoisted(() => ({ pathname: "/technician" }));
 vi.mock("next/navigation", () => ({
@@ -19,6 +20,10 @@ import { WorkOrderDetailView } from "@/components/technician/WorkOrderDetailView
 
 const es = catalogs.es;
 const TODAY = "2026-11-13";
+
+beforeEach(() => {
+  installCanvas();
+});
 
 describe("WorkOrderCard", () => {
   test("cliente, instalación · población, equipo y estado; enlaza al detalle", () => {

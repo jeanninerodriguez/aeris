@@ -401,7 +401,8 @@
       "errors": {
         "conflict": "The work order is no longer in progress.",
         "server_error": "We couldn’t send the work order for approval. Please try again in a few minutes.",
-        "offline": "No connection. You need a signal to send for approval; try again when it comes back."
+        "offline": "No connection. You need a signal to send for approval; try again when it comes back.",
+        "signature_missing": "The client’s acceptance is missing."
       }
     }
   },
@@ -438,7 +439,37 @@
       "unauthorized": "Your session has expired. Log in again to continue.",
       "server_error": "We couldn’t save the checklist. Please try again in a few minutes.",
       "offline": "No connection. You need a signal to save the checklist; try again when it comes back.",
-      "validation": "Check the answers and measurements and try again."
+      "validation": "Check the answers and measurements and try again.",
+      "checklist_locked": "The client’s acceptance is already saved: the checklist can’t be changed."
+    },
+    "signedHint": "The client’s acceptance is already saved, so the checklist is read-only."
+  },
+  "Signature": {
+    "title": "Client’s acceptance of the work",
+    "hint": "Ask the client to sign with a finger in the box, and enter their name and position.",
+    "canvasLabel": "Box for the client’s signature",
+    "clear": "Clear",
+    "nameLabel": "Signer’s name",
+    "roleLabel": "Signer’s position",
+    "save": "Save acceptance",
+    "saving": "Saving…",
+    "saved": "Acceptance saved.",
+    "signer": "Signer",
+    "signerRole": "Position",
+    "signedAt": "Date and time",
+    "technician": "Technician",
+    "fingerprint": "SHA-256 fingerprint",
+    "fingerprintHint": "The fingerprint identifies the content of the report at the moment of acceptance.",
+    "errors": {
+      "conflict": "The work order has changed. Here is its current state.",
+      "server_error": "We couldn’t save the acceptance. Please try again in a few minutes.",
+      "offline": "No connection. You need a signal to save the acceptance; try again when it comes back.",
+      "too_large": "The signature is too large. Press Clear and sign again with a simpler stroke.",
+      "export_failed": "We couldn’t prepare the signature. Please try again.",
+      "invalid_image": "The signature isn’t valid. Press Clear and sign again.",
+      "validation": "Check the signature, name and position and try again.",
+      "checklist_incomplete": "Before collecting the acceptance, complete the checklist and measurements.",
+      "summary_failed": "This work order already has its acceptance saved. Refresh the screen to see it."
     }
   }
 }

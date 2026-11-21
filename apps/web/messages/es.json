@@ -401,7 +401,8 @@
       "errors": {
         "conflict": "La OT ya no está en ejecución.",
         "server_error": "No hemos podido enviar la orden a aprobación. Inténtalo de nuevo en unos minutos.",
-        "offline": "Sin conexión. Para enviar a aprobación necesitas señal; vuelve a intentarlo cuando la recuperes."
+        "offline": "Sin conexión. Para enviar a aprobación necesitas señal; vuelve a intentarlo cuando la recuperes.",
+        "signature_missing": "Falta la conformidad del cliente."
       }
     }
   },
@@ -438,7 +439,37 @@
       "unauthorized": "Tu sesión ha caducado. Entra de nuevo para continuar.",
       "server_error": "No hemos podido guardar el checklist. Inténtalo de nuevo en unos minutos.",
       "offline": "Sin conexión. Para guardar el checklist necesitas señal; vuelve a intentarlo cuando la recuperes.",
-      "validation": "Revisa las respuestas y las mediciones e inténtalo de nuevo."
+      "validation": "Revisa las respuestas y las mediciones e inténtalo de nuevo.",
+      "checklist_locked": "La conformidad del cliente ya está guardada: el checklist no se puede cambiar."
+    },
+    "signedHint": "La conformidad del cliente ya está guardada, así que el checklist queda solo para consulta."
+  },
+  "Signature": {
+    "title": "Conformidad con la intervención",
+    "hint": "Pide al cliente que firme con el dedo en el recuadro y escribe su nombre y su cargo.",
+    "canvasLabel": "Recuadro para la firma del cliente",
+    "clear": "Borrar",
+    "nameLabel": "Nombre del firmante",
+    "roleLabel": "Cargo del firmante",
+    "save": "Guardar conformidad",
+    "saving": "Guardando…",
+    "saved": "Conformidad guardada.",
+    "signer": "Firmante",
+    "signerRole": "Cargo",
+    "signedAt": "Fecha y hora",
+    "technician": "Técnico",
+    "fingerprint": "Huella SHA-256",
+    "fingerprintHint": "La huella identifica el contenido del parte en el momento de la conformidad.",
+    "errors": {
+      "conflict": "La OT ha cambiado. Te mostramos su estado actual.",
+      "server_error": "No hemos podido guardar la conformidad. Inténtalo de nuevo en unos minutos.",
+      "offline": "Sin conexión. Para guardar la conformidad necesitas señal; vuelve a intentarlo cuando la recuperes.",
+      "too_large": "La firma ocupa demasiado. Pulsa Borrar y vuelve a firmar con un trazo más sencillo.",
+      "export_failed": "No hemos podido preparar la firma. Inténtalo de nuevo.",
+      "invalid_image": "La firma no es válida. Pulsa Borrar y vuelve a firmar.",
+      "validation": "Revisa la firma, el nombre y el cargo e inténtalo de nuevo.",
+      "checklist_incomplete": "Antes de recoger la conformidad, completa el checklist y las mediciones.",
+      "summary_failed": "Esta orden ya tiene la conformidad guardada. Actualiza la pantalla para verla."
     }
   }
 }

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import {
   getChecklistApiV1WorkOrdersWorkOrderIdChecklistGet,
   getCustomerApiV1CustomersCustomerIdGet,
+  getSignatureApiV1WorkOrdersWorkOrderIdSignatureGet,
   getInstallationApiV1InstallationsInstallationIdGet,
   getWorkOrderApiV1WorkOrdersWorkOrderIdGet,
   listCustomersApiV1CustomersGet,
@@ -216,4 +217,18 @@ export async function getCustomersForNewWorkOrder() {
   const res = await listCustomersApiV1CustomersGet({ limit: CHILD_LIMIT, offset: 0 }, init);
   if (res.status !== 200) return fail(res.status);
   return { items: res.data.items, truncated: res.data.total > res.data.items.length };
+}
+
+// Resumen de la firma de la OT. null = aún sin firmar (404 signature_not_found); un 404 de OT
+// inexistente sigue siendo notFound.
+export async function getSignature(id: string) {
+  const checked = await callWithUuid(id, async (uuid) => {
+    const init = await authedInit();
+    return getSignatureApiV1WorkOrdersWorkOrderIdSignatureGet(uuid, init);
+  });
+  if (!checked.valid) return notFound();
+  const res = checked.result;
+  if (res.status === 404 && errorOf(res.data)?.code === "signature_not_found") return null;
+  if (res.status !== 200) return fail(res.status);
+  return res.data;
 }

@@ -7,6 +7,8 @@ export type ChecklistOutcome =
   | Exclude<TransitionOutcome, { kind: "not_found" }>
   | { kind: "not_found" }
   | { kind: "checklist_not_found" }
+  | { kind: "checklist_locked" }
+  | { kind: "signature_missing" }
   | { kind: "validation"; fields: string[] }
   | { kind: "checklist_incomplete"; missingItems: string[]; missingMeasurements: string[] };
 
@@ -27,7 +29,9 @@ function stringList(value: unknown): string[] | undefined {
 export function classifyChecklistResponse(status: number, body: unknown): ChecklistOutcome {
   const error = errorOf(body);
   if (status === 404 && error?.code === "checklist_not_found") return { kind: "checklist_not_found" };
+  if (status === 409 && error?.code === "checklist_locked") return { kind: "checklist_locked" };
   if (status === 422) {
+    if (error?.code === "signature_missing") return { kind: "signature_missing" };
     if (error?.code === "checklist_incomplete") {
       const missingItems = stringList(error.missing_items);
       const missingMeasurements = stringList(error.missing_measurements);

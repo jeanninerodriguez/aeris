@@ -4,13 +4,13 @@ import { MEASUREMENT_FIELDS } from "@/lib/checklist";
 import { checklistLabel, formatMeasurement } from "@/lib/checklist-form";
 
 // Vista de solo lectura (la OT ya no está en ejecución): lo guardado, o «—» si no hay nada.
-export function ChecklistReadOnly({ checklist }: Readonly<{ checklist: ChecklistOut }>) {
+export function ChecklistReadOnly({ checklist, hint }: Readonly<{ checklist: ChecklistOut; hint?: string }>) {
   const t = useTranslations("Checklist");
   const locale = useLocale();
 
   return (
     <div className="space-y-4">
-      <p className="text-body-sm text-ink-muted">{t("readOnlyHint")}</p>
+      <p className="text-body-sm text-ink-muted">{hint ?? t("readOnlyHint")}</p>
       <ul className="space-y-3">
         {checklist.items.map((item) => (
           <li key={item.code} className="rounded-md border border-border-control p-3">

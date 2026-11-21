@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
+import type { ReactNode } from "react";
 import type { ChecklistOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { SaveChecklistApiV1WorkOrdersWorkOrderIdChecklistPutBody } from "@aeris/api-client/zod";
 import { Button } from "@/components/Button";
@@ -30,9 +31,14 @@ type Props = {
   workOrderId: string;
   status: WorkOrderDetail["status"];
   checklist: ChecklistOut;
+  // OT con conformidad del cliente guardada. Sin subsanación abierta, el checklist es de lectura.
+  signed?: boolean;
+  unlockedBlocks?: readonly string[];
+  // Se pinta entre el checklist y «Enviar a aprobación» (la conformidad del cliente).
+  children?: ReactNode;
 };
 
-type ErrorKind = "forbidden" | "not_found" | "conflict" | "unauthorized" | "server_error" | "offline" | "validation";
+type ErrorKind = "checklist_locked" | "forbidden" | "not_found" | "conflict" | "unauthorized" | "server_error" | "offline" | "validation";
 
 const CHOICE_BASE = "touch-target min-h-11 flex-1 rounded-md border px-3 text-body font-semibold";
 const CHOICE_ON = "border-action bg-action text-on-action";
@@ -41,30 +47,42 @@ const CHOICE_OFF = "border-border-control bg-surface-raised text-ink";
 // Editable solo con la OT en ejecución; en cualquier otro estado, lectura de lo guardado.
 // El botón de enviar a aprobación vive aquí (siempre montado) para que su aviso de éxito sobreviva
 // cuando la OT pasa a pending_approval y el formulario se sustituye por la lectura.
-export function ChecklistSection({ workOrderId, status, checklist }: Readonly<Props>) {
+export function ChecklistSection({
+  workOrderId,
+  status,
+  checklist,
+  signed = false,
+  unlockedBlocks = [],
+  children,
+}: Readonly<Props>) {
   const t = useTranslations("Checklist");
   const [dirty, setDirty] = useState(false);
+  // Firmada y sin subsanación abierta: solo lectura. El desbloqueo parcial por bloques queda fuera.
+  const editable = status === "in_progress" && (!signed || unlockedBlocks.length > 0);
   return (
-    <section className="mt-8" aria-labelledby="checklist-title">
-      <h2 id="checklist-title" className="font-heading text-lg font-semibold">
-        {t("title")}
-      </h2>
-      <div className="mt-3">
-        {status === "in_progress" ? (
-          <ChecklistForm workOrderId={workOrderId} checklist={checklist} onDirtyChange={setDirty} />
-        ) : (
-          <ChecklistReadOnly checklist={checklist} />
-        )}
-      </div>
+    <>
+      <section className="mt-8" aria-labelledby="checklist-title">
+        <h2 id="checklist-title" className="font-heading text-lg font-semibold">
+          {t("title")}
+        </h2>
+        <div className="mt-3">
+          {editable ? (
+            <ChecklistForm workOrderId={workOrderId} checklist={checklist} onDirtyChange={setDirty} />
+          ) : (
+            <ChecklistReadOnly checklist={checklist} hint={signed ? t("signedHint") : undefined} />
+          )}
+        </div>
+      </section>
+      {children}
       <div className="mt-6">
         <SubmitWorkOrderButton
           workOrderId={workOrderId}
           status={status}
           checklist={checklist}
-          hasUnsavedChanges={status === "in_progress" && dirty}
+          hasUnsavedChanges={editable && dirty}
         />
       </div>
-    </section>
+    </>
   );
 }
 
@@ -181,6 +199,10 @@ function ChecklistForm({
           break;
         case "conflict":
           next = "conflict";
+          refresh = true;
+          break;
+        case "checklist_locked":
+          next = "checklist_locked";
           refresh = true;
           break;
         case "validation": {

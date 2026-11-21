@@ -3,6 +3,8 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { server } from "./server";
 import { catalogs, renderIntl } from "./helpers/intl";
+import { installCanvas } from "./helpers/canvas";
+import { makeSignature } from "./helpers/signature";
 import { WO_ID, makeChecklist, makeDetail, makeSession } from "./helpers/fixtures";
 
 vi.mock("next/headers", () => ({
@@ -27,6 +29,7 @@ const API = "http://api.test/api/v1";
 const err = (code: string) => ({ error: { code, message: "x", request_id: "r" } });
 
 beforeEach(() => {
+  installCanvas();
   vi.stubEnv("API_URL", "http://api.test");
   server.use(http.get(`${API}/auth/me`, () => HttpResponse.json(makeSession(["technician"]))));
 });
@@ -36,8 +39,15 @@ async function renderPage() {
   return renderIntl(element);
 }
 
-function mock(status: "in_progress" | "pending_approval", checklist: { status: number; body: unknown }) {
+function mock(
+  status: "in_progress" | "pending_approval",
+  checklist: { status: number; body: unknown },
+  signature: { status: number; body: unknown } = { status: 404, body: err("signature_not_found") },
+) {
   server.use(
+    http.get(`${API}/work-orders/${WO_ID}/signature`, () =>
+      HttpResponse.json(signature.body as Record<string, unknown>, { status: signature.status }),
+    ),
     http.get(`${API}/work-orders/${WO_ID}`, () => HttpResponse.json(makeDetail({ status }))),
     http.get(`${API}/work-orders/${WO_ID}/checklist`, () =>
       HttpResponse.json(checklist.body as Record<string, unknown>, { status: checklist.status }),
@@ -66,6 +76,15 @@ describe("detalle de OT del técnico con checklist", () => {
     await renderPage();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Hotel Mar");
     expect(screen.queryByRole("heading", { name: es.Checklist.title })).toBeNull();
+  });
+
+  test("con firma guardada: la página muestra el resumen de la conformidad sin canvas", async () => {
+    mock("in_progress", { status: 200, body: makeChecklist() }, { status: 200, body: makeSignature() });
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "Conformidad con la intervención" })).toBeTruthy();
+    expect(screen.getByText("Marta Ruiz", { exact: false })).toBeTruthy();
+    expect(screen.queryByTestId("signature-canvas")).toBeNull();
+    expect(screen.queryByRole("button", { name: es.Checklist.save })).toBeNull();
   });
 
   test("404 de otra cosa en el checklist: notFound", async () => {

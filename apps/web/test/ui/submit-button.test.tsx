@@ -8,6 +8,7 @@ import type { ChecklistOut } from "@aeris/api-client/model";
 import { server } from "./server";
 import { catalogs, renderIntl } from "./helpers/intl";
 import { USER_ID, WO_ID, makeChecklist, makeDetail } from "./helpers/fixtures";
+import { installCanvas } from "./helpers/canvas";
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -26,6 +27,7 @@ const SUBMIT_URL = `${ORIGIN}/api/v1/work-orders/${WO_ID}/transitions/submit`;
 const PUT_URL = `${ORIGIN}/api/v1/work-orders/${WO_ID}/checklist`;
 
 beforeEach(() => {
+  installCanvas();
   nav.refresh.mockClear();
   const patched = globalThis.fetch;
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>

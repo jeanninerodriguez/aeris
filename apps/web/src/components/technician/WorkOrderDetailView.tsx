@@ -1,18 +1,32 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import type { ChecklistOut, WorkOrderDetail } from "@aeris/api-client/model";
+import type { ChecklistOut, SignatureOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DetailList } from "@/components/manager/DetailList";
 import { formatPlainDate } from "@/lib/format-date";
 import { canStartWorkOrder, statusTone } from "@/lib/my-work-orders";
 import { ChecklistSection } from "./ChecklistSection";
+import { ClientAcceptanceSection } from "./ClientAcceptanceSection";
 import { StartWorkOrderButton } from "./StartWorkOrderButton";
 import { SubmitWorkOrderButton } from "./SubmitWorkOrderButton";
 
 // `checklist` es null (o falta) si la OT no tiene checklist: entonces no hay sección.
-type Props = { workOrder: WorkOrderDetail; userId: string; checklist?: ChecklistOut | null };
+// `signature` es el resumen de la firma (null si la OT aún no está firmada).
+type Props = {
+  workOrder: WorkOrderDetail;
+  userId: string;
+  checklist?: ChecklistOut | null;
+  signature?: SignatureOut | null;
+  technicianName?: string;
+};
 
-export function WorkOrderDetailView({ workOrder, userId, checklist = null }: Readonly<Props>) {
+export function WorkOrderDetailView({
+  workOrder,
+  userId,
+  checklist = null,
+  signature = null,
+  technicianName = "",
+}: Readonly<Props>) {
   const t = useTranslations("WorkOrders");
   const nav = useTranslations("Technician.nav");
   const typology = useTranslations("Equipment.typology");
@@ -22,6 +36,16 @@ export function WorkOrderDetailView({ workOrder, userId, checklist = null }: Rea
 
   const cityLine = [installation.postal_code, installation.city].filter(Boolean).join(" ");
   const address = [installation.address_line, cityLine].filter(Boolean).join(", ");
+
+  const acceptance = (
+    <ClientAcceptanceSection
+      workOrderId={workOrder.id}
+      status={workOrder.status}
+      canSign={workOrder.status === "in_progress" && workOrder.assigned_technician_id === userId && !signature}
+      signature={signature}
+      technicianName={technicianName}
+    />
+  );
 
   return (
     <div>
@@ -74,11 +98,22 @@ export function WorkOrderDetailView({ workOrder, userId, checklist = null }: Rea
       )}
 
       {checklist ? (
-        <ChecklistSection workOrderId={workOrder.id} status={workOrder.status} checklist={checklist} />
+        <ChecklistSection
+          workOrderId={workOrder.id}
+          status={workOrder.status}
+          checklist={checklist}
+          signed={signature !== null}
+          unlockedBlocks={workOrder.unlocked_blocks}
+        >
+          {acceptance}
+        </ChecklistSection>
       ) : (
-        <div className="mt-6">
-          <SubmitWorkOrderButton workOrderId={workOrder.id} status={workOrder.status} />
-        </div>
+        <>
+          {acceptance}
+          <div className="mt-6">
+            <SubmitWorkOrderButton workOrderId={workOrder.id} status={workOrder.status} />
+          </div>
+        </>
       )}
     </div>
   );

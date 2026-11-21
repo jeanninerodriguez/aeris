@@ -14,7 +14,7 @@ import { classifyChecklistResponse } from "@/lib/checklist-response";
 import { checklistLabel } from "@/lib/checklist-form";
 import { postRaw } from "@/lib/submit";
 
-type ErrorKind = "forbidden" | "not_found" | "conflict" | "unauthorized" | "server_error" | "offline";
+type ErrorKind = "signature_missing" | "forbidden" | "not_found" | "conflict" | "unauthorized" | "server_error" | "offline";
 type Missing = { items: string[]; measurements: string[] };
 
 type Props = {
@@ -73,8 +73,12 @@ export function SubmitWorkOrderButton({ workOrderId, status, checklist = null, h
           refresh = true;
           break;
         case "conflict":
+        case "checklist_locked":
           next = "conflict";
           refresh = true;
+          break;
+        case "signature_missing":
+          next = "signature_missing";
           break;
         case "checklist_incomplete":
           setMissing({ items: outcome.missingItems, measurements: outcome.missingMeasurements });
