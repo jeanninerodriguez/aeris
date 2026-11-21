@@ -272,8 +272,8 @@ def test_audit_row_lists_changes_without_free_text(api: TestClient, tadmin: Engi
     assert second["answers"] == [
         {"item_code": "filters", "from": "incident", "to": "ok", "observation_changed": True}
     ]
-    assert first["measurements"] == [{"field": "supply_air_temp_c", "from": None, "to": "9"}]
-    assert second["measurements"] == [{"field": "supply_air_temp_c", "from": "9.00", "to": "9.5"}]
+    assert first["measurements"] == [{"field": "supply_air_temp_c", "from": None, "to": "9.00"}]
+    assert second["measurements"] == [{"field": "supply_air_temp_c", "from": "9.00", "to": "9.50"}]
     assert first["template_code"] == "split_preventivo" and first["template_version"] == 1
 
 

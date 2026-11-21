@@ -5,14 +5,17 @@ y la versión con que se creó y esa versión manda al leer y al validar. Una OT
 esqueleto de la plantilla vigente, sin que se escriba nada.
 
 Orden de comprobaciones del PUT (el 401/403 de rol y el 422 de forma del cuerpo salen antes, de las
-dependencias de FastAPI): 404 OT -> 404 plantilla -> 403 escritura -> 409 estado -> 422 ítems.
+dependencias de FastAPI): 404 OT -> 404 plantilla -> 403 escritura -> 409 estado -> bloqueo por
+firma (409 checklist_locked) -> 422 ítems. Con firma y sin subsanación abierta el bloqueo va antes
+de validar los ítems (un ítem inválido cuenta como cambio); con subsanación abierta se valida
+primero (422) y después se aplica el bloqueo según `work_order.unlocked_blocks`.
 """
 
 import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import exists, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -29,8 +32,9 @@ from aeris.checklists.templates import (
     load_template,
     template_for_work_order,
 )
+from aeris.common.formatting import measurement_text
 from aeris.errors import ApiError
-from aeris.models import WoChecklist, WoChecklistAnswer, WorkOrder
+from aeris.models import WoChecklist, WoChecklistAnswer, WorkOrder, WoSignature
 
 MEASUREMENTS = ("supply_air_temp_c", "return_air_temp_c", "air_speed_ms")
 
@@ -150,6 +154,37 @@ def _validate_answers(template: ChecklistTemplate, body: ChecklistSave) -> None:
             raise ApiError(422, "na_not_allowed")
 
 
+def _is_signed(session: Session, work_order: WorkOrder) -> bool:
+    # Consulta local: importar signatures.service crearía un ciclo.
+    return bool(session.scalar(select(exists().where(WoSignature.work_order_id == work_order.id))))
+
+
+def _locked() -> ApiError:
+    return ApiError(409, "checklist_locked")
+
+
+def _check_lock(
+    open_blocks: set[str],
+    answer_changes: list[tuple[Any, uuid.UUID | None, str | None, str | None]],
+    measure_changes: dict[str, Decimal | None],
+) -> None:
+    """409 checklist_locked si hay un cambio no permitido por los bloques de la subsanación.
+
+    Se llama solo con la OT firmada y con cambios. Sin bloques abiertos todo cambio es 409;
+    `measurements` abre las mediciones y `observations` solo el texto de ítems ya respondidos;
+    cambiar un `result` (o responder un ítem nuevo) es siempre 409.
+    """
+    if measure_changes and "measurements" not in open_blocks:
+        raise _locked()
+    for answer, previous_id, previous_result, _ in answer_changes:
+        if (
+            "observations" not in open_blocks
+            or previous_id is None
+            or previous_result != answer.result
+        ):
+            raise _locked()
+
+
 def save_checklist(
     session: Session, user: CurrentUser, work_order: WorkOrder, body: ChecklistSave
 ) -> tuple[ChecklistOut, dict[str, Any] | None]:
@@ -165,7 +200,15 @@ def save_checklist(
         raise ApiError(409, "work_order_not_editable")
     row = _checklist_row(session, work_order)
     template = _template_of(row, current)
-    _validate_answers(template, body)
+    signed = _is_signed(session, work_order)
+    open_blocks = set(work_order.unlocked_blocks or []) if signed else set()
+    if signed and not open_blocks:
+        try:
+            _validate_answers(template, body)
+        except ApiError:
+            raise _locked() from None  # un ítem inválido no es un PUT idéntico
+    else:
+        _validate_answers(template, body)
 
     saved = _answers(session, work_order)
     # (respuesta nueva, id de la fila previa, resultado previo, observación previa): valores
@@ -195,6 +238,8 @@ def save_checklist(
     }
     if not answer_changes and not measure_changes:
         return _build(template, row, saved), None
+    if signed:
+        _check_lock(open_blocks, answer_changes, measure_changes)
 
     if row is None:
         session.execute(
@@ -250,8 +295,8 @@ def save_checklist(
         "measurements": [
             {
                 "field": name,
-                "from": None if old_measures[name] is None else str(old_measures[name]),
-                "to": None if new is None else str(new),
+                "from": measurement_text(old_measures[name]),
+                "to": measurement_text(new),
             }
             for name, new in measure_changes.items()
         ],

@@ -10,14 +10,15 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any
+
+from aeris.common.formatting import measurement_text
 
 SNAPSHOT_VERSION = 1
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 MAX_PNG_BYTES = 204_800
 SIGNER_FIELD_MAX = 120
-_TWO_DECIMALS = Decimal("0.01")
 
 
 class SignatureImageError(Exception):
@@ -85,12 +86,6 @@ def normalize_signer_field(value: str) -> str:
     return trimmed
 
 
-def _measurement_text(value: Decimal | None) -> str | None:
-    if value is None:
-        return None
-    return str(value.quantize(_TWO_DECIMALS, rounding=ROUND_HALF_UP))
-
-
 def _utc_iso(moment: datetime) -> str:
     if moment.tzinfo is None:
         raise ValueError("signed_at must be timezone-aware")
@@ -120,7 +115,7 @@ def build_snapshot(inp: SnapshotInput) -> dict[str, Any]:
             {"item_code": a.item_code, "result": a.result, "observation": a.observation}
             for a in answers
         ],
-        "measurements": {k: _measurement_text(v) for k, v in sorted(inp.measurements.items())},
+        "measurements": {k: measurement_text(v) for k, v in sorted(inp.measurements.items())},
         "signer": {"name": inp.signer_name, "role": inp.signer_role},
         "technician": {"user_id": str(inp.technician_id)},
         "signed_at": _utc_iso(inp.signed_at),

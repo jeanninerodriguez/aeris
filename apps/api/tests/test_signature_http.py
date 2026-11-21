@@ -397,7 +397,11 @@ def test_order_not_assigned_beats_invalid_image(api: TestClient, tadmin: Engine)
 def test_order_already_signed_beats_incomplete_checklist(api: TestClient, tadmin: Engine) -> None:
     wo, _ = ready(tadmin, api)
     assert sign(api, wo).status_code == 201
-    assert put(api, wo, {"air_speed_ms": None}).status_code == 200  # ahora el checklist cojea
+    # Ahora el checklist cojea. Ya no se puede por la API (la OT firmada bloquea el PUT): va a BD.
+    with tadmin.begin() as conn:
+        conn.execute(
+            text("UPDATE wo_checklist SET air_speed_ms = NULL WHERE work_order_id = :w"), {"w": wo}
+        )
     response = sign(api, wo, body(signature_png="%%%"))
     assert (response.status_code, code_of(response)) == (409, "already_signed")
 

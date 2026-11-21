@@ -53,7 +53,13 @@ def get_checklist(work_order_id: uuid.UUID, session: TenantSession, user: AnyUse
     summary="Guardar respuestas y mediciones (parcial e idempotente; solo el técnico asignado)",
     responses={
         **NOT_FOUND,
-        409: {"model": ErrorResponse, "description": "work_order_not_editable"},
+        409: {
+            "model": ErrorResponse,
+            "description": (
+                "work_order_not_editable o checklist_locked (OT firmada: solo se puede cambiar "
+                "lo que abrió la subsanación)"
+            ),
+        },
         422: {
             "model": ErrorResponse,
             "description": "validation_error, invalid_item_code o na_not_allowed",

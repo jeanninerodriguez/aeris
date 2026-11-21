@@ -3335,7 +3335,7 @@
                 }
               }
             },
-            "description": "work_order_not_editable"
+            "description": "work_order_not_editable o checklist_locked (OT firmada: solo se puede cambiar lo que abrió la subsanación)"
           },
           "422": {
             "content": {
