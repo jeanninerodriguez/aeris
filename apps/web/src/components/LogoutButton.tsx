@@ -36,13 +36,13 @@ export function LogoutButton() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-1 md:items-end">
+    <div className="flex flex-col gap-1">
       <button
         type="button"
         onClick={logout}
         disabled={state === "working"}
         aria-busy={state === "working"}
-        className="touch-target rounded-md border border-border-control px-4 text-body font-semibold text-ink disabled:opacity-70"
+        className="touch-target w-full rounded-md border border-border-control px-4 text-body font-semibold text-ink disabled:opacity-70"
       >
         {state === "working" ? t("loggingOut") : t("logout")}
       </button>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { LogoutButton } from "@/components/LogoutButton";
+import { UserMenuSlot } from "@/components/UserMenuSlot";
 import { accessibleAreas, AREAS } from "@/lib/access";
 import { requireSession } from "@/lib/session";
 
@@ -15,13 +15,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   return (
     <>
       <div className="border-b border-line bg-surface-raised px-4 py-3 md:px-8">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div>
-            <p className="font-semibold">{session.user.name}</p>
-            {session.tenant.name && (
-              <p className="text-body-sm text-ink-muted">{session.tenant.name}</p>
-            )}
-          </div>
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-x-6 gap-y-3">
           {areas.length > 0 && (
             <nav aria-label={t("navLabel")}>
               <ul className="flex flex-wrap gap-4">
@@ -38,7 +32,9 @@ export default async function AppLayout({ children }: Readonly<{ children: React
               </ul>
             </nav>
           )}
-          <LogoutButton />
+          <div className="ml-auto">
+            <UserMenuSlot name={session.user.name} tenantName={session.tenant.name} />
+          </div>
         </div>
       </div>
       {children}

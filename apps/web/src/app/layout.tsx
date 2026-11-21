@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Inter, Montserrat } from "next/font/google";
-import { Header } from "@/components/Header";
 import { getCurrentTheme } from "@/i18n/theme";
 import "./globals.css";
 
@@ -38,7 +37,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     >
       <body className="min-h-screen antialiased">
         <NextIntlClientProvider>
-          <Header />
           {children}
         </NextIntlClientProvider>
       </body>

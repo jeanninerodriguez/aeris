@@ -1,32 +1,28 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { setLocale } from "@/i18n/actions";
 import { locales } from "@/i18n/config";
-import { PreferenceOption } from "./PreferenceOption";
+import { SegmentedControl } from "./SegmentedControl";
 
 // El nombre de cada idioma se muestra en su propio idioma (lang propio por opción).
 const LABELS = { es: "ES", en: "EN" } as const;
 
-export async function LocaleSwitcher() {
+export async function LocaleSwitcher({ hideLegend = false }: Readonly<{ hideLegend?: boolean }>) {
   const t = await getTranslations("Header.language");
   const current = await getLocale();
 
   return (
-    <form action={setLocale}>
-      <fieldset className="flex flex-wrap items-center gap-2">
-        <legend className="sr-only">{t("legend")}</legend>
-        {locales.map((locale) => (
-          <PreferenceOption
-            key={locale}
-            name="locale"
-            value={locale}
-            lang={locale}
-            active={locale === current}
-          >
-            <span aria-hidden="true">{LABELS[locale]}</span>
-            <span className="sr-only">{t(locale)}</span>
-          </PreferenceOption>
-        ))}
-      </fieldset>
-    </form>
+    <SegmentedControl
+      name="locale"
+      legend={t("legend")}
+      hideLegend={hideLegend}
+      current={current}
+      action={setLocale}
+      options={locales.map((locale) => ({
+        value: locale,
+        label: LABELS[locale],
+        srLabel: t(locale),
+        lang: locale,
+      }))}
+    />
   );
 }

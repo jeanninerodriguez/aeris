@@ -27,7 +27,6 @@
     }
   },
   "Header": {
-    "preferences": "Preferencias de la interfaz",
     "language": {
       "legend": "Idioma",
       "es": "Español",
@@ -38,8 +37,11 @@
       "system": "Sistema",
       "light": "Claro",
       "dark": "Oscuro"
-    },
-    "apiStatus": "Estado de la API"
+    }
+  },
+  "UserMenu": {
+    "open": "Abrir menú de {name}",
+    "label": "Menú de usuario"
   },
   "ApiStatus": {
     "title": "Estado de la API",

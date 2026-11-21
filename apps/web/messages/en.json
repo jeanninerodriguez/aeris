@@ -27,7 +27,6 @@
     }
   },
   "Header": {
-    "preferences": "Interface preferences",
     "language": {
       "legend": "Language",
       "es": "Spanish",
@@ -38,8 +37,11 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
-    },
-    "apiStatus": "API status"
+    }
+  },
+  "UserMenu": {
+    "open": "Open menu for {name}",
+    "label": "User menu"
   },
   "ApiStatus": {
     "title": "API status",
