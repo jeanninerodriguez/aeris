@@ -30,6 +30,15 @@ class Settings(BaseSettings):
     # trabajo: apps/api en local, /app en la imagen. Variable de entorno: CHECKLIST_SEEDS_DIR.
     checklist_seeds_dir: str = "seeds/checklists"
 
+    # Almacenamiento de objetos compatible con S3 (fotos de las OT). Garage en local, el proveedor
+    # en producción (regla 12): nada de esto va en el código. Si falta la URL o el bucket, la API
+    # arranca igual y las rutas de fotos responden 503 storage_unavailable.
+    s3_endpoint_url: str = ""
+    s3_bucket: str = ""
+    s3_region: str = "garage"
+    s3_access_key_id: SecretStr = SecretStr("")
+    s3_secret_access_key: SecretStr = SecretStr("")
+
     # Sesión y cookies (ADR 0004). Secure y HttpOnly (la de sesión) no son configurables.
     session_cookie_name: str = "aeris_session"
     csrf_cookie_name: str = "aeris_csrf"

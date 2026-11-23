@@ -10,7 +10,8 @@ la acción (404/422). El rol general de cada acción lo exige el router antes de
 Submit (T6) y approve (T9) hacen las mismas comprobaciones (`_require_complete_and_signed`).
 Submit (T6): si la OT tiene plantilla de checklist, exige los ítems `required` respondidos y las
 tres mediciones no nulas; si falta algo, 422 `checklist_incomplete` con `missing_items` y
-`missing_measurements`. Después exige que la OT esté firmada (`wo_signature`); si no, 422
+`missing_measurements`. Después exige al menos 3 fotos (422 `photos_missing`, con `photos_count`
+y `photos_required`) y, por último, que la OT esté firmada (`wo_signature`); si no, 422
 `signature_missing`. Se evalúa dentro de la transición, tras el FOR UPDATE de la OT y tras los
 controles 403 y 409, y un 422 no cambia nada. Sin plantilla se omite solo el chequeo del checklist;
 la firma se exige siempre. Approve repite ambas sobre la OT ya enviada, con los mismos códigos.
@@ -26,10 +27,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aeris.auth.deps import CurrentUser
-from aeris.checklists.service import missing_for_submit
 from aeris.errors import ApiError
 from aeris.models import AppUser, WorkOrder
 from aeris.signatures.service import has_signature
+from aeris.work_orders.completeness import require_checklist_and_photos
 
 Params = dict[str, Any]
 Builder = Callable[[Session, WorkOrder, Params, datetime], dict[str, Any]]
@@ -71,18 +72,13 @@ def _start(_s: Session, _w: WorkOrder, _p: Params, now: datetime) -> dict[str, A
 
 
 def _require_complete_and_signed(session: Session, wo: WorkOrder) -> None:
-    """Comprobaciones de T6 (submit) y T9 (approve): checklist completo y firma.
+    """Comprobaciones de T6 (submit) y T9 (approve): checklist completo, 3 fotos y firma.
 
-    Corre tras el FOR UPDATE y los controles 403 y 409. Checklist primero (si la OT lo lleva) y
-    después la firma (POST /work-orders/{id}/signature). Un 422 no cambia nada.
+    Corre tras el FOR UPDATE y los controles 403 y 409. Checklist primero (si la OT lo lleva),
+    después las fotos (mínimo 3) y por último la firma (POST /work-orders/{id}/signature).
+    Un 422 no cambia nada.
     """
-    gaps = missing_for_submit(session, wo)
-    if gaps is not None and (gaps[0] or gaps[1]):
-        raise ApiError(
-            422,
-            "checklist_incomplete",
-            {"missing_items": gaps[0], "missing_measurements": gaps[1]},
-        )
+    require_checklist_and_photos(session, wo)
     if not has_signature(session, wo):
         raise ApiError(422, "signature_missing")
 

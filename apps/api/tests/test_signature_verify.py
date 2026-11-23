@@ -267,6 +267,45 @@ def test_equipment_ids_that_is_not_a_list_is_uuid_not_canonical(value: Any) -> N
     assert code_of(*stored(canonical_text(snap))) == "uuid_not_canonical"
 
 
+def test_signature_with_photos_passes() -> None:
+    snap = snapshot_dict()
+    snap["photos"] = [
+        {
+            "captured_at": "2026-11-24T08:30:00.000000Z",
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "sha256": "a" * 64,
+        }
+    ]
+    verify_stored_signature(*stored(canonical_text(snap)))
+
+
+def test_signature_without_photos_key_or_with_empty_list_still_passes() -> None:
+    """Las firmas anteriores a S6 llevan `photos: []` (y alguna prueba antigua ni la clave)."""
+    snap = snapshot_dict()
+    assert snap["photos"] == []
+    verify_stored_signature(*stored(canonical_text(snap)))
+    del snap["photos"]
+    verify_stored_signature(*stored(canonical_text(snap)))
+
+
+@pytest.mark.parametrize(
+    "photos",
+    [
+        "x",
+        [{"id": "no-es-uuid", "sha256": "a" * 64, "captured_at": "x"}],
+        [{"id": "AAAAAAAA-0000-4000-8000-000000000001", "sha256": "a" * 64, "captured_at": "x"}],
+        [{"id": "aaaaaaaa-0000-4000-8000-000000000001", "sha256": "A" * 64, "captured_at": "x"}],
+        [{"id": "aaaaaaaa-0000-4000-8000-000000000001", "sha256": "abc", "captured_at": "x"}],
+        ["x"],
+    ],
+    ids=["not_a_list", "bad_uuid", "uppercase_uuid", "uppercase_sha", "short_sha", "not_a_dict"],
+)
+def test_malformed_photos_are_rejected(photos: Any) -> None:
+    snap = snapshot_dict()
+    snap["photos"] = photos
+    assert code_of(*stored(canonical_text(snap))) == "uuid_not_canonical"
+
+
 @pytest.mark.parametrize("section", ["work_order", "technician"])
 def test_missing_or_non_dict_section_is_uuid_not_canonical(section: str) -> None:
     snap = snapshot_dict()

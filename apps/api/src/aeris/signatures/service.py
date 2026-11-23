@@ -3,8 +3,8 @@
 Orden de comprobaciones del POST (401/403 de rol y 422 de forma del cuerpo salen antes, de las
 dependencias de FastAPI): 404 OT (con FOR UPDATE) -> 403 no es el técnico asignado -> 409
 already_signed -> 409 work_order_not_editable -> 422 invalid_signature_image -> 422
-checklist_incomplete. `already_signed` va antes que el estado: una OT firmada que ya está en
-aprobación se explica por la firma, no por el estado.
+checklist_incomplete -> 422 photos_missing (menos de 3 fotos). `already_signed` va antes que el
+estado: una OT firmada que ya está en aprobación se explica por la firma, no por el estado.
 
 Los dos hashes y `signed_at` los fija el servidor sobre los mismos bytes que se guardan; nada de
 esto viene del cliente. Los datos personales (nombre, cargo) y la imagen no salen de aquí hacia
@@ -25,10 +25,10 @@ from aeris.checklists.service import (
     _checklist_row,
     _template_of,
     can_write,
-    missing_for_submit,
 )
 from aeris.checklists.templates import TemplateNotFoundError, template_for_work_order
 from aeris.errors import ApiError
+from aeris.evidence.service import photos_for_snapshot
 from aeris.models import WoEquipment, WorkOrder, WoSignature
 from aeris.signatures.image import decode_signature_image
 from aeris.signatures.schemas import SignatureCreate, SignatureOut
@@ -42,6 +42,7 @@ from aeris.signatures.snapshot import (
     png_sha256,
     snapshot_sha256,
 )
+from aeris.work_orders.completeness import require_checklist_and_photos
 
 UNIQUE_VIOLATION = "23505"
 
@@ -117,6 +118,7 @@ def _snapshot_input(
         technician_id=user.user_id,
         signed_at=signed_at,
         png_sha256=png_hash,
+        photos=photos_for_snapshot(session, work_order),
     )
 
 
@@ -134,13 +136,7 @@ def create_signature(
         png = decode_signature_image(body.signature_png)
     except SignatureImageError as exc:
         raise ApiError(422, exc.code) from None
-    gaps = missing_for_submit(session, work_order)
-    if gaps is not None and (gaps[0] or gaps[1]):
-        raise ApiError(
-            422,
-            "checklist_incomplete",
-            {"missing_items": gaps[0], "missing_measurements": gaps[1]},
-        )
+    require_checklist_and_photos(session, work_order)
 
     signed_at = datetime.now(UTC)
     png_hash = png_sha256(png)

@@ -37,6 +37,13 @@ class AnswerInput:
 
 
 @dataclass(frozen=True)
+class PhotoInput:
+    photo_id: uuid.UUID
+    sha256: str  # de los bytes guardados (ya sin EXIF)
+    captured_at: datetime  # con zona horaria
+
+
+@dataclass(frozen=True)
 class SnapshotInput:
     work_order_id: uuid.UUID
     work_order_type: str
@@ -50,6 +57,7 @@ class SnapshotInput:
     technician_id: uuid.UUID
     signed_at: datetime  # con zona horaria; lo fija el servidor
     png_sha256: str
+    photos: tuple[PhotoInput, ...] = ()  # el orden de entrada no importa: se ordena por id
 
 
 def canonical_json(obj: Any) -> bytes:
@@ -120,5 +128,12 @@ def build_snapshot(inp: SnapshotInput) -> dict[str, Any]:
         "technician": {"user_id": str(inp.technician_id)},
         "signed_at": _utc_iso(inp.signed_at),
         "png_sha256": inp.png_sha256,
-        "photos": [],
+        "photos": [
+            {
+                "id": str(p.photo_id),
+                "sha256": p.sha256,
+                "captured_at": _utc_iso(p.captured_at),
+            }
+            for p in sorted(inp.photos, key=lambda p: str(p.photo_id))
+        ],
     }

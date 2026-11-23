@@ -18,15 +18,18 @@ Antes de enviar, lee el checklist de la OT (GET). Si la OT lo lleva (200), lo re
 ítems en «ok» y mediciones fijas (PUT) y luego envía; si no lo lleva (404 checklist_not_found),
 envía directamente.
 
+Luego sube las fotos que falten hasta 3 (JPEG mínimos generados aquí, no decodificables: solo
+cumplen las reglas de la API; requiere que el almacenamiento S3 esté en marcha y configurado).
 Después firma la OT (POST /signature) con el nombre «Técnico demo», el cargo «Técnico» y un PNG
 mínimo generado aquí; si la OT ya estaba firmada (409 already_signed), continúa con el envío.
 
-AVISO: submit ya comprueba el checklist y la firma, pero todavía NO comprueba fotos ni próxima
-acción (T6 del Documento Maestro); llegan en etapas posteriores y este script no las ejercita.
+AVISO: submit comprueba el checklist, las 3 fotos y la firma, pero todavía NO comprueba la próxima
+acción (T6 del Documento Maestro); llega en etapas posteriores y este script no la ejercita.
 """
 
 import argparse
 import base64
+import hashlib
 import ipaddress
 import os
 import struct
@@ -45,6 +48,7 @@ TECHNICIAN_EMAIL = "tecnico@demo-a.test"
 TIMEOUT_S = 10.0
 # Mediciones fijas con las que se rellena el checklist de desarrollo.
 DEV_MEASUREMENTS = {"supply_air_temp_c": 12, "return_air_temp_c": 24, "air_speed_ms": 2.5}
+MIN_PHOTOS = 3  # mínimo que exigen la firma, submit y approve
 DEV_SIGNER_NAME = "Técnico demo"
 DEV_SIGNER_ROLE = "Técnico"
 
@@ -63,6 +67,31 @@ def dev_signature_png() -> bytes:
         + _png_chunk(b"IHDR", header)
         + _png_chunk(b"IDAT", idat)
         + _png_chunk(b"IEND")
+    )
+
+
+def dev_photo_jpeg(seed: int) -> bytes:
+    """JPEG estructuralmente válido de 8x8 (gris, 1 componente), distinto para cada `seed`.
+
+    Solo pasa las reglas de la API (`sanitize_jpeg` no descomprime): sus datos de imagen no son
+    decodificables, así que ningún navegador la dibujará. Es para tener las 3 fotos mínimas en
+    datos de desarrollo; las fotos reales se hacen desde el móvil.
+    """
+
+    def segment(marker: int, payload: bytes) -> bytes:
+        return bytes([0xFF, marker]) + struct.pack(">H", len(payload) + 2) + payload
+
+    return b"".join(
+        (
+            b"\xff\xd8",
+            segment(0xE0, b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"),
+            segment(0xDB, b"\x00" + b"\x10" * 64),
+            segment(0xC0, struct.pack(">BHHB", 8, 8, 8, 1) + b"\x01\x11\x00"),
+            segment(0xC4, b"\x00" + b"\x01" + b"\x00" * 15 + b"\x00"),
+            segment(0xDA, b"\x01\x01\x00\x00\x3f\x00"),
+            bytes([1 + seed % 200, 1 + (seed // 200) % 200, 0x34, 0xFF, 0x00, 0x56]),
+            b"\xff\xd9",
+        )
     )
 
 
@@ -173,6 +202,24 @@ def run(
             else:
                 print(f"Checklist: {error_text(current)}")
                 return 1
+            listed = client.get(f"{wo_url}/photos", headers=headers)
+            if listed.status_code != 200:
+                print(f"Fotos: {error_text(listed)}")
+                return 1
+            have = len(listed.json())
+            for seed in range(have, MIN_PHOTOS):
+                data = dev_photo_jpeg(seed)
+                sent = client.post(
+                    f"{wo_url}/photos",
+                    files={"file": ("foto.jpg", data, "image/jpeg")},
+                    data={"sha256": hashlib.sha256(data).hexdigest()},
+                    headers=headers,
+                )
+                if sent.status_code not in (200, 201):
+                    print(f"Fotos: {error_text(sent)}")
+                    return 1
+            if have < MIN_PHOTOS:
+                print(f"Subidas {MIN_PHOTOS - have} fotos de prueba (hasta {MIN_PHOTOS}).")
             signed = client.post(f"{wo_url}/signature", json=signature_body(), headers=headers)
             if signed.status_code == 201:
                 print("OT firmada.")

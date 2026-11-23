@@ -1,16 +1,17 @@
 """Utilidades de los tests HTTP de work_orders (solo funciones y un dataclass)."""
 
+import hashlib
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, func, insert, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from aeris.auth.deps import CurrentUser
-from aeris.models import WorkOrder
+from aeris.models import WoPhoto, WorkOrder
 from aeris.signatures.schemas import SignatureCreate, SignatureOut
 from aeris.signatures.service import create_signature
 from tests.conftest import TENANT_A
@@ -161,6 +162,61 @@ def audit_rows(admin: Engine, entity_id: str) -> list[Any]:
         )
 
 
+def insert_photos(
+    session: Session, wo_id: str, user_id: uuid.UUID, count: int, tenant: str = TENANT_A
+) -> list[str]:
+    """Inserta `count` filas de wo_photo (sin objeto en el almacenamiento) con la sesión dada.
+
+    Para los tests que solo necesitan que la OT «tenga fotos» (firma, submit, approve). La sesión
+    ya debe llevar el contexto de tenant. Devuelve los hashes insertados. Sin commit.
+    """
+    hashes = []
+    for _ in range(count):
+        photo_id = uuid.uuid4()
+        digest = hashlib.sha256(photo_id.bytes).hexdigest()
+        session.execute(
+            insert(WoPhoto).values(
+                id=photo_id,
+                tenant_id=uuid.UUID(tenant),
+                work_order_id=uuid.UUID(wo_id),
+                storage_key=f"{tenant}/work-orders/{wo_id}/photos/{photo_id}.jpg",
+                sha256=digest,
+                size_bytes=1000,
+                width=1600,
+                height=1200,
+                content_type="image/jpeg",
+                captured_at=datetime.now(UTC),
+                captured_at_source="device",
+                uploaded_by=user_id,
+            )
+        )
+        hashes.append(digest)
+    return hashes
+
+
+def add_photos(
+    source: sessionmaker[Session] | Engine, wo_id: str, count: int = 3, *, tenant: str = TENANT_A
+) -> None:
+    """Deja la OT con al menos `count` fotos (rellena las que falten), con commit propio.
+
+    `source` es la fábrica de sesiones de la app o un motor (sesión con el contexto de tenant).
+    """
+    with Session(source) if isinstance(source, Engine) else source() as session:
+        session.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant})
+        work_order = session.scalars(
+            select(WorkOrder).where(WorkOrder.id == uuid.UUID(wo_id))
+        ).one()
+        assert work_order.assigned_technician_id is not None
+        existing = session.scalar(
+            select(func.count()).select_from(WoPhoto).where(WoPhoto.work_order_id == work_order.id)
+        )
+        assert existing is not None
+        insert_photos(
+            session, wo_id, work_order.assigned_technician_id, max(0, count - existing), tenant
+        )
+        session.commit()
+
+
 def sign_work_order(
     factory: sessionmaker[Session],
     wo_id: str,
@@ -168,12 +224,16 @@ def sign_work_order(
     tenant: str = TENANT_A,
     signer_name: str = "Cliente Ficticio",
     signer_role: str = "Titular",
+    photos: int = 3,
 ) -> SignatureOut:
     """Firma la OT como su técnico asignado con `create_signature` (mismos CHECK que la API).
 
     Sesión de la app con el contexto de tenant (como `get_tenant_session`) y commit propio.
-    La OT debe estar en ejecución y con el checklist completo, como en la API.
+    La OT debe estar en ejecución y con el checklist completo, como en la API. Firmar exige al
+    menos 3 fotos: `photos` es el mínimo que se deja puesto antes de firmar (0 = no añade ninguna).
     """
+    if photos:
+        add_photos(factory, wo_id, photos, tenant=tenant)
     with factory() as session:
         session.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant})
         work_order = session.scalars(

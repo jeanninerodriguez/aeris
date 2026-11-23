@@ -38,7 +38,8 @@ instantánea; ese paso llega en E4 con el offline, y hasta entonces la construye
    orden de `position`), plantilla (código y versión, o `null` si la OT no lleva checklist),
    respuestas ordenadas por código, mediciones como texto (`measurement_text`, función común que
    también usa la auditoría), firmante (nombre y cargo), técnico, `signed_at`, SHA-256 del PNG y
-   `photos: []` (vacío hasta S6, ver Pendientes).
+   `photos`: lista de `{id, sha256, captured_at}` ordenada por id (vacía en las firmas anteriores a
+   S6; detalle en el ADR 0010). `snapshot_version` sigue en 1.
 4. **Hashes calculados por el servidor y comprobados por la BD.** El cliente no envía ningún hash.
    El servidor calcula el SHA-256 del PNG y el de la instantánea (sobre los mismos bytes UTF-8 que
    se guardan). La BD lo vuelve a comprobar con `CHECK` usando `sha256()` de PostgreSQL (sin
@@ -117,7 +118,8 @@ instantánea; ese paso llega en E4 con el offline, y hasta entonces la construye
 - La integridad no depende solo de la aplicación: la BD rechaza hashes que no correspondan.
 - El tope de 200 KB y la lista cerrada de bloques reducen la superficie de la imagen. No hay
   descompresión en el servidor, así que no hay riesgo de bombas de descompresión.
-- La instantánea V0 aún no incluye fotos (`photos: []`), así que **no protege las fotos**.
+- Desde S6 la instantánea incluye el SHA-256 de cada foto (ADR 0010). Las firmas anteriores
+  llevan `photos: []` y siguen verificando, pero no protegen fotos.
 - La firma V0 requiere conexión.
 - Una vez corregido un parte tras `request-fix`, la instantánea guardada ya no describe el parte
   actual; el PDF mostrará los cambios posteriores cuando exista `wo_post_sign_change` (E6).
@@ -150,8 +152,8 @@ instantánea; ese paso llega en E4 con el offline, y hasta entonces la construye
 - **[PENDIENTE] Instantánea en el dispositivo (E4).** Pasa a construirse y hashearse en el móvil,
   como dice la Definición §10; el servidor recalcula y rechaza si no coincide. Esto afectará al
   ADR 0002 y puede exigir `snapshot_version = 2` y una migración.
-- **[PENDIENTE] Fotos en la instantánea (S6).** Cuando existan las fotos, `photos` llevará la clave
-  y el SHA-256 de cada una (Definición §10, paso 2).
+- **[HECHO en S6] Fotos en la instantánea.** `photos` lleva id, SHA-256 y hora de captura de cada
+  foto (ADR 0010). Firmar exige al menos 3 fotos.
 - **[PENDIENTE] `wo_post_sign_change`.** Registro de cambios tras la firma; aún no existe en el
   modelo.
 - **[PENDIENTE] Cablear `verify_stored_signature`** en el informe (E6) o en una comprobación

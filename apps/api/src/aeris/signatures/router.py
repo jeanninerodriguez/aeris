@@ -39,7 +39,8 @@ SIGN_RESPONSES: dict[int | str, dict[str, Any]] = {
     422: {
         "model": ChecklistIncompleteResponse,
         "description": (
-            "checklist_incomplete (ítems o mediciones sin rellenar), invalid_signature_image "
+            "checklist_incomplete (ítems o mediciones sin rellenar), photos_missing (menos de 3 "
+            "fotos; con photos_count y photos_required), invalid_signature_image "
             "o validation_error (nombre, cargo o cuerpo no válidos)"
         ),
     },

@@ -1,9 +1,12 @@
 """scripts/submit_work_order_dev.py: lógica pura (cuerpo del checklist y lectura de errores)."""
 
+import hashlib
+
 import httpx
 
 import submit_work_order_dev as script  # scripts/ está en sys.path por conftest
 from aeris.checklists.schemas import ChecklistSave
+from aeris.evidence.image import sanitize_jpeg
 from aeris.signatures.image import decode_signature_image
 from aeris.signatures.schemas import SignatureCreate
 
@@ -31,6 +34,13 @@ def test_error_code_reads_the_standard_error_shape() -> None:
     assert script.error_code(httpx.Response(404, json={"detail": "x"})) is None
     assert script.error_code(httpx.Response(500, content=b"no json")) is None
     assert script.error_code(httpx.Response(404, json={"error": {"code": 5}})) is None
+
+
+def test_dev_photos_pass_the_api_validation_and_differ_from_each_other() -> None:
+    photos = [script.dev_photo_jpeg(seed) for seed in range(script.MIN_PHOTOS)]
+    for data in photos:
+        assert sanitize_jpeg(data).data == data  # sin nada que limpiar
+    assert len({hashlib.sha256(p).hexdigest() for p in photos}) == script.MIN_PHOTOS
 
 
 def test_dev_signature_png_passes_the_api_validation() -> None:

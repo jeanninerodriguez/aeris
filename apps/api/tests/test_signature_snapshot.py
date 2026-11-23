@@ -11,6 +11,7 @@ import pytest
 
 from aeris.signatures.snapshot import (
     AnswerInput,
+    PhotoInput,
     SignatureImageError,
     SnapshotInput,
     build_snapshot,
@@ -221,6 +222,48 @@ def test_snapshot_without_template_has_exact_shape() -> None:
         "png_sha256": png_sha256(PNG),
         "photos": [],
     }
+
+
+PHOTO_A = uuid.UUID("aaaaaaaa-0000-4000-8000-000000000001")
+PHOTO_B = uuid.UUID("bbbbbbbb-0000-4000-8000-000000000002")
+
+
+def test_photos_default_to_empty_so_existing_callers_and_signatures_are_unchanged() -> None:
+    assert make_input().photos == ()
+    assert build_snapshot(make_input())["photos"] == []
+
+
+def test_photos_are_listed_with_id_hash_and_utc_capture_time_sorted_by_id() -> None:
+    zone = timezone(timedelta(hours=1))
+    photos = (
+        PhotoInput(PHOTO_B, "b" * 64, datetime(2026, 11, 24, 10, 0, 0, 5, tzinfo=zone)),
+        PhotoInput(PHOTO_A, "a" * 64, datetime(2026, 11, 24, 8, 30, tzinfo=UTC)),
+    )
+    snap = build_snapshot(make_input(photos=photos))
+    assert snap["snapshot_version"] == 1
+    assert snap["photos"] == [
+        {"captured_at": "2026-11-24T08:30:00.000000Z", "id": str(PHOTO_A), "sha256": "a" * 64},
+        {"captured_at": "2026-11-24T09:00:00.000005Z", "id": str(PHOTO_B), "sha256": "b" * 64},
+    ]
+
+
+def test_photo_order_does_not_change_the_snapshot_hash() -> None:
+    first = PhotoInput(PHOTO_A, "a" * 64, SIGNED_AT)
+    second = PhotoInput(PHOTO_B, "b" * 64, SIGNED_AT)
+    assert digest(make_input(photos=(first, second))) == digest(make_input(photos=(second, first)))
+
+
+def test_replacing_a_photo_changes_the_snapshot_hash() -> None:
+    original = PhotoInput(PHOTO_A, "a" * 64, SIGNED_AT)
+    swapped = PhotoInput(PHOTO_A, "c" * 64, SIGNED_AT)
+    assert digest(make_input(photos=(original,))) != digest(make_input(photos=(swapped,)))
+    assert digest(make_input(photos=(original,))) != digest(make_input())
+
+
+def test_photo_capture_time_must_have_a_time_zone() -> None:
+    naive = PhotoInput(PHOTO_A, "a" * 64, datetime(2026, 11, 24, 10, 0))
+    with pytest.raises(ValueError):
+        build_snapshot(make_input(photos=(naive,)))
 
 
 def test_snapshot_without_template_keeps_the_template_key_as_null() -> None:

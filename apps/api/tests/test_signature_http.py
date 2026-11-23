@@ -47,6 +47,7 @@ from tests.wo_helpers import (
     MANAGER_TECH,
     PATH,
     action_body,
+    add_photos,
     as_user,
     audit_rows,
     insert_work_order,
@@ -84,21 +85,35 @@ def fill(api: TestClient, wo: str) -> None:
 
 
 def ready(
-    admin: Engine, api: TestClient, status: str = "in_progress", *, complete: bool = True
+    admin: Engine,
+    api: TestClient,
+    status: str = "in_progress",
+    *,
+    complete: bool = True,
+    photos: int = 3,
 ) -> tuple[str, dict[str, str]]:
-    """OT con plantilla asignada a un técnico que ya tiene sesión; checklist completo si procede."""
+    """OT con plantilla asignada a un técnico que ya tiene sesión; checklist completo si procede.
+
+    Desde S6 firmar exige 3 fotos: `photos` las deja puestas (0 = ninguna).
+    """
     wo, tech = make_checklist_wo(admin, status)
     as_user(api, tech)
     if complete and status == "in_progress":
         fill(api, wo)
+    if photos:
+        add_photos(admin, wo, photos)
     return wo, tech
 
 
-def no_template_wo(admin: Engine, status: str = "in_progress") -> tuple[str, dict[str, str]]:
+def no_template_wo(
+    admin: Engine, status: str = "in_progress", *, photos: int = 3
+) -> tuple[str, dict[str, str]]:
     tech = new_user(admin, TECH)
     wo = insert_work_order(
         admin, split_site(admin), status=status, technician=tech["id"], type="corrective"
     )
+    if photos:
+        add_photos(admin, wo, photos)
     return wo, tech
 
 
@@ -654,5 +669,6 @@ def test_signature_of_company_a_is_invisible_in_the_wo_table_for_b(
 def test_no_template_order_without_checklist_flag_signs(api: TestClient, tadmin: Engine) -> None:
     wo, tech = make_checklist_wo(tadmin)
     set_has_checklist(tadmin, wo, False)
+    add_photos(tadmin, wo, 3)
     as_user(api, tech)
     assert sign(api, wo).status_code == 201

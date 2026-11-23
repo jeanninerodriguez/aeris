@@ -281,8 +281,8 @@ def test_submit_evaluates_after_the_row_lock(
     Un test con dos conexiones y tiempos sería frágil; se fija el orden con espías.
     """
     from aeris.checklists import service as checklist_service
+    from aeris.work_orders import completeness
     from aeris.work_orders import service as wo_service
-    from aeris.work_orders import state_machine
 
     calls: list[str] = []
     real_load = wo_service.load_work_order
@@ -297,7 +297,8 @@ def test_submit_evaluates_after_the_row_lock(
         return real_missing(*args, **kwargs)
 
     monkeypatch.setattr(wo_service, "load_work_order", load_spy)
-    monkeypatch.setattr(state_machine, "missing_for_submit", missing_spy)
+    # La comprobación checklist -> fotos vive en work_orders.completeness desde S6.
+    monkeypatch.setattr(completeness, "missing_for_submit", missing_spy)
     wo, tech = in_progress(tadmin)
     as_user(api, tech)
     assert transition(api, wo, "submit").status_code == 422

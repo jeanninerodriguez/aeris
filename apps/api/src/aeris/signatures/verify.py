@@ -2,12 +2,14 @@
 
 Los hashes se recalculan en el servidor sobre lo guardado; nada de lo que llega aquí se da por
 bueno. Verify recanoniza el TEXTO; además exige que cada UUID del snapshot (work_order.id,
-work_order.equipment_ids[] y technician.user_id) sea exactamente `str(uuid.UUID(valor))`, es decir,
-la forma que produce `build_snapshot` (minúsculas, con guiones).
+work_order.equipment_ids[], technician.user_id y photos[].id) sea exactamente
+`str(uuid.UUID(valor))`, es decir, la forma que produce `build_snapshot` (minúsculas, con guiones).
+Cada `photos[].sha256` debe ser un SHA-256 en minúsculas hexadecimales.
 """
 
 import hmac
 import json
+import re
 import uuid
 from typing import Any
 
@@ -44,6 +46,10 @@ def _canonical_uuid(value: Any) -> bool:
         return False
 
 
+def _is_sha256(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
 def _check_uuids(parsed: dict[str, Any]) -> None:
     work_order = parsed.get("work_order")
     technician = parsed.get("technician")
@@ -52,8 +58,15 @@ def _check_uuids(parsed: dict[str, Any]) -> None:
     equipment_ids = work_order.get("equipment_ids")
     if not isinstance(equipment_ids, list):
         raise SignatureIntegrityError("uuid_not_canonical")
+    # Las firmas anteriores a S6 llevan `photos: []`; alguna prueba antigua ni la clave.
+    photos = parsed.get("photos", [])
+    if not isinstance(photos, list) or not all(isinstance(p, dict) for p in photos):
+        raise SignatureIntegrityError("uuid_not_canonical")
     values = [work_order.get("id"), *equipment_ids, technician.get("user_id")]
+    values += [p.get("id") for p in photos]
     if not all(_canonical_uuid(v) for v in values):
+        raise SignatureIntegrityError("uuid_not_canonical")
+    if not all(_is_sha256(p.get("sha256")) for p in photos):
         raise SignatureIntegrityError("uuid_not_canonical")
 
 

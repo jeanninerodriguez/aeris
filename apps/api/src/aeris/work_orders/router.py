@@ -182,8 +182,9 @@ def start(
         422: {
             "model": ChecklistIncompleteResponse,
             "description": (
-                "checklist_incomplete (ítems obligatorios o mediciones sin rellenar) o "
-                "signature_missing (la OT no está firmada; se evalúa después del checklist)"
+                "checklist_incomplete (ítems obligatorios o mediciones sin rellenar), "
+                "photos_missing (menos de 3 fotos; con photos_count y photos_required) o "
+                "signature_missing (la OT no está firmada). Orden: checklist, fotos, firma"
             ),
         },
     },
@@ -206,7 +207,8 @@ def submit(
         422: {
             "model": ChecklistIncompleteResponse,
             "description": (
-                "checklist_incomplete o signature_missing: mismas comprobaciones que submit"
+                "checklist_incomplete, photos_missing o signature_missing: mismas "
+                "comprobaciones y mismo orden que submit"
             ),
         },
     },
