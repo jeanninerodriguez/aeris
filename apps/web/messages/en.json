@@ -68,12 +68,12 @@
     }
   },
   "Login": {
-    "title": "Log in",
-    "tagline": "Log in to see your team's work orders.",
+    "title": "Sign in",
+    "tagline": "Sign in to see your work orders.",
     "logoLabel": "Aeris HVAC",
     "email": "Email address",
     "password": "Password",
-    "submit": "Log in",
+    "submit": "Sign in",
     "submitting": "Logging in…",
     "fieldErrors": {
       "email": {
@@ -87,9 +87,9 @@
     },
     "errors": {
       "invalid_credentials": "The email address or password is not correct.",
-      "invalid_credentials_help": "If you can’t log in, contact your company administrator.",
+      "invalid_credentials_help": "If you can’t sign in, contact your company administrator.",
       "server_error": "We could not log you in right now. Try again in a few minutes.",
-      "offline": "No connection. You need a signal to log in; try again when it is back."
+      "offline": "No connection. You need a signal to sign in; try again when it is back."
     },
     "footer": "© Aeris · Oviedo"
   },
@@ -355,7 +355,7 @@
         "forbidden": "You don’t have permission to assign this work order.",
         "not_found": "This work order or technician no longer exists, or you don’t have access.",
         "conflict": "The work order has changed; reload.",
-        "unauthorized": "Your session has expired. Log in again to continue.",
+        "unauthorized": "Your session has expired. Sign in again to continue.",
         "server_error": "We couldn’t assign the work order. Please try again in a few minutes.",
         "offline": "No connection. You need a signal to assign; try again when it comes back.",
         "invalid_technician": "That technician isn’t available. Choose another.",
@@ -400,7 +400,7 @@
         "forbidden": "This work order is not assigned to you, or you don’t have permission to start it.",
         "not_found": "This work order no longer exists or you don’t have access to it.",
         "conflict": "This work order is no longer waiting to be started. Refresh to see its current state.",
-        "unauthorized": "Your session has expired. Log in again to continue.",
+        "unauthorized": "Your session has expired. Sign in again to continue.",
         "server_error": "We couldn’t start the work. Please try again in a few minutes.",
         "offline": "No connection. You need a signal to start the work; try again when it comes back."
       }
@@ -450,7 +450,7 @@
       "forbidden": "This work order is not assigned to you, or you don’t have permission to change its checklist.",
       "not_found": "This work order no longer exists or you don’t have access to it.",
       "conflict": "The work order is no longer in progress.",
-      "unauthorized": "Your session has expired. Log in again to continue.",
+      "unauthorized": "Your session has expired. Sign in again to continue.",
       "server_error": "We couldn’t save the checklist. Please try again in a few minutes.",
       "offline": "No connection. You need a signal to save the checklist; try again when it comes back.",
       "validation": "Check the answers and measurements and try again.",

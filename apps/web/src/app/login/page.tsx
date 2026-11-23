@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
+import { BrandLogo } from "@/components/BrandIcon";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { LoginForm } from "@/components/LoginForm";
-import { Logo } from "@/components/Logo";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { redirectIfSignedIn } from "@/lib/session";
 
@@ -22,10 +22,11 @@ export default async function LoginPage() {
           <ThemeSwitcher variant="icons" />
         </div>
       </div>
-      <div className="w-full max-w-100 rounded-lg border border-line bg-surface-raised p-6 md:p-8">
+      {/* Logo sobre el fondo de la página (A en claro, B en oscuro), fuera de la tarjeta. */}
+      <BrandLogo label={t("logoLabel")} />
+      <div className="mt-2 w-full max-w-100 rounded-lg border border-line bg-surface-raised p-6 md:p-8">
         <div className="text-center">
-          <Logo label={t("logoLabel")} />
-          <h1 className="mt-4 font-heading text-xl font-semibold">{t("title")}</h1>
+          <h1 className="font-heading text-xl font-semibold">{t("title")}</h1>
           <p className="mt-1 text-body-sm text-ink-muted">{t("tagline")}</p>
         </div>
         <LoginForm />

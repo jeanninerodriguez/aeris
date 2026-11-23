@@ -51,7 +51,7 @@ test("textos exactos de la ayuda de login y de la página 404", () => {
   );
   assert.equal(
     catalogs.en["Login.errors.invalid_credentials_help"],
-    "If you can’t log in, contact your company administrator.",
+    "If you can’t sign in, contact your company administrator.",
   );
   for (const l of LOCALES) {
     for (const k of ["title", "body", "home"]) assert.ok(catalogs[l][`NotFound.${k}`], `${l} ${k}`);

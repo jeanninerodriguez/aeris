@@ -107,7 +107,7 @@ describe("estructura de las rutas", () => {
 
   test("el CSS alterna los iconos con data-theme y con el tema del sistema", () => {
     const css = read("src/app/globals.css");
-    expect(css).toMatch(/\.brand-icon-dark\s*{[^}]*display:\s*none/);
+    expect(css).toMatch(/\.brand-icon-dark[^{]*{[^}]*display:\s*none/);
     expect(css).toMatch(/data-theme="dark"\]\s+\.brand-icon-light/);
     expect(css).toMatch(/prefers-color-scheme:\s*dark[\s\S]*:not\(\[data-theme="light"\]\)\s+\.brand-icon-dark/);
   });

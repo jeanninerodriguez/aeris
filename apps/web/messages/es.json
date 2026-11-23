@@ -69,7 +69,7 @@
   },
   "Login": {
     "title": "Iniciar sesión",
-    "tagline": "Entra para ver las OT de tu equipo.",
+    "tagline": "Entra para ver tus órdenes de trabajo.",
     "logoLabel": "Aeris HVAC",
     "email": "Correo electrónico",
     "password": "Contraseña",

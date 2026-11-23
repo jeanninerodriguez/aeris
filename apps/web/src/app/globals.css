@@ -49,26 +49,31 @@
   }
 }
 
-/* Icono de marca de la cabecera: C (claro) por defecto y D (oscuro) con data-theme="dark" o con el
+/* Icono (C/D) y logo horizontal (A/B) de marca: versión clara por defecto y oscura con data-theme="dark" o con el
    tema del sistema cuando no se fuerza el claro. */
-.brand-icon-dark {
+.brand-icon-dark,
+.brand-logo-dark {
   display: none;
 }
 
-:root[data-theme="dark"] .brand-icon-light {
+:root[data-theme="dark"] .brand-icon-light,
+:root[data-theme="dark"] .brand-logo-light {
   display: none;
 }
 
-:root[data-theme="dark"] .brand-icon-dark {
+:root[data-theme="dark"] .brand-icon-dark,
+:root[data-theme="dark"] .brand-logo-dark {
   display: block;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .brand-icon-light {
+  :root:not([data-theme="light"]) .brand-icon-light,
+  :root:not([data-theme="light"]) .brand-logo-light {
     display: none;
   }
 
-  :root:not([data-theme="light"]) .brand-icon-dark {
+  :root:not([data-theme="light"]) .brand-icon-dark,
+  :root:not([data-theme="light"]) .brand-logo-dark {
     display: block;
   }
 }
