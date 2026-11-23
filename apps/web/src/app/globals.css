@@ -9,10 +9,11 @@
   --breakpoint-lg: 1024px;
 }
 
-/* Borde del menú lateral (carbon en los dos temas). #334155 solo existe como token en el tema oscuro
-   (--line), así que aquí se fija una vez para ambos. Excepción aprobada por la fundadora (A2). */
+/* Ancho del menú lateral: 224 px desde 1024 px y plegado a 64 px entre 768 y 1023 px. Lo leen el
+   menú y el margen del contenido (ManagerShell). El borde, --sidebar-border, vive en @aeris/tokens. */
 :root {
-  --sidebar-border: #334155;
+  --sidebar-w: 14rem;
+  --sidebar-w-collapsed: 4rem;
 }
 
 /* Objetivo táctil mínimo de 44 px (WCAG 2.2 AA, Manual de marca). */

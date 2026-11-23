@@ -41,7 +41,7 @@ describe.each([["es"], ["en"]] as const)("ManagerSidebar (%s)", (locale) => {
   test("aside de 224 px (plegado a 64 px en tablet), fondo carbon y borde derecho de 1 px", () => {
     sidebar(locale);
     const aside = screen.getByRole("complementary");
-    for (const token of ["fixed", "hidden", "md:flex", "md:w-16", "lg:w-56", "bg-carbon", "border-r"]) {
+    for (const token of ["fixed", "hidden", "md:flex", "md:w-(--sidebar-w-collapsed)", "lg:w-(--sidebar-w)", "bg-carbon", "border-r"]) {
       expect(aside.className, token).toContain(token);
     }
     expect(aside.className).toContain("border-(--sidebar-border)");
@@ -212,7 +212,7 @@ describe("ManagerShell", () => {
     expect(screen.getByRole("complementary")).toBeTruthy();
     expect(screen.getAllByRole("navigation")).toHaveLength(2);
     const content = screen.getByText("CONTENIDO").parentElement!;
-    for (const token of ["md:pl-16", "lg:pl-56", "pb-[calc(3.5rem+env(safe-area-inset-bottom))]", "md:pb-0"]) {
+    for (const token of ["md:pl-(--sidebar-w-collapsed)", "lg:pl-(--sidebar-w)", "pb-[calc(3.5rem+env(safe-area-inset-bottom))]", "md:pb-0"]) {
       expect(content.className, token).toContain(token);
     }
     expect(container.innerHTML).not.toMatch(/orange|naranja|F97316/i);
@@ -240,8 +240,9 @@ describe("estructura de las rutas", () => {
     expect(() => readFileSync(path.resolve(root, "src/components/AreaBar.tsx"))).toThrow();
   });
 
-  test("el borde #334155 se declara una sola vez, en globals.css, y no en los componentes", () => {
-    expect(read("src/app/globals.css")).toMatch(/--sidebar-border:\s*#334155/);
+  test("el borde #334155 se declara una sola vez, en @aeris/tokens, y no en globals.css ni en los componentes", () => {
+    expect(read("../../packages/tokens/tokens.css")).toMatch(/--sidebar-border:\s*#334155/);
+    expect(read("src/app/globals.css")).not.toMatch(/--sidebar-border\s*:/);
     for (const file of ["ManagerSidebar.tsx", "ManagerBottomBar.tsx", "ManagerShell.tsx"]) {
       expect(read(`src/components/manager/${file}`)).not.toMatch(/#[0-9a-f]{6}/i);
     }

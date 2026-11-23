@@ -5,15 +5,8 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { BrandIcon, BrandLogoDark } from "@/components/BrandIcon";
-import { ClipboardIcon, DashboardIcon, UsersIcon, WrenchIcon } from "@/components/icons";
-import { formatPendingCount, isNavActive, type NavItem, type NavKey } from "@/lib/manager-nav";
-
-export const NAV_ICONS: Record<NavKey, () => React.JSX.Element> = {
-  dashboard: DashboardIcon,
-  workOrders: ClipboardIcon,
-  customers: UsersIcon,
-  myWorkOrders: WrenchIcon,
-};
+import { formatPendingCount, isNavActive, type NavItem } from "@/lib/manager-nav";
+import { NAV_ICONS } from "@/lib/manager-nav-icons";
 
 type SidebarProps = {
   items: readonly NavItem[];
@@ -41,7 +34,7 @@ export function ManagerSidebar({ items, extraItems, tenantName, pending, menu }:
   function renderItem(item: NavItem) {
     const Icon = NAV_ICONS[item.key];
     const label = t(item.key);
-    const withCount = item.key === "workOrders" && count !== null;
+    const withCount = item.badge === "pending" && count !== null;
     const accessibleName = withCount ? `${label}, ${t("pending", { count: pending ?? 0 })}` : label;
     const active = isNavActive(pathname, item);
     return (
@@ -67,7 +60,7 @@ export function ManagerSidebar({ items, extraItems, tenantName, pending, menu }:
   }
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 hidden flex-col border-r border-(--sidebar-border) bg-carbon pl-[env(safe-area-inset-left)] text-hielo md:flex md:w-16 lg:w-56">
+    <aside className="fixed inset-y-0 left-0 z-20 hidden flex-col border-r border-(--sidebar-border) bg-carbon pl-[env(safe-area-inset-left)] text-hielo md:flex md:w-(--sidebar-w-collapsed) lg:w-(--sidebar-w)">
       <div className="flex h-14 items-center justify-center lg:h-auto lg:flex-col lg:items-start lg:gap-2 lg:px-5 lg:pt-6 lg:pb-4">
         <span className="lg:hidden">
           <BrandIcon variant="dark" />

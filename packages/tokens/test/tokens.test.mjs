@@ -46,6 +46,15 @@ test("tema oscuro del CSS (media y data-theme) = JSON", () => {
   }
 });
 
+test("--sidebar-border: único en los dos temas, igual que el JSON y que --line oscuro", () => {
+  const root = declarations(":root {");
+  assert.equal(root["sidebar-border"], json.sidebar.border);
+  assert.equal(json.sidebar.border, json.themes.dark.line);
+  for (const selector of [':root:not([data-theme="light"]) {', ':root[data-theme="dark"] {']) {
+    assert.ok(!("sidebar-border" in declarations(selector)), selector);
+  }
+});
+
 test("el media query oscuro respeta data-theme=light", () => {
   assert.match(css, /@media \(prefers-color-scheme: dark\)\s*{\s*:root:not\(\[data-theme="light"\]\)/);
 });

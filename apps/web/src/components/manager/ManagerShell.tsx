@@ -25,7 +25,7 @@ export function ManagerShell({ tenantName, roles, pending, headerMenu, sidebarMe
         <TechnicianHeader area="manager" tenantName={tenantName} menu={headerMenu} />
       </div>
       <ManagerSidebar items={main} extraItems={extra} tenantName={tenantName} pending={pending} menu={sidebarMenu} />
-      <div className="pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-16 lg:pl-56">{children}</div>
+      <div className="pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-(--sidebar-w-collapsed) lg:pl-(--sidebar-w)">{children}</div>
       <ManagerBottomBar items={main} extraItems={extra} pending={pending} />
     </>
   );

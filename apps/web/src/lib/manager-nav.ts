@@ -10,11 +10,13 @@ export type NavItem = {
   match: "exact" | "prefix";
   // Rutas hijas que también marcan el ítem (las instalaciones y equipos cuelgan de un cliente).
   alsoPrefixes?: readonly string[];
+  // Contador que se pinta junto a la etiqueta; «pending» = OT pendientes de aprobar.
+  badge?: "pending";
 };
 
 export const MANAGER_NAV: readonly NavItem[] = [
   { key: "dashboard", href: "/manager", match: "exact" },
-  { key: "workOrders", href: "/manager/work-orders", match: "prefix" },
+  { key: "workOrders", href: "/manager/work-orders", match: "prefix", badge: "pending" },
   { key: "customers", href: "/manager/customers", match: "prefix", alsoPrefixes: ["/manager/installations"] },
 ];
 

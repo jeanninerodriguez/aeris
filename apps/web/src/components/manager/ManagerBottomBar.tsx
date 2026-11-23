@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { formatPendingCount, isNavActive, type NavItem } from "@/lib/manager-nav";
-import { NAV_ICONS } from "./ManagerSidebar";
+import { NAV_ICONS } from "@/lib/manager-nav-icons";
 
 type BottomBarProps = {
   items: readonly NavItem[];
@@ -28,7 +28,7 @@ export function ManagerBottomBar({ items, extraItems, pending }: Readonly<Bottom
         {[...items, ...extraItems].map((item) => {
           const Icon = NAV_ICONS[item.key];
           const label = t(item.key);
-          const withCount = item.key === "workOrders" && count !== null;
+          const withCount = item.badge === "pending" && count !== null;
           const active = isNavActive(pathname, item);
           return (
             <li key={item.key} className="flex-1">

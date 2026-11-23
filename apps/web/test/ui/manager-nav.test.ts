@@ -56,6 +56,15 @@ describe("ítems del menú", () => {
   });
 });
 
+describe("contador de pendientes (badge)", () => {
+  test("solo «Órdenes de trabajo» lleva el contador, en el panel y en «Mis OT»", () => {
+    const { main, extra } = navItemsFor(["manager", "technician"]);
+    const withBadge = [...main, ...extra].filter((i) => i.badge === "pending").map((i) => i.key);
+    expect(withBadge).toEqual(["workOrders"]);
+    expect(navItemsFor(["admin"]).main.filter((i) => i.badge)).toHaveLength(1);
+  });
+});
+
 describe("formatPendingCount", () => {
   test("sin contador con null o 0; número tal cual hasta 99; «99+» desde 100", () => {
     expect(formatPendingCount(null)).toBeNull();

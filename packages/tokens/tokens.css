@@ -22,6 +22,10 @@
    */
   --brand-naranja: #F97316;
 
+  /* Menú lateral del panel: carbon en los dos temas, así que el borde es único (no cambia con el
+     tema). Mismo valor que --line del tema oscuro. Excepción aprobada por la fundadora (A2). */
+  --sidebar-border: #334155;
+
   /* Radios */
   --radius-sm: 6px;
   --radius-md: 10px;
