@@ -22,6 +22,7 @@ EXPECTED_TABLES = {
     "wo_checklist",
     "wo_checklist_answer",
     "wo_signature",
+    "wo_photo",
 }
 TENANT_TABLES = EXPECTED_TABLES - {"tenant"}
 
@@ -102,6 +103,20 @@ def test_downgrade_0009_restores_the_0008_schema(empty_db: MigratedDb) -> None:
     assert after_upgrade != before  # la comparación detecta cambios de verdad
     assert "wo_signature" in {r[0] for r in after_upgrade["tables"]}
     command.downgrade(config, "0008")
+    after_downgrade = _schema_snapshot(empty_db)
+    for name, rows in before.items():
+        assert after_downgrade[name] == rows, name
+
+
+def test_downgrade_0010_restores_the_0009_schema(empty_db: MigratedDb) -> None:
+    config = alembic_config(empty_db.owner_url)
+    command.upgrade(config, "0009")
+    before = _schema_snapshot(empty_db)
+    command.upgrade(config, "0010")
+    after_upgrade = _schema_snapshot(empty_db)
+    assert after_upgrade != before  # la comparación detecta cambios de verdad
+    assert "wo_photo" in {r[0] for r in after_upgrade["tables"]}
+    command.downgrade(config, "0009")
     after_downgrade = _schema_snapshot(empty_db)
     for name, rows in before.items():
         assert after_downgrade[name] == rows, name
@@ -218,7 +233,7 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
                 ).scalar_one()
             )
 
-    for table in EXPECTED_TABLES:
+    for table in EXPECTED_TABLES - {"wo_photo"}:  # 0010: wo_photo admite DELETE (antes de firmar)
         assert not has("aeris_app", table, "DELETE"), table
         assert not has("aeris_app", table, "TRUNCATE"), table
         assert not has("aeris_app", table, "REFERENCES"), table

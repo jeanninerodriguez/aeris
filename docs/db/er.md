@@ -606,6 +606,14 @@ CHECK adicionales: `origin_work_order_id <> id`. Índices: (`tenant_id`, `status
 
 Índices: (`tenant_id`, `work_order_id`); (`tenant_id`, `work_order_id`) WHERE NOT `uploaded` (fotos pendientes).
 
+**V0 (migración 0010, S6).** La tabla real difiere del diseño de arriba porque la foto entra por la
+API y no por URL firmada: `object_key` → `storage_key`; sin `uploaded` (toda fila ya está subida);
+sin `wo_equipment_id` (fotos libres por OT); más `content_type` (solo `image/jpeg`), `width`, `height`,
+`captured_at_source` (`device` o `upload`) y `uploaded_by`. `created_at` es la hora de subida.
+UNIQUE (`tenant_id`, `work_order_id`, `sha256`): una foto no se sube dos veces a la misma OT.
+`aeris_app`: SELECT, INSERT y DELETE (borrar antes de firmar, decidido por la API y auditado);
+nunca UPDATE.
+
 ### 2.22 `wo_material` · módulo work_orders
 
 | Campo | Tipo | Nulo | Clave / restricciones |
@@ -767,6 +775,7 @@ Solo inserción. Garantiza la idempotencia de `POST /sync/push`.
 | Globales | `checklist_template`, `template_item` | SELECT |
 | Solo inserción | `audit_log`, `wo_signature`, `sync_operation` | SELECT, INSERT |
 | Empresa | `tenant` | SELECT y UPDATE de su fila (RLS por `id`) |
+| Empresa | `wo_photo` (0010) | SELECT, INSERT, DELETE; sin UPDATE |
 | Empresa | resto | SELECT, INSERT, UPDATE; sin DELETE [P09] |
 | Excepciones (0002) | `app_user`, `auth_session`, `audit_log` | por columnas; ver la sección 6 |
 

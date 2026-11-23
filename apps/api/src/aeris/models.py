@@ -299,3 +299,29 @@ class WoSignature(Base):
     snapshot_version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
+
+
+class WoPhoto(Base):
+    """Foto de una OT. El contenido vive en el almacenamiento S3; aquí solo su descripción.
+
+    Sin UPDATE (la fila no cambia). Admite DELETE antes de la firma o con el bloque `photos`
+    abierto (lo decide la API). `created_at` es la hora de subida; `captured_at_source` es
+    `device` (hora del archivo del móvil) o `upload` (sin hora fiable: se usa la de subida).
+    """
+
+    __tablename__ = "wo_photo"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    work_order_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    storage_key: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(Text)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    content_type: Mapped[str] = mapped_column(Text)
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    captured_at_source: Mapped[str] = mapped_column(Text)
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
