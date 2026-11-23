@@ -8,6 +8,7 @@
 export * from './answerIn';
 export * from './answerInResult';
 export * from './assignBody';
+export * from './bodyUploadPhotoApiV1WorkOrdersWorkOrderIdPhotosPost';
 export * from './checklistIncompleteDetail';
 export * from './checklistIncompleteResponse';
 export * from './checklistItemOut';
@@ -50,6 +51,8 @@ export * from './listWorkOrdersApiV1WorkOrdersGetStatus';
 export * from './loginRequest';
 export * from './meResponse';
 export * from './meResponseRolesItem';
+export * from './photoOut';
+export * from './photoOutCapturedAtSource';
 export * from './requestFixBody';
 export * from './requestFixBodyUnlockedBlocksItem';
 export * from './signatureCreate';
