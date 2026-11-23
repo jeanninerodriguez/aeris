@@ -201,7 +201,15 @@ def submit(
     "/{work_order_id}/transitions/approve",
     response_model=WorkOrderDetail,
     summary="Aprobar y finalizar (T9; no la aprueba el técnico asignado)",
-    responses=TRANSITION_RESPONSES,
+    responses={
+        **TRANSITION_RESPONSES,
+        422: {
+            "model": ChecklistIncompleteResponse,
+            "description": (
+                "checklist_incomplete o signature_missing: mismas comprobaciones que submit"
+            ),
+        },
+    },
 )
 def approve(
     work_order_id: uuid.UUID,

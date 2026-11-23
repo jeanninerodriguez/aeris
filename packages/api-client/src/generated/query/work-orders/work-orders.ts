@@ -493,7 +493,7 @@ export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse409 =
 }
 
 export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse422 = {
-  data: HTTPValidationError
+  data: ChecklistIncompleteResponse
   status: 422
 }
 
@@ -541,7 +541,7 @@ export const approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost = async (wo
 
 export const getApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationKey = () => ['approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost'] as const;
 
-export const getApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationOptions = <TError = ErrorResponse | HTTPValidationError,
+export const getApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationOptions = <TError = ErrorResponse | ChecklistIncompleteResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost>>, TError,ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost>>, TError,ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationVariables, TContext> => {
 
@@ -570,13 +570,13 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationResult = NonNullable<Awaited<ReturnType<typeof approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost>>>
 
-    export type ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationError = ErrorResponse | HTTPValidationError
+    export type ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationError = ErrorResponse | ChecklistIncompleteResponse
     export type ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationVariables = {workOrderId: string}
 
     /**
  * @summary Aprobar y finalizar (T9; no la aprueba el técnico asignado)
  */
-export const useApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost = <TError = ErrorResponse | HTTPValidationError,
+export const useApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost = <TError = ErrorResponse | ChecklistIncompleteResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost>>, TError,ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost>>,

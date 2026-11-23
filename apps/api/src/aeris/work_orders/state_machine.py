@@ -7,12 +7,13 @@ aprobación automática (T8) llegan en etapas posteriores.
 Orden de comprobaciones de `apply_transition`: actor (403) -> estado de partida (409) -> datos de
 la acción (404/422). El rol general de cada acción lo exige el router antes de cargar la OT.
 
+Submit (T6) y approve (T9) hacen las mismas comprobaciones (`_require_complete_and_signed`).
 Submit (T6): si la OT tiene plantilla de checklist, exige los ítems `required` respondidos y las
 tres mediciones no nulas; si falta algo, 422 `checklist_incomplete` con `missing_items` y
 `missing_measurements`. Después exige que la OT esté firmada (`wo_signature`); si no, 422
 `signature_missing`. Se evalúa dentro de la transición, tras el FOR UPDATE de la OT y tras los
 controles 403 y 409, y un 422 no cambia nada. Sin plantilla se omite solo el chequeo del checklist;
-la firma se exige siempre.
+la firma se exige siempre. Approve repite ambas sobre la OT ya enviada, con los mismos códigos.
 """
 
 import uuid
@@ -69,8 +70,12 @@ def _start(_s: Session, _w: WorkOrder, _p: Params, now: datetime) -> dict[str, A
     return {"started_at": now}
 
 
-def _submit(session: Session, wo: WorkOrder, _p: Params, now: datetime) -> dict[str, Any]:
-    # Checklist completo (si la OT lo lleva). Corre tras el FOR UPDATE y los controles 403 y 409.
+def _require_complete_and_signed(session: Session, wo: WorkOrder) -> None:
+    """Comprobaciones de T6 (submit) y T9 (approve): checklist completo y firma.
+
+    Corre tras el FOR UPDATE y los controles 403 y 409. Checklist primero (si la OT lo lleva) y
+    después la firma (POST /work-orders/{id}/signature). Un 422 no cambia nada.
+    """
     gaps = missing_for_submit(session, wo)
     if gaps is not None and (gaps[0] or gaps[1]):
         raise ApiError(
@@ -78,14 +83,20 @@ def _submit(session: Session, wo: WorkOrder, _p: Params, now: datetime) -> dict[
             "checklist_incomplete",
             {"missing_items": gaps[0], "missing_measurements": gaps[1]},
         )
-    # Firma (POST /work-orders/{id}/signature): sin ella no se envía. Va después del checklist.
     if not has_signature(session, wo):
         raise ApiError(422, "signature_missing")
+
+
+def _submit(session: Session, wo: WorkOrder, _p: Params, now: datetime) -> dict[str, Any]:
+    _require_complete_and_signed(session, wo)
     # Tras una subsanación, al reenviar se cierran los bloques desbloqueados.
     return {"submitted_at": now, "unlocked_blocks": []}
 
 
-def _approve(_s: Session, _w: WorkOrder, _p: Params, now: datetime) -> dict[str, Any]:
+def _approve(session: Session, wo: WorkOrder, _p: Params, now: datetime) -> dict[str, Any]:
+    # Mismas comprobaciones que submit (cambio de requisito del 23/11): no se aprueba lo que no
+    # cumple lo que se exigió al enviar. Sin plantilla no hay checklist exigible; la firma, siempre.
+    _require_complete_and_signed(session, wo)
     return {"closed_at": now}
 
 

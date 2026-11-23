@@ -194,3 +194,21 @@ def sign_work_order(
         out = create_signature(session, user, work_order, body)
         session.commit()
         return out
+
+
+def sign_pending_approval(admin: Engine, factory: sessionmaker[Session], wo_id: str) -> None:
+    """Firma una OT insertada en `pending_approval` (approve exige la firma, como submit).
+
+    La firma solo se puede crear con la OT en ejecución: pasa un instante a `in_progress`, firma
+    y vuelve a `pending_approval`. Para OT sin plantilla de checklist (equipos «ducted», como los
+    de `make_site`); con plantilla habría que rellenar también el checklist.
+    """
+    with admin.begin() as conn:
+        conn.execute(
+            text("UPDATE work_order SET status = 'in_progress' WHERE id = :i"), {"i": wo_id}
+        )
+    sign_work_order(factory, wo_id)
+    with admin.begin() as conn:
+        conn.execute(
+            text("UPDATE work_order SET status = 'pending_approval' WHERE id = :i"), {"i": wo_id}
+        )

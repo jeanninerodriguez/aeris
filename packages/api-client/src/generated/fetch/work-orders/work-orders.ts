@@ -252,7 +252,7 @@ export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse409 =
 }
 
 export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse422 = {
-  data: HTTPValidationError
+  data: ChecklistIncompleteResponse
   status: 422
 }
 

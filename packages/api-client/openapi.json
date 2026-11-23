@@ -3588,11 +3588,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ChecklistIncompleteResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "checklist_incomplete o signature_missing: mismas comprobaciones que submit"
           }
         },
         "summary": "Aprobar y finalizar (T9; no la aprueba el técnico asignado)",

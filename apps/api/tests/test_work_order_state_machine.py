@@ -31,6 +31,7 @@ from tests.wo_helpers import (
     insert_work_order,
     make_site,
     new_user,
+    sign_pending_approval,
     sign_work_order,
     transition,
     work_order_row,
@@ -87,6 +88,8 @@ def test_every_state_and_action(
     target_tech = new_user(tadmin, TECH)
     if (status, action) == ("in_progress", "submit"):
         sign_work_order(tfactory, wo)  # submit exige la firma
+    if (status, action) == ("pending_approval", "approve"):
+        sign_pending_approval(tadmin, tfactory, wo)  # approve exige la firma, como submit
     as_user(api, actor)
     response = transition(api, wo, action, action_body(action, target_tech["id"]))
     row = work_order_row(tadmin, wo)
@@ -186,6 +189,8 @@ def test_role_matrix(
     wo, actor, _ = prepare(tadmin, status, f"{roles}|{flag}")
     if action == "submit":
         sign_work_order(tfactory, wo)  # submit exige la firma
+    if action == "approve":
+        sign_pending_approval(tadmin, tfactory, wo)  # approve exige la firma, como submit
     as_user(api, actor)
     response = transition(api, wo, action, body)
     assert response.status_code == EXPECTED[action][kind], response.text
@@ -345,10 +350,13 @@ def test_start_on_unassigned_work_order_is_404_for_a_technician(
 # ---- approve
 
 
-def test_approve_self_approval_rules(api: TestClient, tadmin: Engine) -> None:
+def test_approve_self_approval_rules(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     site = make_site(tadmin)
     mixed = new_user(tadmin, MANAGER_TECH)
     wo = insert_work_order(tadmin, site, status="pending_approval", technician=mixed["id"])
+    sign_pending_approval(tadmin, tfactory, wo)  # approve exige la firma, como submit
     # El gerente que es el técnico asignado no aprueba su propia OT.
     as_user(api, mixed)
     response = transition(api, wo, "approve")
@@ -523,9 +531,10 @@ def test_full_cycle_with_fix(
 
 
 def test_one_audit_row_per_transition_with_actor_and_tenant(
-    api: TestClient, tadmin: Engine
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
 ) -> None:
     wo, manager, _ = prepare(tadmin, "pending_approval", MANAGER)
+    sign_pending_approval(tadmin, tfactory, wo)  # approve exige la firma, como submit
     as_user(api, manager)
     assert transition(api, wo, "approve").status_code == 200
     rows = audit_rows(tadmin, wo)
@@ -539,8 +548,11 @@ def test_one_audit_row_per_transition_with_actor_and_tenant(
     assert str(row["tenant_id"]) == manager["tenant"]
 
 
-def test_failed_audit_rolls_back_the_transition(api: TestClient, tadmin: Engine) -> None:
+def test_failed_audit_rolls_back_the_transition(
+    api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
+) -> None:
     wo, manager, _ = prepare(tadmin, "pending_approval", MANAGER)
+    sign_pending_approval(tadmin, tfactory, wo)  # approve exige la firma, como submit
     with tadmin.begin() as conn:
         conn.execute(
             text(
@@ -577,6 +589,7 @@ def test_two_concurrent_approvals_apply_only_once(
     api: TestClient, tadmin: Engine, tfactory: sessionmaker[Session]
 ) -> None:
     wo, first, _ = prepare(tadmin, "pending_approval", MANAGER)
+    sign_pending_approval(tadmin, tfactory, wo)  # approve exige la firma, como submit
     second = new_user(tadmin, MANAGER)
     clients = [make_client(tfactory), make_client(tfactory)]
     for client, user in zip(clients, (first, second), strict=True):
