@@ -1,4 +1,5 @@
 import { classifyCreateResponse, errorOf } from "./create-response.ts";
+import { photosMissingFrom } from "./photos.ts";
 import { classifyTransitionResponse, type TransitionOutcome } from "./transition-response.ts";
 
 // Respuesta del PUT del checklist y del submit. Nunca devuelve el `message` de la API.
@@ -9,6 +10,7 @@ export type ChecklistOutcome =
   | { kind: "checklist_not_found" }
   | { kind: "checklist_locked" }
   | { kind: "signature_missing" }
+  | { kind: "photos_missing"; count: number; required: number }
   | { kind: "validation"; fields: string[] }
   | { kind: "checklist_incomplete"; missingItems: string[]; missingMeasurements: string[] };
 
@@ -32,6 +34,10 @@ export function classifyChecklistResponse(status: number, body: unknown): Checkl
   if (status === 409 && error?.code === "checklist_locked") return { kind: "checklist_locked" };
   if (status === 422) {
     if (error?.code === "signature_missing") return { kind: "signature_missing" };
+    if (error?.code === "photos_missing") {
+      const missing = photosMissingFrom(body);
+      return missing ? { kind: "photos_missing", ...missing } : { kind: "server_error" };
+    }
     if (error?.code === "checklist_incomplete") {
       const missingItems = stringList(error.missing_items);
       const missingMeasurements = stringList(error.missing_measurements);

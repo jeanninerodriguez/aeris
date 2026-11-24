@@ -62,3 +62,21 @@ describe("classifyChecklistResponse: casos nuevos", () => {
     ).toBe("checklist_incomplete");
   });
 });
+
+describe("photos_missing en los 422", () => {
+  const body = apiError("photos_missing", { photos_count: 1, photos_required: 3 });
+
+  test("classifySignatureResponse lo distingue de otros 422 y trae las cifras", () => {
+    expect(classifySignatureResponse(422, body)).toEqual({ kind: "photos_missing", count: 1, required: 3 });
+  });
+
+  test("classifyChecklistResponse (submit) también", () => {
+    expect(classifyChecklistResponse(422, body)).toEqual({ kind: "photos_missing", count: 1, required: 3 });
+  });
+
+  test("con cifras inválidas no se inventa nada: error de servidor / validación", () => {
+    const broken = apiError("photos_missing", { photos_count: "1" });
+    expect(classifyChecklistResponse(422, broken).kind).toBe("server_error");
+    expect(classifySignatureResponse(422, broken).kind).toBe("validation");
+  });
+});

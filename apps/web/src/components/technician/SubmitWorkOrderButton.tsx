@@ -14,7 +14,7 @@ import { classifyChecklistResponse } from "@/lib/checklist-response";
 import { checklistLabel } from "@/lib/checklist-form";
 import { postRaw } from "@/lib/submit";
 
-type ErrorKind = "signature_missing" | "forbidden" | "not_found" | "conflict" | "unauthorized" | "server_error" | "offline";
+type ErrorKind = "photos_missing" | "signature_missing" | "forbidden" | "not_found" | "conflict" | "unauthorized" | "server_error" | "offline";
 type Missing = { items: string[]; measurements: string[] };
 
 type Props = {
@@ -31,12 +31,14 @@ export function SubmitWorkOrderButton({ workOrderId, status, checklist = null, h
   const t = useTranslations("WorkOrders.submit");
   const measurementNames = useTranslations("Checklist.measurements");
   const common = useTranslations("Errors");
+  const photos = useTranslations("Photos.errors");
   const locale = useLocale();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const [error, setError] = useState<ErrorKind | null>(null);
   const [missing, setMissing] = useState<Missing | null>(null);
+  const [photoCounts, setPhotoCounts] = useState<{ count: number; required: number } | null>(null);
   const [unsaved, setUnsaved] = useState(false);
   const [sent, setSent] = useState(false);
   const inFlight = useRef(false);
@@ -45,6 +47,7 @@ export function SubmitWorkOrderButton({ workOrderId, status, checklist = null, h
     if (inFlight.current) return; // sin doble envío, aunque dos clics lleguen antes del render
     setError(null);
     setMissing(null);
+    setPhotoCounts(null);
     setSent(false);
     if (hasUnsavedChanges) {
       setUnsaved(true);
@@ -76,6 +79,10 @@ export function SubmitWorkOrderButton({ workOrderId, status, checklist = null, h
         case "checklist_locked":
           next = "conflict";
           refresh = true;
+          break;
+        case "photos_missing":
+          setPhotoCounts({ count: outcome.count, required: outcome.required });
+          next = "photos_missing";
           break;
         case "signature_missing":
           next = "signature_missing";
@@ -116,7 +123,9 @@ export function SubmitWorkOrderButton({ workOrderId, status, checklist = null, h
       ? common("session")
       : error === "forbidden" || error === "not_found"
         ? common(error)
-        : error && t(`errors.${error}`);
+        : error === "photos_missing"
+          ? photoCounts && photos("photos_missing", photoCounts)
+          : error && t(`errors.${error}`);
 
   return (
     <div className="space-y-3">

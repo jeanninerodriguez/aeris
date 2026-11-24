@@ -365,3 +365,50 @@ describe("integrado en el detalle de la OT", () => {
     expect(seen).toHaveLength(0);
   });
 });
+
+describe("422 photos_missing", () => {
+  const missing = (count: number, required = 3) => ({
+    error: {
+      code: "photos_missing",
+      message: "SECRETO-DE-LA-API",
+      photos_count: count,
+      photos_required: required,
+    },
+  });
+
+  test("muestra el mismo mensaje que la sección de fotos, con las cifras del servidor", async () => {
+    submitReturns(422, missing(1));
+    renderButton();
+    await userEvent.click(sendButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Faltan fotos: tienes 1 de 3 mínimas.");
+    expect(es.Photos.errors.photos_missing).toBe("Faltan fotos: tienes {count} de {required} mínimas.");
+    expect(document.body.textContent).not.toMatch(/SECRETO-DE-LA-API|photos_missing|photos_count/);
+    expect(nav.refresh).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  test("en inglés, con 0 fotos", async () => {
+    submitReturns(422, missing(0));
+    renderButton({}, "en");
+    await userEvent.click(sendButton(en.WorkOrders.submit.label));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Photos missing: you have 0 of the 3 minimum.",
+    );
+  });
+
+  test("el botón sigue disponible para reintentar tras subir más fotos", async () => {
+    submitReturns(422, missing(2));
+    renderButton();
+    await userEvent.click(sendButton());
+    await screen.findByRole("alert");
+    expect((sendButton() as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test("un 422 photos_missing con cifras inválidas es un error genérico, no inventa cifras", async () => {
+    submitReturns(422, { error: { code: "photos_missing", message: "x", photos_count: "uno" } });
+    renderButton();
+    await userEvent.click(sendButton());
+    expect((await screen.findByRole("alert")).textContent).toBe(es.WorkOrders.submit.errors.server_error);
+  });
+});

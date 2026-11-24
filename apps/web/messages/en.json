@@ -486,6 +486,33 @@
       "summary_failed": "This work order already has its acceptance saved. Refresh the screen to see it."
     }
   },
+  "Photos": {
+    "title": "Photos",
+    "hint": "Take photos of the work with your phone's camera. You need at least {min} before sending the order for approval.",
+    "add": "Take photo",
+    "adding": "Uploading photo…",
+    "saved": "Photo saved.",
+    "counter": "{count} of {min} minimum · maximum {max}",
+    "empty": "There are no photos yet.",
+    "limitReached": "You have reached the maximum number of photos. Delete one to add another.",
+    "alt": "Photo {n}",
+    "delete": "Delete photo",
+    "deleting": "Deleting…",
+    "errors": {
+      "photos_missing": "Photos missing: you have {count} of the {required} minimum.",
+      "limit_reached": "You already have the maximum number of photos. Delete one to add another.",
+      "locked": "The order has already been signed: photos can no longer be changed.",
+      "not_editable": "The order is no longer in progress. We are showing its current status.",
+      "too_large": "The photo is too large. Take another one and try again.",
+      "invalid_image": "We could not use that photo. Take another one and try again.",
+      "hash_mismatch": "The photo was damaged while sending. Please try again.",
+      "storage_unavailable": "We cannot save photos right now. Please try again in a few minutes.",
+      "server_error": "We could not save the change to the photos. Please try again in a few minutes.",
+      "offline": "No connection. Photos need a signal to upload; try again when you are back online.",
+      "insecure": "The camera needs a secure connection (HTTPS)",
+      "decode_failed": "We could not read the photo. Take another one and try again."
+    }
+  },
   "ReportSummary": {
     "title": "Report summary",
     "noChecklist": "No checklist",

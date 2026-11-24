@@ -486,6 +486,33 @@
       "summary_failed": "Esta orden ya tiene la conformidad guardada. Actualiza la pantalla para verla."
     }
   },
+  "Photos": {
+    "title": "Fotos",
+    "hint": "Haz fotos del trabajo con la cámara del móvil. Necesitas al menos {min} antes de enviar la orden a aprobación.",
+    "add": "Hacer foto",
+    "adding": "Subiendo foto…",
+    "saved": "Foto guardada.",
+    "counter": "{count} de {min} mínimas · máximo {max}",
+    "empty": "Todavía no hay fotos.",
+    "limitReached": "Has llegado al máximo de fotos. Borra alguna para añadir otra.",
+    "alt": "Foto {n}",
+    "delete": "Borrar foto",
+    "deleting": "Borrando…",
+    "errors": {
+      "photos_missing": "Faltan fotos: tienes {count} de {required} mínimas.",
+      "limit_reached": "Ya tienes el máximo de fotos. Borra alguna para añadir otra.",
+      "locked": "La orden ya está firmada: no se pueden cambiar las fotos.",
+      "not_editable": "La orden ya no está en ejecución. Te mostramos su estado actual.",
+      "too_large": "La foto ocupa demasiado. Haz otra e inténtalo de nuevo.",
+      "invalid_image": "No hemos podido usar esa foto. Haz otra e inténtalo de nuevo.",
+      "hash_mismatch": "La foto se ha dañado al enviarla. Inténtalo de nuevo.",
+      "storage_unavailable": "No podemos guardar fotos ahora mismo. Inténtalo de nuevo en unos minutos.",
+      "server_error": "No hemos podido guardar el cambio en las fotos. Inténtalo de nuevo en unos minutos.",
+      "offline": "Sin conexión. Las fotos necesitan señal para subirse; vuelve a intentarlo cuando la recuperes.",
+      "insecure": "La cámara necesita una conexión segura (HTTPS)",
+      "decode_failed": "No hemos podido leer la foto. Haz otra e inténtalo de nuevo."
+    }
+  },
   "ReportSummary": {
     "title": "Resumen del parte",
     "noChecklist": "Sin checklist",

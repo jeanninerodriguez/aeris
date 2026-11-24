@@ -426,6 +426,18 @@ describe("errores del servidor", () => {
     expect(code).toBeTruthy();
   });
 
+  test("422 photos_missing: mismo mensaje que la sección de fotos y no se pierde lo escrito", async () => {
+    await submitWith(
+      422,
+      apiError("photos_missing", { photos_count: 2, photos_required: 3 }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Faltan fotos: tienes 2 de 3 mínimas.");
+    expect(alert.textContent).not.toMatch(/photos_missing|photos_count|422/);
+    expect(canvas()).toBeTruthy();
+    expect(nameField().value).toBe("Marta Ruiz");
+  });
+
   test("422 checklist_incomplete: indica que falta completar el checklist", async () => {
     await submitWith(422, apiError("checklist_incomplete", { missing_items: ["filters"], missing_measurements: [] }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/checklist/i);

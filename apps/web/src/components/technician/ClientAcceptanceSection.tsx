@@ -43,6 +43,7 @@ type ErrorKind =
   | "invalid_image"
   | "validation"
   | "checklist_incomplete"
+  | "photos_missing"
   | "summary_failed";
 
 function isSignatureOut(value: unknown): value is SignatureOut {
@@ -66,6 +67,7 @@ export function ClientAcceptanceSection({
 }: Readonly<Props>) {
   const t = useTranslations("Signature");
   const common = useTranslations("Errors");
+  const photos = useTranslations("Photos.errors");
   const router = useRouter();
   const pad = useRef<SignaturePadHandle>(null);
   const inFlight = useRef(false);
@@ -75,6 +77,7 @@ export function ClientAcceptanceSection({
   const [saved, setSaved] = useState<SignatureOut | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [error, setError] = useState<ErrorKind | null>(null);
+  const [photoCounts, setPhotoCounts] = useState<{ count: number; required: number } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, startRefresh] = useTransition();
 
@@ -145,6 +148,10 @@ export function ClientAcceptanceSection({
             next = "conflict";
             refresh = true;
             break;
+          case "photos_missing":
+            setPhotoCounts({ count: outcome.count, required: outcome.required });
+            next = "photos_missing";
+            break;
           case "invalid_image":
           case "validation":
           case "checklist_incomplete":
@@ -170,7 +177,9 @@ export function ClientAcceptanceSection({
       ? common("session")
       : error === "forbidden" || error === "not_found"
         ? common(error)
-        : error && t(`errors.${error}`);
+        : error === "photos_missing"
+          ? photoCounts && photos("photos_missing", photoCounts)
+          : error && t(`errors.${error}`);
 
   return (
     <section className="mt-8" aria-labelledby="acceptance-title">

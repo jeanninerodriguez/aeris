@@ -27,6 +27,8 @@ const TITLE = "Conformidad con la intervención";
 
 beforeEach(() => {
   installCanvas();
+  // jsdom no trae createImageBitmap: sin él la sección de fotos pinta su aviso de HTTPS (otro alert).
+  vi.stubGlobal("createImageBitmap", vi.fn());
   nav.refresh.mockClear();
   const patched = globalThis.fetch;
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>

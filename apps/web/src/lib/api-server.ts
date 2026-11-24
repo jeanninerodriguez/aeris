@@ -4,6 +4,7 @@ import {
   getChecklistApiV1WorkOrdersWorkOrderIdChecklistGet,
   getCustomerApiV1CustomersCustomerIdGet,
   getSignatureApiV1WorkOrdersWorkOrderIdSignatureGet,
+  listPhotosApiV1WorkOrdersWorkOrderIdPhotosGet,
   getInstallationApiV1InstallationsInstallationIdGet,
   getWorkOrderApiV1WorkOrdersWorkOrderIdGet,
   listCustomersApiV1CustomersGet,
@@ -244,6 +245,18 @@ export async function getSignature(id: string) {
   if (!checked.valid) return notFound();
   const res = checked.result;
   if (res.status === 404 && errorOf(res.data)?.code === "signature_not_found") return null;
+  if (res.status !== 200) return fail(res.status);
+  return res.data;
+}
+
+// Fotos de la OT (por hora de captura). Un 404 es una OT que no existe o no es del técnico.
+export async function getPhotos(id: string) {
+  const checked = await callWithUuid(id, async (uuid) => {
+    const init = await authedInit();
+    return listPhotosApiV1WorkOrdersWorkOrderIdPhotosGet(uuid, init);
+  });
+  if (!checked.valid) return notFound();
+  const res = checked.result;
   if (res.status !== 200) return fail(res.status);
   return res.data;
 }

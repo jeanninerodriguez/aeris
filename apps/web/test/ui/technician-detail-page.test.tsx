@@ -28,7 +28,20 @@ const es = catalogs.es;
 const API = "http://api.test/api/v1";
 const err = (code: string) => ({ error: { code, message: "x", request_id: "r" } });
 
+let photosList: unknown[] = [];
+const photo = (n: number) => ({
+  id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+  captured_at: "2026-11-24T09:00:00Z",
+  captured_at_source: "device",
+  uploaded_at: "2026-11-24T09:00:05Z",
+  sha256: "a".repeat(64),
+  size_bytes: 120000,
+  width: 1600,
+  height: 1200,
+});
+
 beforeEach(() => {
+  photosList = [];
   installCanvas();
   vi.stubEnv("API_URL", "http://api.test");
   server.use(http.get(`${API}/auth/me`, () => HttpResponse.json(makeSession(["technician"]))));
@@ -45,6 +58,7 @@ function mock(
   signature: { status: number; body: unknown } = { status: 404, body: err("signature_not_found") },
 ) {
   server.use(
+    http.get(`${API}/work-orders/${WO_ID}/photos`, () => HttpResponse.json(photosList as Record<string, unknown>[])),
     http.get(`${API}/work-orders/${WO_ID}/signature`, () =>
       HttpResponse.json(signature.body as Record<string, unknown>, { status: signature.status }),
     ),
@@ -85,6 +99,31 @@ describe("detalle de OT del técnico con checklist", () => {
     expect(screen.getByText("Marta Ruiz", { exact: false })).toBeTruthy();
     expect(screen.queryByTestId("signature-canvas")).toBeNull();
     expect(screen.queryByRole("button", { name: es.Checklist.save })).toBeNull();
+  });
+
+  test("en ejecución: la sección de fotos sale con su contador y la cámara", async () => {
+    photosList = [photo(1), photo(2)];
+    mock("in_progress", { status: 200, body: makeChecklist() });
+    await renderPage();
+    expect(screen.getByRole("heading", { level: 2, name: es.Photos.title })).toBeTruthy();
+    expect(screen.getByTestId("photos-counter").textContent).toBe("2 de 3 mínimas · máximo 10");
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(screen.getByLabelText(es.Photos.add)).toBeTruthy();
+  });
+
+  test("con la OT firmada: las fotos se ven pero no se pueden añadir ni borrar", async () => {
+    photosList = [photo(1), photo(2), photo(3)];
+    mock("in_progress", { status: 200, body: makeChecklist() }, { status: 200, body: makeSignature() });
+    await renderPage();
+    expect(screen.getAllByRole("img")).toHaveLength(3);
+    expect(screen.queryByLabelText(es.Photos.add)).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(es.Photos.delete) })).toBeNull();
+  });
+
+  test("pendiente de aprobación y sin fotos: no hay sección de fotos", async () => {
+    mock("pending_approval", { status: 200, body: makeChecklist() });
+    await renderPage();
+    expect(screen.queryByRole("heading", { name: es.Photos.title })).toBeNull();
   });
 
   test("404 de otra cosa en el checklist: notFound", async () => {

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { ChecklistOut, SignatureOut, WorkOrderDetail } from "@aeris/api-client/model";
+import type { ChecklistOut, PhotoOut, SignatureOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DetailList } from "@/components/manager/DetailList";
 import { formatDate } from "@/lib/format-date";
 import { canStartWorkOrder, statusTone } from "@/lib/my-work-orders";
 import { ChecklistSection } from "./ChecklistSection";
 import { ClientAcceptanceSection } from "./ClientAcceptanceSection";
+import { PhotosSection } from "./PhotosSection";
 import { StartWorkOrderButton } from "./StartWorkOrderButton";
 import { SubmitWorkOrderButton } from "./SubmitWorkOrderButton";
 
@@ -17,6 +18,7 @@ type Props = {
   userId: string;
   checklist?: ChecklistOut | null;
   signature?: SignatureOut | null;
+  photos?: PhotoOut[];
   technicianName?: string;
 };
 
@@ -25,6 +27,7 @@ export function WorkOrderDetailView({
   userId,
   checklist = null,
   signature = null,
+  photos = [],
   technicianName = "",
 }: Readonly<Props>) {
   const t = useTranslations("WorkOrders");
@@ -36,14 +39,20 @@ export function WorkOrderDetailView({
   const cityLine = [installation.postal_code, installation.city].filter(Boolean).join(" ");
   const address = [installation.address_line, cityLine].filter(Boolean).join(", ");
 
+  // Las fotos van antes de la conformidad: son parte de lo que se firma.
+  const canWork =
+    workOrder.status === "in_progress" && workOrder.assigned_technician_id === userId && !signature;
   const acceptance = (
-    <ClientAcceptanceSection
-      workOrderId={workOrder.id}
-      status={workOrder.status}
-      canSign={workOrder.status === "in_progress" && workOrder.assigned_technician_id === userId && !signature}
-      signature={signature}
-      technicianName={technicianName}
-    />
+    <>
+      <PhotosSection workOrderId={workOrder.id} canEdit={canWork} initialPhotos={photos} />
+      <ClientAcceptanceSection
+        workOrderId={workOrder.id}
+        status={workOrder.status}
+        canSign={canWork}
+        signature={signature}
+        technicianName={technicianName}
+      />
+    </>
   );
 
   return (

@@ -1,4 +1,5 @@
 import { errorOf } from "./create-response.ts";
+import { photosMissingFrom } from "./photos.ts";
 
 // Conformidad del cliente: reglas puras (sin React ni Next) para poder probarlas aparte.
 
@@ -14,6 +15,7 @@ export type SignatureOutcome =
   | { kind: "not_editable" }
   | { kind: "invalid_image" }
   | { kind: "checklist_incomplete" }
+  | { kind: "photos_missing"; count: number; required: number }
   | { kind: "validation" }
   | { kind: "unauthorized" }
   | { kind: "forbidden" }
@@ -31,6 +33,10 @@ export function classifySignatureResponse(status: number, body: unknown): Signat
       return code === "work_order_not_editable" ? { kind: "not_editable" } : { kind: "server_error" };
     case 422:
       if (code === "invalid_signature_image") return { kind: "invalid_image" };
+      if (code === "photos_missing") {
+        const missing = photosMissingFrom(body);
+        return missing ? { kind: "photos_missing", ...missing } : { kind: "validation" };
+      }
       return code === "checklist_incomplete" ? { kind: "checklist_incomplete" } : { kind: "validation" };
     case 401:
       return { kind: "unauthorized" };
