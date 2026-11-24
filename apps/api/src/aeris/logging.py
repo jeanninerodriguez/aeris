@@ -13,7 +13,16 @@ request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 # Lo fija la autenticación (aeris.auth.deps) al resolver la sesión; sin sesión no aparece.
 tenant_id_var: ContextVar[str | None] = ContextVar("tenant_id", default=None)
 
-_EXTRA_FIELDS = ("method", "path", "status", "duration_ms", "event", "reason", "user_id")
+_EXTRA_FIELDS = (
+    "method",
+    "path",
+    "status",
+    "duration_ms",
+    "event",
+    "reason",
+    "user_id",
+    "image_id",
+)
 
 
 def _scrub_db_errors(text: str, exc: BaseException | None) -> str:
