@@ -28,7 +28,15 @@ FROM python:3.14.4-slim-trixie
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    XDG_CACHE_HOME=/tmp
+
+# Librerías de sistema de WeasyPrint (Debian 13): Pango, Pango/FreeType y subconjuntos de HarfBuzz
+# (las mismas del prototipo del PDF, ADR 0003). Solo en la etapa final; sin herramientas de compilación.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system --gid 10001 aeris \
     && useradd --system --uid 10001 --gid aeris --no-create-home --shell /usr/sbin/nologin aeris
@@ -41,6 +49,8 @@ COPY --chown=aeris:aeris apps/api/alembic.ini ./alembic.ini
 COPY --chown=aeris:aeris apps/api/migrations ./migrations
 # Plantillas de checklist (datos versionados); se leen de ./seeds/checklists (CHECKLIST_SEEDS_DIR).
 COPY --chown=aeris:aeris apps/api/seeds ./seeds
+# Fuentes de marca (Montserrat e Inter, con sus licencias OFL) para el informe PDF.
+COPY --chown=aeris:aeris apps/api/assets ./assets
 
 USER aeris
 

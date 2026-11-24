@@ -65,6 +65,8 @@ jobs:
           version: 0.13.5
       # uv no lee el .python-version de la raíz desde apps/api: se pasa a uv de forma explícita.
       - run: echo "UV_PYTHON=$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/.python-version")" >> "$GITHUB_ENV"
+      # Librerías de sistema que WeasyPrint necesita para los tests del informe PDF.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
       - run: uv sync --frozen
       # Falla si el entorno o el Dockerfile difieren de .python-version.
       - run: ../../infra/scripts/check-python-version.sh
