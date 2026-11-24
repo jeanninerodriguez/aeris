@@ -582,7 +582,8 @@ def test_content_returns_the_stored_bytes_with_safe_headers(
         assert response.content == make_jpeg()  # sin EXIF
         assert response.headers["content-type"] == "image/jpeg"
         assert response.headers["x-content-type-options"] == "nosniff"
-        assert response.headers["cache-control"].startswith("private")
+        assert response.headers["cache-control"] == "private, no-store"
+        assert response.headers["content-security-policy"] == "default-src 'none'"
         assert response.headers["content-disposition"] == "inline"
 
 

@@ -123,7 +123,8 @@ def photo_content(
         media_type=service.CONTENT_TYPE,
         headers={
             "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, max-age=300",
+            "Cache-Control": "private, no-store",
+            "Content-Security-Policy": "default-src 'none'",
             "Content-Disposition": "inline",
         },
     )

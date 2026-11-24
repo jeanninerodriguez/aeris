@@ -77,3 +77,8 @@ del navegador al almacenamiento; la URL firmada llegará con el offline (E4).
   solo se registra en el log. Pendiente: limpieza periódica de huérfanos.
 - Pendiente (paso 4): pantalla de fotos del técnico y resumen del gerente; el proxy web debe
   admitir cuerpos de hasta ~530 KB y un tiempo de espera mayor (`API_PROXY_TIMEOUT_MS=60000`).
+
+## Límites conocidos
+
+- En V0, los cambios de fotos tras una subsanación solo quedan en `audit_log`; el registro en
+  `wo_post_sign_change` se hará en E6.
