@@ -188,9 +188,14 @@ cp -n apps/web/.env.example apps/web/.env.local   # solo la primera vez; no sobr
 pnpm --filter @aeris/web dev              # arranca en http://localhost:3000 (Ctrl+C para parar)
 pnpm --filter @aeris/web typecheck        # comprueba los tipos de TypeScript
 pnpm --filter @aeris/web lint             # revisa el estilo del código
-pnpm --filter @aeris/web test             # tests (node --test sobre apps/web/test)
+pnpm --filter @aeris/web test             # todos los tests: node --test (test:node) y Vitest (test:ui)
 pnpm --filter @aeris/web build            # compilación de producción
 ```
+
+Tests de la web: la lógica pura va en `apps/web/test/*.test.mjs` (`node --test`). Los tests de UI
+usan Vitest + Testing Library + MSW con jsdom en `apps/web/test/ui/**`, y el servidor de MSW se
+arranca con `onUnhandledFrame: 'error'` (`test/ui/setup.ts`), de modo que una llamada a la API sin
+manejador falla el test.
 
 Si `localhost:3000` muestra páginas raras (restos del prototipo), quita el Service Worker antiguo:
 DevTools (F12) → Application → Service Workers → Unregister, y en Storage → «Clear site data».
@@ -403,6 +408,23 @@ Detalle en el Maestro (secciones 4, 6, 7 y 12) y en la Definición (sección 5).
 
 Orden habitual en cada bloque: `db-security` (modelo) → `backend-dev` (API) → `frontend-dev`
 (pantallas) → `db-security` (revisión de seguridad).
+
+### Pautas de `frontend-dev`
+
+- **Typecheck sin `next-env.d.ts` ni `.next`:** se hace sobre una copia del repositorio en `/tmp`
+  que reutiliza el `node_modules` del repo mediante un enlace simbólico. Nunca se mueven ni se
+  borran archivos del árbol de trabajo para simular esa situación, y menos con `next dev` en marcha.
+
+### Pautas de `backend-dev`
+
+- **Cambios en la API:** si un cambio modifica el contrato (`openapi.json`), se ejecuta
+  `pnpm api-client` y el cliente regenerado va en el mismo commit. El trabajo `api-client` del CI
+  hace `git diff --exit-code` y falla si el cliente no está al día.
+
+### Pautas para todos los agentes
+
+- **Variables de entorno nuevas:** si se añade una variable a `.env.example`, el agente avisa en su
+  resumen de que hay que copiarla al `.env` (`cp -n` no actualiza un `.env` ya existente).
 
 ## 13. Forma de trabajar
 
