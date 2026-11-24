@@ -36,6 +36,7 @@ UPDATABLE = {
     "submitted_at",
     "closed_at",
     "unlocked_blocks",
+    "approved_by",  # 0011
 }
 WORK_ORDER_COLUMNS = {
     "id",
@@ -55,6 +56,7 @@ WORK_ORDER_COLUMNS = {
     "started_at",
     "submitted_at",
     "closed_at",
+    "approved_by",  # 0011
     "unlocked_blocks",
     "created_at",
     "updated_at",
@@ -248,7 +250,8 @@ def test_foreign_keys_are_composite_and_restrict(seeded: MigratedDb) -> None:
     assert all("ON DELETE RESTRICT" in d for _, d in defs)
     wo = [d for t, d in defs if t == "work_order"]
     assert any("REFERENCES installation(tenant_id, id)" in d for d in wo)
-    assert sum("REFERENCES app_user(tenant_id, id)" in d for d in wo) == 2
+    # created_by, assigned_technician_id y (0011) approved_by
+    assert sum("REFERENCES app_user(tenant_id, id)" in d for d in wo) == 3
     woe = [d for t, d in defs if t == "wo_equipment"]
     assert any("REFERENCES work_order(tenant_id, id, installation_id)" in d for d in woe)
     assert any("REFERENCES equipment(tenant_id, id, installation_id)" in d for d in woe)

@@ -223,6 +223,8 @@ class WorkOrder(Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Quién aprobó (T9). NULL en las OT finalizadas antes de la migración 0011.
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     unlocked_blocks: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
@@ -323,5 +325,27 @@ class WoPhoto(Base):
     captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     captured_at_source: Mapped[str] = mapped_column(Text)
     uploaded_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _ts()
+    updated_at: Mapped[datetime] = _ts()
+
+
+class WoReport(Base):
+    """Informe definitivo de una OT. El PDF vive en el almacenamiento S3; aquí su descripción.
+
+    Solo inserción (sin UPDATE ni DELETE) y un informe `final` por OT. `storage_key` la genera el
+    servidor con un UUID propio y empieza por `{tenant_id}/`; `sha256` es el del PDF guardado.
+    """
+
+    __tablename__ = "wo_report"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant_id()
+    work_order_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    kind: Mapped[str] = mapped_column(Text)
+    storage_key: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(Text)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    generated_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()

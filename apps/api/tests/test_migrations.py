@@ -23,6 +23,7 @@ EXPECTED_TABLES = {
     "wo_checklist_answer",
     "wo_signature",
     "wo_photo",
+    "wo_report",
 }
 TENANT_TABLES = EXPECTED_TABLES - {"tenant"}
 
@@ -117,6 +118,21 @@ def test_downgrade_0010_restores_the_0009_schema(empty_db: MigratedDb) -> None:
     assert after_upgrade != before  # la comparación detecta cambios de verdad
     assert "wo_photo" in {r[0] for r in after_upgrade["tables"]}
     command.downgrade(config, "0009")
+    after_downgrade = _schema_snapshot(empty_db)
+    for name, rows in before.items():
+        assert after_downgrade[name] == rows, name
+
+
+def test_downgrade_0011_restores_the_0010_schema(empty_db: MigratedDb) -> None:
+    config = alembic_config(empty_db.owner_url)
+    command.upgrade(config, "0010")
+    before = _schema_snapshot(empty_db)
+    command.upgrade(config, "0011")
+    after_upgrade = _schema_snapshot(empty_db)
+    assert after_upgrade != before  # la comparación detecta cambios de verdad
+    assert "wo_report" in {r[0] for r in after_upgrade["tables"]}
+    assert ("work_order", "approved_by") in {r[:2] for r in after_upgrade["column_grants"]}
+    command.downgrade(config, "0010")
     after_downgrade = _schema_snapshot(empty_db)
     for name, rows in before.items():
         assert after_downgrade[name] == rows, name
@@ -242,7 +258,7 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
         assert not has("aeris_auth", table, "INSERT"), table
         assert not has("aeris_auth", table, "UPDATE"), table
         assert not has("aeris_auth", table, "DELETE"), table
-    for table in ("audit_log", "sync_operation", "wo_signature"):
+    for table in ("audit_log", "sync_operation", "wo_signature", "wo_report"):
         assert has("aeris_app", table, "SELECT") and has("aeris_app", table, "INSERT")
         assert not has("aeris_app", table, "UPDATE"), table
     assert has("aeris_app", "tenant", "SELECT")
@@ -294,7 +310,7 @@ def test_privilege_matrix(migrated_db: MigratedDb) -> None:
 
 def test_app_cannot_update_delete_truncate_append_only_tables(migrated_db: MigratedDb) -> None:
     engine = create_engine(migrated_db.app_url)
-    for table in ("audit_log", "sync_operation", "wo_signature"):
+    for table in ("audit_log", "sync_operation", "wo_signature", "wo_report"):
         for stmt in (
             f"UPDATE {table} SET tenant_id = tenant_id",
             f"DELETE FROM {table}",
