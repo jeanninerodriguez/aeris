@@ -2,6 +2,7 @@ import type {
   ChecklistOut,
   EquipmentSummary,
   MeResponse,
+  PhotoOut,
   WorkOrderDetail,
   WorkOrderListItem,
 } from "@aeris/api-client/model";
@@ -113,3 +114,22 @@ export function makeChecklist(over: Partial<ChecklistOut> = {}): ChecklistOut {
     ...over,
   };
 }
+
+const PHOTO_ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+export function makePhoto(n: number, over: Partial<PhotoOut> = {}): PhotoOut {
+  return {
+    id: PHOTO_ID(n),
+    captured_at: "2026-11-24T09:00:00Z",
+    captured_at_source: "device",
+    uploaded_at: "2026-11-24T09:00:05Z",
+    sha256: "a".repeat(64),
+    size_bytes: 120_000,
+    width: 1600,
+    height: 1200,
+    ...over,
+  };
+}
+
+export const makePhotos = (count: number): PhotoOut[] =>
+  Array.from({ length: count }, (_, i) => makePhoto(i + 1));

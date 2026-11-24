@@ -203,7 +203,11 @@ describe("listado de OT del gerente", () => {
 
 describe("detalle de OT del gerente", () => {
   // La página lee la sesión (GET /auth/me) para calcular si puede aprobar o pedir subsanación.
-  beforeEach(() => meReturns(["manager"]));
+  beforeEach(() => {
+    meReturns(["manager"]);
+    // S6-4b: el detalle también lee las fotos; por defecto, ninguna.
+    server.use(http.get(`${API}/work-orders/:id/photos`, () => HttpResponse.json([])));
+  });
 
   async function renderDetail(id = WO_ID) {
     const element = await ManagerWorkOrderPage({ params: Promise.resolve({ id }) });

@@ -42,7 +42,7 @@ function renderView(over: Props = {}, status: Parameters<typeof makeDetail>[0] =
   return renderIntl(
     <ManagerWorkOrderDetailView
       workOrder={makeDetail({ status: "pending_approval", assigned_technician_id: ANA.id, ...status })}
-      technicians={[ANA]}
+      technicians={[ANA]} photos={[]}
       canReview
       checklist={filled()}
       signature={makeSignature()}

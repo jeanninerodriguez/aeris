@@ -99,14 +99,14 @@ describe("visibilidad en el detalle del gerente", () => {
   // ahora condicionada a canReview=false.
   test("pending_approval con canReview=false: ningún botón en toda la vista", () => {
     renderIntl(
-      <ManagerWorkOrderDetailView workOrder={makeDetail({ status: "pending_approval" })} technicians={[]} canReview={false} />,
+      <ManagerWorkOrderDetailView workOrder={makeDetail({ status: "pending_approval" })} technicians={[]} photos={[]} canReview={false} />,
     );
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
   test("pending_approval con canReview=true: exactamente Aprobar y Pedir subsanación", () => {
     renderIntl(
-      <ManagerWorkOrderDetailView workOrder={makeDetail({ status: "pending_approval" })} technicians={[]} canReview />,
+      <ManagerWorkOrderDetailView workOrder={makeDetail({ status: "pending_approval" })} technicians={[]} photos={[]} canReview />,
     );
     const names = screen.getAllByRole("button").map((button) => button.textContent);
     expect(names).toEqual([review.approve, review.requestFix]);
@@ -115,7 +115,7 @@ describe("visibilidad en el detalle del gerente", () => {
   test.each(["pending", "assigned", "in_progress", "completed", "cancelled"] as const)(
     "%s con canReview=true: ni Aprobar ni Pedir subsanación",
     (status) => {
-      renderIntl(<ManagerWorkOrderDetailView workOrder={makeDetail({ status })} technicians={[]} canReview />);
+      renderIntl(<ManagerWorkOrderDetailView workOrder={makeDetail({ status })} technicians={[]} photos={[]} canReview />);
       expect(screen.queryByRole("button", { name: review.approve })).toBeNull();
       expect(screen.queryByRole("button", { name: review.requestFix })).toBeNull();
     },
@@ -124,7 +124,7 @@ describe("visibilidad en el detalle del gerente", () => {
   test.each(["in_progress", "completed", "cancelled"] as const)(
     "%s: no hay ningún botón en la vista (asignar tampoco sale)",
     (status) => {
-      renderIntl(<ManagerWorkOrderDetailView workOrder={makeDetail({ status })} technicians={[]} canReview />);
+      renderIntl(<ManagerWorkOrderDetailView workOrder={makeDetail({ status })} technicians={[]} photos={[]} canReview />);
       expect(screen.queryAllByRole("button")).toHaveLength(0);
     },
   );

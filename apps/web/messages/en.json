@@ -511,6 +511,11 @@
       "offline": "No connection. Photos need a signal to upload; try again when you are back online.",
       "insecure": "The camera needs a secure connection (HTTPS)",
       "decode_failed": "We could not read the photo. Take another one and try again."
+    },
+    "manager": {
+      "total": "{count, plural, one {# photo} other {# photos}}",
+      "missing": "Photos missing ({count} of {required})",
+      "capturedAt": "Taken on {date}"
     }
   },
   "ReportSummary": {

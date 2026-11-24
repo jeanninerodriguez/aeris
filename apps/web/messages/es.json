@@ -511,6 +511,11 @@
       "offline": "Sin conexión. Las fotos necesitan señal para subirse; vuelve a intentarlo cuando la recuperes.",
       "insecure": "La cámara necesita una conexión segura (HTTPS)",
       "decode_failed": "No hemos podido leer la foto. Haz otra e inténtalo de nuevo."
+    },
+    "manager": {
+      "total": "{count, plural, one {# foto} other {# fotos}}",
+      "missing": "Faltan fotos ({count} de {required})",
+      "capturedAt": "Capturada el {date}"
     }
   },
   "ReportSummary": {

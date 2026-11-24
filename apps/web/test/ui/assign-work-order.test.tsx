@@ -261,12 +261,12 @@ describe("Asignar en el detalle del gerente", () => {
   const notAssignable = ["in_progress", "pending_approval", "completed", "cancelled"] as const;
 
   test.each(assignable)("en %s sale el formulario con el botón Asignar", (status) => {
-    renderIntl(<ManagerWorkOrderDetailView workOrder={makeDetail({ status })} technicians={[ANA]} canReview={false} />);
+    renderIntl(<ManagerWorkOrderDetailView workOrder={makeDetail({ status })} technicians={[ANA]} photos={[]} canReview={false} />);
     expect(screen.getByRole("button", { name: es.WorkOrders.assign.submit })).toBeTruthy();
   });
 
   test.each(notAssignable)("en %s no hay botón Asignar ni formulario", (status) => {
-    renderIntl(<ManagerWorkOrderDetailView workOrder={makeDetail({ status })} technicians={[ANA]} canReview={false} />);
+    renderIntl(<ManagerWorkOrderDetailView workOrder={makeDetail({ status })} technicians={[ANA]} photos={[]} canReview={false} />);
     expect(screen.queryByRole("button", { name: es.WorkOrders.assign.submit })).toBeNull();
     expect(screen.queryByLabelText(es.WorkOrders.assign.technician)).toBeNull();
   });
@@ -275,7 +275,7 @@ describe("Asignar en el detalle del gerente", () => {
     renderIntl(
       <ManagerWorkOrderDetailView
         workOrder={makeDetail({ status: "assigned", assigned_technician_id: ANA.id, scheduled_date: "2026-07-14" })}
-        technicians={[ANA, LUIS]}
+        technicians={[ANA, LUIS]} photos={[]}
         canReview={false}
       />,
     );
@@ -287,7 +287,7 @@ describe("Asignar en el detalle del gerente", () => {
     renderIntl(
       <ManagerWorkOrderDetailView
         workOrder={makeDetail({ status: "pending", assigned_technician_id: null, scheduled_date: null })}
-        technicians={[ANA]}
+        technicians={[ANA]} photos={[]}
         canReview={false}
       />,
     );

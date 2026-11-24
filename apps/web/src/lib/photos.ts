@@ -1,3 +1,4 @@
+import type { WorkOrderDetail } from "@aeris/api-client/model";
 import { errorOf } from "./create-response.ts";
 
 // Reglas puras de las fotos de la OT (sin React ni Next) para poder probarlas aparte.
@@ -95,4 +96,22 @@ export function isPhotoCaptureSupported(env: {
   createImageBitmap: unknown;
 }): boolean {
   return !!env.subtle && typeof env.createImageBitmap === "function";
+}
+
+type WorkOrderStatus = WorkOrderDetail["status"];
+
+// Resumen de fotos del gerente. Se muestra mientras se trabaja la OT (en ejecución, que incluye la
+// subsanación, pendiente de aprobación) y al finalizar; en cualquier otro estado, solo si hay fotos.
+export function showsPhotosSummary(status: WorkOrderStatus, count: number): boolean {
+  return status === "in_progress" || status === "pending_approval" || status === "completed" || count > 0;
+}
+
+// Aviso «Faltan fotos»: solo cuando aún se pueden añadir o revisar (en ejecución, subsanación incluida,
+// y pendiente de aprobación). Nunca en finalizada ni en cancelada. null si no hay que avisar.
+export function missingPhotos(
+  status: WorkOrderStatus,
+  count: number,
+): { count: number; required: number } | null {
+  if (status !== "in_progress" && status !== "pending_approval") return null;
+  return count < MIN_PHOTOS ? { count, required: MIN_PHOTOS } : null;
 }

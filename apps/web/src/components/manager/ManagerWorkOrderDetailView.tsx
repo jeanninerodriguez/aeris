@@ -1,8 +1,9 @@
 import { useTranslations } from "next-intl";
-import type { ChecklistOut, SignatureOut, TechnicianOut, WorkOrderDetail } from "@aeris/api-client/model";
+import type { ChecklistOut, PhotoOut, SignatureOut, TechnicianOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { AssignWorkOrderForm } from "@/components/manager/AssignWorkOrderForm";
 import { DetailList } from "@/components/manager/DetailList";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { PhotosSummary } from "@/components/manager/PhotosSummary";
 import { ReportSummary } from "@/components/manager/ReportSummary";
 import { ReviewActions } from "@/components/manager/ReviewActions";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -10,6 +11,7 @@ import { canAssign } from "@/lib/assign-work-order";
 import { formatDate } from "@/lib/format-date";
 import { resolveTechnician } from "@/lib/manager-work-orders";
 import { statusTone } from "@/lib/my-work-orders";
+import { showsPhotosSummary } from "@/lib/photos";
 import { showsReportSummary } from "@/lib/report-summary";
 
 type Props = {
@@ -19,11 +21,12 @@ type Props = {
   // Solo los carga la página cuando el resumen se va a mostrar; `undefined` = no cargado.
   checklist?: ChecklistOut | null;
   signature?: SignatureOut | null;
+  photos: readonly PhotoOut[];
 };
 
 // Detalle del gerente. Asignar solo en los estados que admite la API; aprobar y pedir subsanación
 // solo en pendiente de aprobación y si `canReview` (lo calcula la página con la sesión).
-export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview, checklist, signature }: Readonly<Props>) {
+export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview, checklist, signature, photos }: Readonly<Props>) {
   const t = useTranslations("WorkOrders");
   const manager = useTranslations("WorkOrders.manager");
   const assign = useTranslations("WorkOrders.assign");
@@ -90,6 +93,10 @@ export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview, 
             technicianName={technician.kind === "found" ? technician.name : manager(`technician.${technician.kind}`)}
           />
         )}
+
+      {showsPhotosSummary(workOrder.status, photos.length) && (
+        <PhotosSummary workOrderId={workOrder.id} status={workOrder.status} photos={photos} />
+      )}
 
       <ReviewActions id={workOrder.id} status={workOrder.status} canReview={canReview} />
 

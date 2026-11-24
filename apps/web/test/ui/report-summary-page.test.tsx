@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { MeResponse, TechnicianOut } from "@aeris/api-client/model";
 import { server } from "./server";
 import { renderIntl } from "./helpers/intl";
-import { WO_ID, makeChecklist, makeDetail, makeSession } from "./helpers/fixtures";
+import { WO_ID, makeChecklist, makeDetail, makePhotos, makeSession } from "./helpers/fixtures";
 import { apiError, makeSignature } from "./helpers/signature";
 
 vi.mock("next/headers", () => ({
@@ -38,6 +38,8 @@ beforeEach(() => {
   server.use(
     http.get(`${API}/auth/me`, () => HttpResponse.json(makeSession(["manager"] as MeResponse["roles"]))),
     http.get(`${API}/technicians`, () => HttpResponse.json([ANA])),
+    // S6-4b: el detalle también lee las fotos; por defecto, ninguna.
+    http.get(`${API}/work-orders/${WO_ID}/photos`, () => HttpResponse.json([])),
   );
 });
 
@@ -126,5 +128,65 @@ describe("página del gerente: lectura del checklist y la firma", () => {
     mock({ status: "completed" }, ok, signed);
     await renderDetail();
     expect(within(screen.getByRole("region", { name: TITLE })).getByText("Ana Técnica")).toBeTruthy();
+  });
+});
+
+// S6 paso 4b: la página lee GET /photos y pinta el resumen de solo lectura.
+describe("página del gerente: resumen de fotos", () => {
+  function mockPhotos(status: Parameters<typeof makeDetail>[0], photos: () => Response) {
+    const calls = { photos: 0 };
+    server.use(
+      http.get(`${API}/work-orders/${WO_ID}`, () =>
+        HttpResponse.json(makeDetail({ assigned_technician_id: ANA.id, ...status })),
+      ),
+      http.get(`${API}/work-orders/${WO_ID}/checklist`, ok),
+      http.get(`${API}/work-orders/${WO_ID}/signature`, signed),
+      http.get(`${API}/work-orders/${WO_ID}/photos`, () => {
+        calls.photos += 1;
+        return photos();
+      }),
+    );
+    return calls;
+  }
+  const photosRegion = () => screen.queryByRole("region", { name: "Fotos" });
+
+  test("en ejecución con 2 fotos: lee /photos, pinta total, miniaturas y aviso", async () => {
+    const calls = mockPhotos({ status: "in_progress" }, () => HttpResponse.json(makePhotos(2)));
+    await renderDetail();
+    expect(calls.photos).toBe(1);
+    const box = within(screen.getByRole("region", { name: "Fotos" }));
+    expect(box.getByText("2 fotos")).toBeTruthy();
+    expect(box.getByText("Faltan fotos (2 de 3)")).toBeTruthy();
+  });
+
+  test("pendiente de aprobación con 3 fotos: sin aviso", async () => {
+    mockPhotos({ status: "pending_approval" }, () => HttpResponse.json(makePhotos(3)));
+    await renderDetail();
+    expect(screen.getByText("3 fotos")).toBeTruthy();
+    expect(screen.queryByText(/Faltan fotos/)).toBeNull();
+  });
+
+  test("finalizada con 0 fotos: sección visible y sin aviso", async () => {
+    mockPhotos({ status: "completed" }, () => HttpResponse.json([]));
+    await renderDetail();
+    expect(screen.getByText("0 fotos")).toBeTruthy();
+    expect(screen.queryByText(/Faltan fotos/)).toBeNull();
+  });
+
+  test("asignada sin fotos: no hay sección; cancelada con fotos: sección sin aviso", async () => {
+    mockPhotos({ status: "assigned" }, () => HttpResponse.json([]));
+    const first = await renderDetail();
+    expect(photosRegion()).toBeNull();
+    first.unmount();
+
+    mockPhotos({ status: "cancelled" }, () => HttpResponse.json(makePhotos(1)));
+    await renderDetail();
+    expect(screen.getByText("1 foto")).toBeTruthy();
+    expect(screen.queryByText(/Faltan fotos/)).toBeNull();
+  });
+
+  test("un 500 en las fotos no se disfraza de «sin fotos»: la página lanza", async () => {
+    mockPhotos({ status: "in_progress" }, () => HttpResponse.json({}, { status: 500 }));
+    await expect(ManagerWorkOrderPage({ params: Promise.resolve({ id: WO_ID }) })).rejects.toThrow("api_error_500");
   });
 });

@@ -60,4 +60,13 @@ describe("catálogos de las fotos", () => {
       }
     }
   });
+
+  test("Photos.manager (resumen del gerente) tiene texto en los dos idiomas", () => {
+    for (const locale of ["es", "en"] as const) {
+      const manager = (photos(locale) as { manager?: Record<string, string> }).manager;
+      for (const key of ["total", "missing", "capturedAt"]) {
+        expect(manager?.[key], `${locale}.Photos.manager.${key}`).toBeTruthy();
+      }
+    }
+  });
 });
