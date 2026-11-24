@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     # trabajo: apps/api en local, /app en la imagen. Variable de entorno: CHECKLIST_SEEDS_DIR.
     checklist_seeds_dir: str = "seeds/checklists"
 
+    # Carpeta de recursos del informe PDF (fuentes de marca en `fonts/`). Relativa al directorio de
+    # trabajo, como las plantillas de checklist. Variable opcional: REPORT_ASSETS_DIR.
+    report_assets_dir: str = "assets"
+
     # Almacenamiento de objetos compatible con S3 (fotos de las OT). Garage en local, el proveedor
     # en producción (regla 12): nada de esto va en el código. Si falta la URL o el bucket, la API
     # arranca igual y las rutas de fotos responden 503 storage_unavailable.

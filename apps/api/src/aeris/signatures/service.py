@@ -11,6 +11,7 @@ esto viene del cliente. Los datos personales (nombre, cargo) y la imagen no sale
 logs ni auditoría.
 """
 
+import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -73,9 +74,10 @@ def get_signature(session: Session, work_order: WorkOrder) -> SignatureOut:
 
 def _snapshot_input(
     session: Session,
-    user: CurrentUser,
+    technician_id: uuid.UUID,
     work_order: WorkOrder,
-    body: SignatureCreate,
+    signer_name: str,
+    signer_role: str,
     png_hash: str,
     signed_at: datetime,
 ) -> SnapshotInput:
@@ -113,13 +115,66 @@ def _snapshot_input(
         template_version=template_version,
         answers=answers,
         measurements=measurements,
-        signer_name=body.signer_name,
-        signer_role=body.signer_role,
-        technician_id=user.user_id,
+        signer_name=signer_name,
+        signer_role=signer_role,
+        technician_id=technician_id,
         signed_at=signed_at,
         png_sha256=png_hash,
         photos=photos_for_snapshot(session, work_order),
     )
+
+
+def _snapshot_text(
+    session: Session,
+    technician_id: uuid.UUID,
+    work_order: WorkOrder,
+    signer_name: str,
+    signer_role: str,
+    png_hash: str,
+    signed_at: datetime,
+) -> str:
+    """Texto canónico de la instantánea con los datos ACTUALES de la OT.
+
+    Es la única ruta que construye la instantánea: la usan la firma (al sellar) y la comparación
+    posterior (`has_changes_since_signature`). Así no hay dos lógicas que puedan divergir.
+    """
+    snapshot = build_snapshot(
+        _snapshot_input(
+            session, technician_id, work_order, signer_name, signer_role, png_hash, signed_at
+        )
+    )
+    return canonical_json(snapshot).decode("utf-8")
+
+
+def has_changes_since_signature(session: Session, work_order: WorkOrder) -> bool:
+    """¿Los datos actuales de la OT ya no coinciden con la instantánea firmada?
+
+    Reconstruye la instantánea con los mismos datos de firma (firmante, cargo, hora, técnico y hash
+    del trazo) y los datos de campo de ahora, y la compara con el texto guardado. Ocurre tras una
+    subsanación (cambios de checklist, mediciones o fotos sin firma nueva). Sin firma, False.
+    """
+    row = session.execute(
+        select(
+            WoSignature.signer_name,
+            WoSignature.signer_role,
+            WoSignature.signed_at,
+            WoSignature.signed_by_user_id,
+            WoSignature.png_sha256,
+            WoSignature.snapshot,
+        ).where(WoSignature.work_order_id == work_order.id)
+    ).one_or_none()
+    if row is None:
+        return False
+    current = _snapshot_text(
+        session,
+        row.signed_by_user_id,
+        work_order,
+        row.signer_name,
+        row.signer_role,
+        row.png_sha256,
+        row.signed_at,
+    )
+    return bool(current != row.snapshot)
 
 
 def create_signature(
@@ -140,9 +195,9 @@ def create_signature(
 
     signed_at = datetime.now(UTC)
     png_hash = png_sha256(png)
-    snapshot_text = canonical_json(
-        build_snapshot(_snapshot_input(session, user, work_order, body, png_hash, signed_at))
-    ).decode("utf-8")
+    snapshot_text = _snapshot_text(
+        session, user.user_id, work_order, body.signer_name, body.signer_role, png_hash, signed_at
+    )
     snapshot_hash = snapshot_sha256(snapshot_text.encode("utf-8"))
     try:
         # SAVEPOINT: un choque con el UNIQUE no estropea la transacción de quien llama.
@@ -182,4 +237,10 @@ def signature_audit_delta(out: SignatureOut) -> dict[str, str]:
     }
 
 
-__all__ = ["create_signature", "get_signature", "has_signature", "signature_audit_delta"]
+__all__ = [
+    "create_signature",
+    "get_signature",
+    "has_changes_since_signature",
+    "has_signature",
+    "signature_audit_delta",
+]

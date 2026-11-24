@@ -1,0 +1,109 @@
+{# Una regla por peso sobre el mismo archivo variable: WeasyPrint no admite rangos de peso. #}
+{% for family, file, weights in [("Montserrat", fonts.montserrat, (600, 700)), ("Inter", fonts.inter, (400, 600))] %}
+{% for weight in weights %}@font-face {
+  font-family: "{{ family }}";
+  src: url("{{ file }}");
+  font-weight: {{ weight }};
+  font-style: normal;
+}
+{% endfor %}{% endfor %}
+:root {
+{% for name, value in colors.items() %}  --{{ name }}: {{ value }};
+{% endfor %}}
+
+@page {
+  size: A4;
+  margin: 16mm 16mm 22mm 16mm;
+  @bottom-left {
+    content: "{{ t.footer_hash }}: {{ footer_hash }}";
+    font: 400 6.5pt "Inter", sans-serif;
+    color: var(--gris-pizarra);
+    vertical-align: top;
+    padding-top: 4mm;
+    border-top: 0.5pt solid var(--line);
+  }
+  @bottom-right {
+    content: "{{ t.page }} " counter(page) " {{ t.of }} " counter(pages);
+    font: 600 8pt "Inter", sans-serif;
+    color: var(--gris-pizarra);
+    vertical-align: top;
+    padding-top: 4mm;
+    border-top: 0.5pt solid var(--line);
+    width: 30mm;
+  }
+}
+
+html { font: 400 9.5pt/1.45 "Inter", sans-serif; color: var(--carbon); }
+h1, h2, h3 { font-family: "Montserrat", sans-serif; margin: 0; color: var(--carbon); }
+h1 { font-weight: 700; font-size: 16pt; }
+h2 {
+  font-weight: 600; font-size: 11.5pt; margin: 8mm 0 2.5mm; padding-bottom: 1.2mm;
+  border-bottom: 1pt solid var(--brand-cian); break-after: avoid;
+}
+h3 { font-weight: 600; font-size: 9pt; color: var(--azul-profundo); margin-bottom: 1.5mm; }
+p { margin: 0 0 2mm; }
+.muted { color: var(--gris-pizarra); }
+.note { font-size: 8pt; }
+
+.top {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding-bottom: 4mm; border-bottom: 1.5pt solid var(--brand-cian);
+}
+.top .company { font: 700 15pt "Montserrat", sans-serif; color: var(--azul-profundo); }
+.top .doc { text-align: right; }
+.top .ot { font-size: 9pt; color: var(--gris-pizarra); }
+
+.cover { margin-top: 6mm; }
+.cards { display: flex; gap: 4mm; margin-bottom: 4mm; }
+.card {
+  flex: 1; border: 0.75pt solid var(--line); border-radius: 2mm; padding: 3mm 3.5mm;
+  background: var(--blanco); break-inside: avoid;
+}
+dl { margin: 0; }
+dt { font-size: 7.5pt; color: var(--gris-pizarra); margin-top: 1.4mm; }
+dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.detail { break-before: page; }
+.detail h2:first-child { margin-top: 0; }
+
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
+th {
+  text-align: left; font: 600 7.5pt "Inter", sans-serif; color: var(--gris-pizarra);
+  background: var(--estado-neutro-fondo); padding: 1.6mm 2mm; border-bottom: 0.75pt solid var(--line);
+}
+td { padding: 1.5mm 2mm; border-bottom: 0.5pt solid var(--line); vertical-align: top; overflow-wrap: break-word; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+.narrow { width: 30mm; }
+td .obs { color: var(--gris-pizarra); font-size: 8pt; margin-top: 0.8mm; white-space: pre-wrap; }
+
+.chip { display: inline-block; padding: 0.4mm 2mm; border-radius: 2mm; font: 600 7.5pt "Inter", sans-serif; }
+.chip.ok { background: var(--estado-ok-fondo); color: var(--estado-ok); }
+.chip.alert { background: var(--estado-aviso-fondo); color: var(--estado-aviso); }
+.chip.na { background: var(--estado-neutro-fondo); color: var(--estado-neutro); }
+
+.photos { display: flex; flex-wrap: wrap; gap: 4mm; }
+.photo { width: calc(50% - 2mm); margin: 0; break-inside: avoid; }
+.photo img {
+  width: 100%; height: 62mm; object-fit: contain; display: block;
+  background: var(--hielo); border: 0.5pt solid var(--line); border-radius: 1.5mm;
+}
+.photo figcaption { font-size: 7.5pt; color: var(--gris-pizarra); margin-top: 1mm; }
+.missing {
+  display: flex; align-items: center; justify-content: center; height: 22mm;
+  background: var(--estado-neutro-fondo); color: var(--estado-neutro);
+  border: 0.5pt dashed var(--gris-pizarra); border-radius: 1.5mm; font-size: 8.5pt;
+}
+.photo .missing { height: 62mm; }
+
+.notice {
+  background: var(--estado-aviso-fondo); color: var(--estado-aviso); font-weight: 600;
+  padding: 2.5mm 3mm; border-radius: 2mm; margin-bottom: 3mm;
+}
+.sign { display: flex; gap: 6mm; break-inside: avoid; }
+.sign .trace {
+  width: 62mm; border: 0.75pt solid var(--line); border-radius: 2mm; padding: 3mm; align-self: flex-start;
+}
+.sign .trace img { height: 22mm; width: auto; max-width: 100%; display: block; }
+.sign .evidence { flex: 1; }
+.hash { font-size: 7.5pt; font-weight: 400; word-break: break-all; }

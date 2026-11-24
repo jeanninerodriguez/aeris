@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>{{ t.doc_title }} {{ v.wo_short }}</title>
+</head>
+<body>
+  <header class="top">
+    <div class="company">{{ v.company.name }}</div>
+    <div class="doc">
+      <h1>{{ t.doc_title }}</h1>
+      <div class="ot">{{ t.wo_label }} <strong>{{ v.wo_short }}</strong></div>
+    </div>
+  </header>
+
+  <section class="cover">
+    <div class="cards">
+      <div class="card">
+        <h3>{{ t.section_company }}</h3>
+        <dl>
+          <dt>{{ t.label_name }}</dt><dd>{{ v.company.name }}</dd>
+          <dt>{{ t.label_tax_id }}</dt><dd>{{ v.company.tax_id }}</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3>{{ t.section_customer }}</h3>
+        <dl>
+          <dt>{{ t.label_name }}</dt><dd>{{ v.customer.name }}</dd>
+          <dt>{{ t.label_tax_id }}</dt><dd>{{ v.customer.tax_id }}</dd>
+          <dt>{{ t.label_contact }}</dt><dd>{{ v.customer.contact }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <h3>{{ t.section_installation }}</h3>
+        <dl>
+          <dt>{{ t.label_name }}</dt><dd>{{ v.installation.name }}</dd>
+          <dt>{{ t.label_address }}</dt><dd>{{ v.installation.address }}</dd>
+          <dd>{{ v.installation.locality }}</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3>{{ t.section_work_order }}</h3>
+        <dl>
+          <dt>{{ t.label_type }}</dt><dd>{{ v.work_order.type }}</dd>
+          <dt>{{ t.label_technician }}</dt><dd>{{ v.work_order.technician }}</dd>
+          <dt>{{ t.label_scheduled }}</dt><dd>{{ v.work_order.scheduled }}</dd>
+          <dt>{{ t.label_started }}</dt><dd>{{ v.work_order.started }}</dd>
+          <dt>{{ t.label_submitted }}</dt><dd>{{ v.work_order.submitted }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <h2>{{ t.section_equipment }}</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t.col_typology }}</th><th>{{ t.col_make_model }}</th>
+          <th>{{ t.col_serial }}</th><th>{{ t.col_location }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in v.equipment %}
+        <tr>
+          <td>{{ item.typology }}</td><td>{{ item.make_model }}</td>
+          <td>{{ item.serial }}</td><td>{{ item.location }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="detail">
+    <h2>{{ t.section_checklist }}</h2>
+    {% if v.checklist %}
+    <table>
+      <thead>
+        <tr><th>{{ t.col_item }}</th><th class="narrow">{{ t.col_result }}</th></tr>
+      </thead>
+      <tbody>
+        {% for row in v.checklist %}
+        <tr>
+          <td>{{ row.label }}{% if row.observation %}<div class="obs">{{ row.observation }}</div>{% endif %}</td>
+          <td class="narrow"><span class="chip {{ row.css }}">{{ row.result }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">{{ t.no_checklist }}</p>
+    {% endif %}
+
+    {% if v.measurements %}
+    <h2>{{ t.section_measurements }}</h2>
+    <table>
+      <thead>
+        <tr><th>{{ t.col_measurement }}</th><th class="narrow">{{ t.col_value }}</th></tr>
+      </thead>
+      <tbody>
+        {% for row in v.measurements %}
+        <tr><td>{{ row.label }}</td><td class="narrow"><strong>{{ row.value }}</strong></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted note">{{ t.meas_note }}</p>
+    {% endif %}
+
+    <h2>{{ t.section_photos }}</h2>
+    {% if v.photos %}
+    <div class="photos">
+      {% for photo in v.photos %}
+      <figure class="photo">
+        {% if photo.image %}<img src="{{ photo.image }}" alt="{{ t.photo_n }} {{ loop.index }}">
+        {% else %}<div class="missing">{{ t.image_unavailable }}</div>{% endif %}
+        <figcaption>{{ t.photo_n }} {{ loop.index }} · {{ t.photo_captured }}: {{ photo.captured }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">{{ t.photos_none }}</p>
+    {% endif %}
+
+    <h2>{{ t.signature_section }}</h2>
+    {% if v.changed_after_signature %}
+    <p class="notice">{{ t.drift_notice }}</p>
+    {% endif %}
+    <div class="sign">
+      <div class="trace">
+        {% if v.signature.image %}<img src="{{ v.signature.image }}" alt="{{ t.signature_section }}">
+        {% else %}<div class="missing">{{ t.image_unavailable }}</div>{% endif %}
+      </div>
+      <div class="evidence">
+        <h3>{{ t.signature_evidence }}</h3>
+        <dl>
+          <dt>{{ t.label_signer }}</dt><dd>{{ v.signature.name }}</dd>
+          <dt>{{ t.label_signer_role }}</dt><dd>{{ v.signature.role }}</dd>
+          <dt>{{ t.label_signed_at }}</dt><dd>{{ v.signature.signed_at }}</dd>
+          <dt>{{ t.label_technician }}</dt><dd>{{ v.work_order.technician }}</dd>
+          <dt>{{ t.label_signature_hash }}</dt><dd class="hash">{{ v.signature.hash }}</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="muted note">{{ t.signature_note }}</p>
+
+    <h2>{{ t.section_approval }}</h2>
+    <p>{{ t.approved_by }} <strong>{{ v.approval.name }}</strong></p>
+    <p class="muted">{{ t.label_approved_at }}: {{ v.approval.at }}</p>
+  </section>
+</body>
+</html>

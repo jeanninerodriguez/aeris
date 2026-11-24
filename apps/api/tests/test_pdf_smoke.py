@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from pypdf import PdfReader
 
-from aeris.reports.fetcher import LocalOnlyFetcher
+from aeris.reports.fetcher import ReportFetcher
 
 try:
     from weasyprint import CSS, HTML
@@ -46,7 +46,7 @@ def test_font_files_and_licenses_are_present() -> None:
 
 
 def test_render_embeds_brand_fonts_and_text() -> None:
-    fetcher = LocalOnlyFetcher(FONTS)
+    fetcher = ReportFetcher(FONTS)
     config = FontConfiguration()
     pdf = HTML(string=HTML_DOC, url_fetcher=fetcher).write_pdf(
         stylesheets=[CSS(string=_css(), url_fetcher=fetcher, font_config=config)],
@@ -72,7 +72,7 @@ def test_render_embeds_brand_fonts_and_text() -> None:
 
 
 def test_fetcher_rejects_network_and_outside_files(tmp_path: Path) -> None:
-    fetcher = LocalOnlyFetcher(FONTS)
+    fetcher = ReportFetcher(FONTS)
     for url in ("https://example.com/x.css", "data:text/plain,hola", (tmp_path / "x").as_uri()):
         with pytest.raises(FatalURLFetchingError):
             fetcher.fetch(url)
