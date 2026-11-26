@@ -1,20 +1,27 @@
-"""Generación del Informe de intervención de una OT (sin subir ni cambiar nada).
+"""Generación y guardado del Informe de intervención de una OT.
 
 Orden: firma guardada -> verificación de integridad (4.17.5) -> datos -> ¿cambios posteriores a la
 firma? -> fotos del almacenamiento recodificadas (M2) -> render. Si la firma no es íntegra no se
-lee ninguna foto ni se renderiza nada. Subir el PDF, registrar `wo_report` y aprobar la OT es cosa
-del endpoint de aprobación (misma transacción); aquí solo se produce el PDF y su SHA-256.
+lee ninguna foto ni se renderiza nada. `generate_report` solo produce el PDF y su SHA-256.
+
+Al aprobar (misma transacción que la transición, que hace `work_orders`):
+`prepare_final_report` (genera, con 2 huecos como máximo por proceso, e inserta `wo_report`) ->
+auditoría de la transición -> `publish_report` (sube el PDF y hace el commit). La subida es el
+último paso antes del commit; si el commit falla, se borra el objeto.
 
 Errores (`ApiError`, con código estable y sin detalles internos): 422 `signature_missing`; 409
 `signature_integrity_error` (con `integrity_code`); 503 `storage_unavailable` (cualquier fallo al
-leer una foto: se reintenta, no se imprime «Imagen no disponible» por una caída); 500
-`report_generation_failed` (fallo del render). El log lleva códigos e ids, nunca datos personales.
+leer una foto o al subir el PDF: se reintenta, no se imprime «Imagen no disponible» por una
+caída); 503 `report_busy` (sin hueco tras la espera); 500 `report_generation_failed` (fallo del
+render). El log lleva códigos e ids, nunca datos personales.
 """
 
 import hashlib
 import logging
+import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -27,6 +34,7 @@ from weasyprint.urls import FatalURLFetchingError
 
 from aeris.checklists.service import get_checklist
 from aeris.errors import ApiError
+from aeris.evidence.service import discard_object
 from aeris.evidence.storage import Storage, StorageError
 from aeris.models import (
     AppUser,
@@ -36,6 +44,7 @@ from aeris.models import (
     Tenant,
     WoEquipment,
     WoPhoto,
+    WoReport,
     WorkOrder,
     WoSignature,
 )
@@ -60,6 +69,16 @@ logger = logging.getLogger(__name__)
 
 Renderer = Callable[[ReportData, ReportImages], bytes]
 _MEASUREMENT_FIELDS = ("supply_air_temp_c", "return_air_temp_c", "air_speed_ms")
+CONTENT_TYPE = "application/pdf"
+
+MAX_CONCURRENT_REPORTS = 2  # por proceso
+SLOT_WAIT_SECONDS = 5.0
+_slots = threading.BoundedSemaphore(MAX_CONCURRENT_REPORTS)
+
+
+def get_report_renderer() -> Renderer:
+    """Dependencia de FastAPI; los tests la sustituyen con `dependency_overrides`."""
+    return partial(render_pdf, assets_dir=None)
 
 
 @dataclass(frozen=True)
@@ -236,3 +255,80 @@ def generate_report(
         )
         raise ApiError(500, "report_generation_failed") from None
     return GeneratedReport(pdf=pdf, sha256=hashlib.sha256(pdf).hexdigest(), size_bytes=len(pdf))
+
+
+# --- Informe definitivo (al aprobar) -------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PendingReport:
+    """Informe generado y con su fila en `wo_report`, pendiente de subir y confirmar."""
+
+    storage_key: str
+    pdf: bytes
+    audit: dict[str, str | int]  # sin la clave del objeto
+
+
+@contextmanager
+def _slot() -> Iterator[None]:
+    """Hueco de generación: limita la memoria de los renders simultáneos del proceso."""
+    slots = _slots
+    if not slots.acquire(timeout=SLOT_WAIT_SECONDS):
+        logger.warning("Sin hueco para generar el informe", extra={"event": "report.busy"})
+        raise ApiError(503, "report_busy")
+    try:
+        yield
+    finally:
+        slots.release()
+
+
+def prepare_final_report(
+    session: Session, storage: Storage, work_order: WorkOrder, renderer: Renderer
+) -> PendingReport:
+    """Genera el PDF de una OT recién aprobada e inserta su fila. Sin subir ni hacer commit.
+
+    La OT llega bloqueada y con `approved_by` y `closed_at` puestos por la transición.
+    """
+    approver_id, approved_at = work_order.approved_by, work_order.closed_at
+    if approver_id is None or approved_at is None:
+        raise RuntimeError("La OT no está aprobada")
+    with _slot():
+        report = generate_report(
+            session,
+            storage,
+            work_order,
+            approver_id=approver_id,
+            approved_at=approved_at,
+            renderer=renderer,
+        )
+    row = WoReport(
+        id=uuid.uuid4(),
+        tenant_id=work_order.tenant_id,
+        work_order_id=work_order.id,
+        kind="final",
+        storage_key=f"{work_order.tenant_id}/reports/{uuid.uuid4()}.pdf",
+        sha256=report.sha256,
+        size_bytes=report.size_bytes,
+        generated_at=approved_at,
+        generated_by=approver_id,
+    )
+    session.add(row)
+    session.flush()
+    return PendingReport(
+        storage_key=row.storage_key,
+        pdf=report.pdf,
+        audit={"id": str(row.id), "sha256": report.sha256, "size_bytes": report.size_bytes},
+    )
+
+
+def publish_report(session: Session, storage: Storage, report: PendingReport) -> None:
+    """Sube el PDF y confirma la aprobación. Si el commit falla, borra el objeto."""
+    try:
+        storage.put(report.storage_key, report.pdf, CONTENT_TYPE)
+    except StorageError:
+        raise ApiError(503, "storage_unavailable") from None
+    try:
+        session.commit()
+    except Exception:
+        discard_object(storage, report.storage_key)
+        raise

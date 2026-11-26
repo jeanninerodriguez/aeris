@@ -141,7 +141,7 @@ def read_photo(
         raise ApiError(503, "storage_unavailable") from None
 
 
-def _discard_object(storage: Storage, key: str) -> None:
+def discard_object(storage: Storage, key: str) -> None:
     try:
         storage.delete(key)
     except StorageError:
@@ -216,7 +216,7 @@ def add_photo(
     try:
         session.commit()
     except Exception:
-        _discard_object(storage, key)
+        discard_object(storage, key)
         raise
     return out, True
 
@@ -243,4 +243,4 @@ def remove_photo(
     )
     session.execute(delete(WoPhoto).where(WoPhoto.id == photo_id))
     session.commit()
-    _discard_object(storage, key)
+    discard_object(storage, key)

@@ -15,6 +15,8 @@ y `photos_required`) y, por último, que la OT esté firmada (`wo_signature`); s
 `signature_missing`. Se evalúa dentro de la transición, tras el FOR UPDATE de la OT y tras los
 controles 403 y 409, y un 422 no cambia nada. Sin plantilla se omite solo el chequeo del checklist;
 la firma se exige siempre. Approve repite ambas sobre la OT ya enviada, con los mismos códigos.
+Approve deja además quién aprobó (`approved_by`). El informe no se genera aquí: lo hace el router
+con `reports.service`, dentro de la misma transacción.
 """
 
 import uuid
@@ -48,6 +50,8 @@ class Transition:
     assigned_only: bool = False
     # Nadie la ejecuta sobre una OT que tiene asignada a sí mismo (approve y request-fix).
     not_own: bool = False
+    # Columna donde queda quién la ejecutó (approve: `approved_by`).
+    actor_field: str | None = None
 
 
 def _assign(session: Session, wo: WorkOrder, params: Params, now: datetime) -> dict[str, Any]:
@@ -118,7 +122,7 @@ TRANSITIONS: dict[str, Transition] = {
         ),
         Transition(
             "approve", "T9", frozenset({"pending_approval"}), "completed", _MANAGERS, _approve,
-            not_own=True,
+            not_own=True, actor_field="approved_by",
         ),
         Transition(
             "request-fix", "T10", frozenset({"pending_approval"}), "in_progress", _MANAGERS,
@@ -159,6 +163,8 @@ def apply_transition(
         raise ApiError(409, "invalid_transition")
 
     values = {"status": transition.target, **transition.build(session, wo, params, now)}
+    if transition.actor_field is not None:
+        values[transition.actor_field] = actor.user_id
     changed = {
         field: {"from": _jsonable(getattr(wo, field)), "to": _jsonable(new)}
         for field, new in values.items()

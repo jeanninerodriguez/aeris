@@ -24,7 +24,9 @@ from aeris.auth import passwords
 from aeris.auth.deps import CurrentUser, get_clock, require_roles
 from aeris.auth.session import session_expiry
 from aeris.db import get_session_factory
+from aeris.evidence.storage import get_storage
 from aeris.main import create_app
+from aeris.reports.service import get_report_renderer
 from aeris.tenancy import TenantSession
 from tests.conftest import MigratedDb
 
@@ -99,8 +101,13 @@ def make_user(
 
 
 def build_app(factory: sessionmaker[Session], clock: Callable[[], datetime] | None) -> FastAPI:
+    from tests.report_fakes import LenientStorage, fake_renderer  # import tardío: evita un ciclo
+
     app = create_app()
     app.dependency_overrides[get_session_factory] = lambda: factory
+    storage = LenientStorage()
+    app.dependency_overrides[get_storage] = lambda: storage
+    app.dependency_overrides[get_report_renderer] = lambda: fake_renderer
     if clock is not None:
         app.dependency_overrides[get_clock] = lambda: clock
 

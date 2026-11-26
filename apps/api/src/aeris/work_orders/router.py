@@ -14,7 +14,9 @@ from fastapi import APIRouter, Depends, Query
 from aeris.audit.log import record_audit
 from aeris.auth.deps import Clock, CurrentUser, get_clock, require_roles
 from aeris.errors import ChecklistIncompleteResponse, ErrorResponse
+from aeris.evidence.storage import Storage, get_storage
 from aeris.pagination import Pagination
+from aeris.reports import service as reports
 from aeris.tenancy import TenantSession
 from aeris.work_orders import service
 from aeris.work_orders.schemas import (
@@ -118,9 +120,16 @@ def _run(
     user: CurrentUser,
     clock: Clock,
     params: dict[str, Any],
+    report: tuple[Storage, reports.Renderer] | None = None,
 ) -> WorkOrderDetail:
+    """Aplica la acción y su auditoría en una transacción. Con `report` (approve), además genera
+    y guarda el informe dentro de ella: si algo falla, la OT no cambia."""
     work_order = service.load_work_order(session, user, work_order_id, lock=True)
     delta = apply_transition(session, work_order, TRANSITIONS[action], user, params, clock())
+    pending = None
+    if report is not None:
+        pending = reports.prepare_final_report(session, report[0], work_order, report[1])
+        delta["report"] = pending.audit
     record_audit(
         session,
         tenant_id=user.tenant_id,
@@ -131,7 +140,10 @@ def _run(
         delta=delta,
     )
     out = service.build_detail(session, work_order)
-    session.commit()  # transición y auditoría, juntas
+    if report is None or pending is None:
+        session.commit()  # transición y auditoría, juntas
+    else:
+        reports.publish_report(session, report[0], pending)  # sube el PDF y hace el commit
     return out
 
 
@@ -201,9 +213,15 @@ def submit(
 @router.post(
     "/{work_order_id}/transitions/approve",
     response_model=WorkOrderDetail,
-    summary="Aprobar y finalizar (T9; no la aprueba el técnico asignado)",
+    summary="Aprobar y finalizar (T9; no la aprueba el técnico asignado). Genera el informe",
     responses={
         **TRANSITION_RESPONSES,
+        409: {
+            "model": ErrorResponse,
+            "description": "invalid_transition o signature_integrity_error (con integrity_code)",
+        },
+        500: {"model": ErrorResponse, "description": "report_generation_failed"},
+        503: {"model": ErrorResponse, "description": "storage_unavailable o report_busy"},
         422: {
             "model": ChecklistIncompleteResponse,
             "description": (
@@ -218,8 +236,10 @@ def approve(
     session: TenantSession,
     user: ManagerUser,
     clock: Annotated[Clock, Depends(get_clock)],
+    storage: Annotated[Storage, Depends(get_storage)],
+    renderer: Annotated[reports.Renderer, Depends(reports.get_report_renderer)],
 ) -> WorkOrderDetail:
-    return _run("approve", work_order_id, session, user, clock, {})
+    return _run("approve", work_order_id, session, user, clock, {}, (storage, renderer))
 
 
 @router.post(

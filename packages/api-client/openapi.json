@@ -4058,7 +4058,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition o signature_integrity_error (con integrity_code)"
           },
           "422": {
             "content": {
@@ -4069,9 +4069,29 @@
               }
             },
             "description": "checklist_incomplete, photos_missing o signature_missing: mismas comprobaciones y mismo orden que submit"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "report_generation_failed"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "storage_unavailable o report_busy"
           }
         },
-        "summary": "Aprobar y finalizar (T9; no la aprueba el técnico asignado)",
+        "summary": "Aprobar y finalizar (T9; no la aprueba el técnico asignado). Genera el informe",
         "tags": [
           "work_orders"
         ]

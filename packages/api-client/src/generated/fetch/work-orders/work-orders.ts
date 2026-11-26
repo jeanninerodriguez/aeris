@@ -256,10 +256,20 @@ export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse422 =
   status: 422
 }
 
+export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse503 = {
+  data: ErrorResponse
+  status: 503
+}
+
 export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponseSuccess = (approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse200) & {
   headers: Headers;
 };
-export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponseError = (approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse401 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse403 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse404 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse409 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse422) & {
+export type approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponseError = (approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse401 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse403 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse404 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse409 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse422 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse500 | approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse503) & {
   headers: Headers;
 };
 
@@ -274,7 +284,7 @@ export const getApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostUrl = (wo
 }
 
 /**
- * @summary Aprobar y finalizar (T9; no la aprueba el técnico asignado)
+ * @summary Aprobar y finalizar (T9; no la aprueba el técnico asignado). Genera el informe
  */
 export const approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePost = async (workOrderId: string, options?: RequestInit): Promise<approveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse> => {
 

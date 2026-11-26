@@ -163,7 +163,7 @@ export const GetWorkOrderApiV1WorkOrdersWorkOrderIdGetResponse = zod.object({
 }).describe('Detalle de una OT con cliente, instalación y equipos reducidos.\n\nEs el mismo para todos los roles: no lleva NIF, contactos, notas de acceso ni número de serie\n(el técnico no tiene otro modo de leer clientes, instalaciones o equipos).')
 
 /**
- * @summary Aprobar y finalizar (T9; no la aprueba el técnico asignado)
+ * @summary Aprobar y finalizar (T9; no la aprueba el técnico asignado). Genera el informe
  */
 export const ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostParams = zod.object({
   "work_order_id": zod.uuid()
