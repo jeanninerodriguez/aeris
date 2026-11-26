@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { PhotoOut } from "@aeris/api-client/model";
 import { server } from "./server";
 import { catalogs, renderIntl } from "./helpers/intl";
-import { WO_ID } from "./helpers/fixtures";
+import { USER_ID, WO_ID, makeDetail, makePhotos } from "./helpers/fixtures";
 import { readMultipart, withMultipartBodies, type MultipartBody } from "./helpers/multipart";
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
@@ -23,6 +24,7 @@ vi.mock("@/lib/photo-compress", async (importOriginal) => ({
 }));
 
 import { PhotosSection } from "@/components/technician/PhotosSection";
+import { WorkOrderDetailView } from "@/components/technician/WorkOrderDetailView";
 
 const ORIGIN = "http://localhost:3000";
 const PHOTOS_URL = `${ORIGIN}/api/v1/work-orders/${WO_ID}/photos`;
@@ -420,5 +422,41 @@ describe("PhotosSection · accesibilidad", () => {
     renderSection({ initialPhotos: photos(3) });
     expect(screen.getByRole("heading", { level: 2, name: es.Photos.title })).toBeTruthy();
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(3);
+  });
+});
+
+describe("PhotosSection · aviso «Foto guardada.» y conformidad", () => {
+  test("al firmar la conformidad desaparece y no vuelve a mostrarse en la OT firmada", async () => {
+    uploadReturns(201, makePhoto(4));
+    const workOrder = makeDetail({ status: "in_progress", assigned_technician_id: USER_ID });
+    const initial = makePhotos(3);
+    const signature = {
+      signed_at: "2026-11-24T10:00:00Z",
+      signer_name: "Luis Cliente",
+      signer_role: "Encargado",
+      snapshot_sha256: "b".repeat(64),
+    };
+    const view = (signed: boolean) => (
+      <WorkOrderDetailView
+        workOrder={workOrder}
+        userId={USER_ID}
+        photos={initial}
+        signature={signed ? signature : null}
+      />
+    );
+    const { rerender } = renderIntl(view(false));
+    await pick();
+    expect(await screen.findByText(es.Photos.saved)).toBeTruthy();
+
+    // Lo que hace router.refresh() tras firmar: llegan las props con la firma, sin desmontar.
+    rerender(
+      <NextIntlClientProvider locale="es" messages={es} timeZone="Europe/Madrid">
+        {view(true)}
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText(signature.signer_name)).toBeTruthy();
+    expect(screen.getAllByRole("img")).toHaveLength(4); // misma instancia: la foto subida sigue
+    expect(screen.queryByText(es.Photos.saved)).toBeNull();
   });
 });

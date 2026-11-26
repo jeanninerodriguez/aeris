@@ -250,7 +250,7 @@ export function PhotosSection({ workOrderId, canEdit, initialPhotos }: Readonly<
       )}
 
       {busy === "upload" && <p className="mt-2 text-body-sm text-ink-muted">{t("adding")}</p>}
-      {saved && (
+      {saved && canEdit && (
         <div className="mt-3">
           <ActionNotice>{t("saved")}</ActionNotice>
         </div>
