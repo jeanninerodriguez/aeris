@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import type { ChecklistOut, PhotoOut, SignatureOut, TechnicianOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { AssignWorkOrderForm } from "@/components/manager/AssignWorkOrderForm";
 import { DetailList } from "@/components/manager/DetailList";
+import { DownloadReportButton } from "@/components/manager/DownloadReportButton";
 import { PageHeader } from "@/components/manager/PageHeader";
 import { PhotosSummary } from "@/components/manager/PhotosSummary";
 import { ReportSummary } from "@/components/manager/ReportSummary";
@@ -12,6 +13,7 @@ import { formatDate } from "@/lib/format-date";
 import { resolveTechnician } from "@/lib/manager-work-orders";
 import { statusTone } from "@/lib/my-work-orders";
 import { showsPhotosSummary } from "@/lib/photos";
+import { showsReportDownload } from "@/lib/report-download";
 import { showsReportSummary } from "@/lib/report-summary";
 
 type Props = {
@@ -99,6 +101,10 @@ export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview, 
       )}
 
       <ReviewActions id={workOrder.id} status={workOrder.status} canReview={canReview} />
+
+      {showsReportDownload(workOrder.status, workOrder.has_report) && (
+        <DownloadReportButton workOrderId={workOrder.id} />
+      )}
 
       {workOrder.equipment.length > 0 && (
         <section className="mt-6">

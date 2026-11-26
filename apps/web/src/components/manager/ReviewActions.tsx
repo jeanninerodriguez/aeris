@@ -9,7 +9,13 @@ import { ActionNotice } from "@/components/forms/ActionNotice";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { SECONDARY_LINK_CLASS } from "@/components/forms/styles";
 import { RequestFixForm } from "@/components/manager/RequestFixForm";
-import { canReviewStatus, classifyReviewResponse, type RequestFixResult } from "@/lib/review-work-order";
+import {
+  canReviewStatus,
+  classifyApproveError,
+  classifyReviewResponse,
+  type ApproveReportError,
+  type RequestFixResult,
+} from "@/lib/review-work-order";
 import { postRaw } from "@/lib/submit";
 
 type Action = "approve" | "request-fix";
@@ -31,7 +37,7 @@ export function ReviewActions({ id, status, canReview }: Readonly<Props>) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, startRefresh] = useTransition();
-  const [error, setError] = useState<ErrorKind | null>(null);
+  const [error, setError] = useState<ErrorKind | ApproveReportError | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [fixOpen, setFixOpen] = useState(false);
   const inFlight = useRef(false);
@@ -65,6 +71,14 @@ export function ReviewActions({ id, status, canReview }: Readonly<Props>) {
     if (raw.kind === "offline") return setError("offline");
     if (raw.kind === "network_error") return setError("server_error");
 
+    const reportError = action === "approve" ? classifyApproveError(raw.status, raw.body) : null;
+    if (reportError) {
+      setError(reportError);
+      // Tras el corte del proxy no se sabe cómo ha acabado: se enseña el estado actual.
+      if (reportError === "approve_timeout") startRefresh(() => router.refresh());
+      return;
+    }
+
     const outcome = classifyReviewResponse(raw.status);
     switch (outcome.kind) {
       case "ok":
@@ -82,7 +96,22 @@ export function ReviewActions({ id, status, canReview }: Readonly<Props>) {
     }
   }
 
-  const errorText = error === "conflict" ? t("errors.conflict") : error === "unauthorized" ? common("session") : error && common(error);
+  function textOf(kind: ErrorKind | ApproveReportError): string {
+    switch (kind) {
+      case "conflict":
+      case "signature_integrity_error":
+      case "report_generation_failed":
+      case "storage_unavailable":
+      case "report_busy":
+      case "approve_timeout":
+        return t(`errors.${kind}`);
+      case "unauthorized":
+        return common("session");
+      default:
+        return common(kind);
+    }
+  }
+  const errorText = error && textOf(error);
 
   return (
     <div className="mt-6 space-y-4">

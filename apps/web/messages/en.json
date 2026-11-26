@@ -362,6 +362,19 @@
         "validation": "Check the details and try again."
       }
     },
+    "report": {
+      "download": {
+        "label": "Download report",
+        "downloading": "Downloading…",
+        "errors": {
+          "not_found": "This work order has no report available.",
+          "integrity": "The saved report failed its check and can't be downloaded. Contact support.",
+          "unavailable": "We can't download the report right now. Try again in a few minutes.",
+          "failed": "We couldn't download the report. Try again.",
+          "offline": "You're offline. You need a connection to download the report."
+        }
+      }
+    },
     "review": {
       "title": "Review the report",
       "approve": "Approve",
@@ -389,7 +402,12 @@
         "fix_requested": "Corrections requested. The technician can fix what you chose."
       },
       "errors": {
-        "conflict": "The work order has changed. Showing its current status."
+        "conflict": "The work order has changed. Showing its current status.",
+        "signature_integrity_error": "We can't approve this work order: the check on the client's signature failed, so no report was generated. The work order is still pending approval. Contact support.",
+        "report_generation_failed": "We couldn't generate the report. The work order is still pending approval. Try again and, if it fails again, contact support.",
+        "storage_unavailable": "We can't read the photos or save the report. The work order is still pending approval. Try again in a few minutes.",
+        "report_busy": "Other reports are being generated right now. The work order is still pending approval. Try again in a moment.",
+        "approve_timeout": "Approval is taking longer than usual. We're reloading the work order: check its status before trying again."
       }
     },
     "start": {

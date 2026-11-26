@@ -1738,6 +1738,10 @@
             "title": "Has Checklist",
             "type": "boolean"
           },
+          "has_report": {
+            "title": "Has Report",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1864,7 +1868,8 @@
           "updated_at",
           "customer_name",
           "installation",
-          "equipment"
+          "equipment",
+          "has_report"
         ],
         "title": "WorkOrderDetail",
         "type": "object"

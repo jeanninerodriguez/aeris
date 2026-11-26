@@ -95,3 +95,26 @@ export function classifyReviewResponse(status: number): ReviewOutcome {
       return { kind: "server_error" };
   }
 }
+
+// Approve genera el informe: sus fallos propios tienen mensaje y en todos la OT sigue pendiente de
+// aprobación, salvo el corte del proxy (504), tras el que la API puede haber terminado.
+export type ApproveReportError =
+  | "signature_integrity_error"
+  | "report_generation_failed"
+  | "storage_unavailable"
+  | "report_busy"
+  | "approve_timeout";
+
+const APPROVE_ERRORS: Readonly<Record<string, number>> = {
+  signature_integrity_error: 409,
+  report_generation_failed: 500,
+  storage_unavailable: 503,
+  report_busy: 503,
+};
+
+export function classifyApproveError(status: number, body: unknown): ApproveReportError | null {
+  if (status === 504) return "approve_timeout";
+  const code = (body as { error?: { code?: unknown } } | null | undefined)?.error?.code;
+  if (typeof code !== "string" || !Object.hasOwn(APPROVE_ERRORS, code)) return null;
+  return APPROVE_ERRORS[code] === status ? (code as ApproveReportError) : null;
+}

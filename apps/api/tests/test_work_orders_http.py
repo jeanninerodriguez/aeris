@@ -36,7 +36,7 @@ LIST_KEYS = {
     "assigned_at", "started_at", "submitted_at", "closed_at", "unlocked_blocks", "created_at",
     "updated_at",
 }  # fmt: skip
-DETAIL_KEYS = LIST_KEYS | {"customer_name", "installation", "equipment"}
+DETAIL_KEYS = LIST_KEYS | {"customer_name", "installation", "equipment", "has_report"}
 INSTALLATION_KEYS = {"id", "name", "address_line", "postal_code", "city"}
 EQUIPMENT_KEYS = {"id", "typology", "brand", "model", "location"}
 ITEM_KEYS = LIST_KEYS | {"customer_name", "installation_name", "installation_city", "equipment"}

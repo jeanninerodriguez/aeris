@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from aeris.auth.deps import CurrentUser
 from aeris.errors import ApiError
-from aeris.models import Customer, Equipment, Installation, WoEquipment, WorkOrder
+from aeris.models import Customer, Equipment, Installation, WoEquipment, WoReport, WorkOrder
 from aeris.work_orders.schemas import (
     EquipmentSummary,
     InstallationSummary,
@@ -110,6 +110,16 @@ def list_work_orders(
     return WorkOrderPage(items=items, total=total, limit=limit, offset=offset)
 
 
+def _has_report(session: Session, work_order: WorkOrder) -> bool:
+    """Finalizada y con informe: las mismas condiciones que exige la descarga."""
+    if work_order.status != "completed":
+        return False
+    report = select(WoReport.id).where(
+        WoReport.work_order_id == work_order.id, WoReport.kind == "final"
+    )
+    return bool(session.scalar(select(report.exists())))
+
+
 def build_detail(session: Session, work_order: WorkOrder) -> WorkOrderDetail:
     """Detalle con solo las columnas permitidas de cliente, instalación y equipos."""
     customer_name, installation_name, address_line, postal_code, city = session.execute(
@@ -135,7 +145,7 @@ def build_detail(session: Session, work_order: WorkOrder) -> WorkOrderDetail:
         **{
             name: getattr(work_order, name)
             for name in WorkOrderDetail.model_fields
-            if name not in ("customer_name", "installation", "equipment")
+            if name not in ("customer_name", "installation", "equipment", "has_report")
         },
         customer_name=customer_name,
         installation=InstallationSummary(
@@ -146,6 +156,7 @@ def build_detail(session: Session, work_order: WorkOrder) -> WorkOrderDetail:
             city=city,
         ),
         equipment=[EquipmentSummary.model_validate(r, from_attributes=True) for r in equipment],
+        has_report=_has_report(session, work_order),
     )
 
 

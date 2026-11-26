@@ -125,6 +125,8 @@ class WorkOrderDetail(WorkOrderOut):
     customer_name: str
     installation: InstallationSummary
     equipment: list[EquipmentSummary]
+    # Finalizada y con informe guardado: hay algo que descargar en GET .../report.
+    has_report: bool
 
 
 class WorkOrderListItem(WorkOrderOut):

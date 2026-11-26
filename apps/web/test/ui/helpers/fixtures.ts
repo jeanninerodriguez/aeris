@@ -55,6 +55,7 @@ export function makeItem(over: Partial<WorkOrderListItem> = {}): WorkOrderListIt
 export function makeDetail(over: Partial<WorkOrderDetail> = {}): WorkOrderDetail {
   return {
     ...makeItem(),
+    has_report: false,
     id: WO_ID,
     installation: {
       id: "66666666-6666-4666-8666-666666666666",

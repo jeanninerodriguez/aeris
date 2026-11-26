@@ -28,6 +28,7 @@ export interface WorkOrderDetail {
   description: string | null;
   equipment: EquipmentSummary[];
   has_checklist: boolean;
+  has_report: boolean;
   id: string;
   installation: InstallationSummary;
   installation_id: string;

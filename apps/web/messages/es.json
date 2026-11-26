@@ -362,6 +362,19 @@
         "validation": "Revisa los datos e inténtalo de nuevo."
       }
     },
+    "report": {
+      "download": {
+        "label": "Descargar informe",
+        "downloading": "Descargando…",
+        "errors": {
+          "not_found": "Esta orden no tiene un informe disponible.",
+          "integrity": "El informe guardado no supera la comprobación y no se puede descargar. Contacta con soporte.",
+          "unavailable": "No podemos descargar el informe ahora. Inténtalo de nuevo en unos minutos.",
+          "failed": "No hemos podido descargar el informe. Inténtalo de nuevo.",
+          "offline": "Sin conexión. Para descargar el informe necesitas señal."
+        }
+      }
+    },
     "review": {
       "title": "Revisar el parte",
       "approve": "Aprobar",
@@ -389,7 +402,12 @@
         "fix_requested": "Subsanación solicitada. El técnico podrá corregir lo que has elegido."
       },
       "errors": {
-        "conflict": "La OT ha cambiado. Te mostramos su estado actual."
+        "conflict": "La OT ha cambiado. Te mostramos su estado actual.",
+        "signature_integrity_error": "No se puede aprobar: la comprobación de la firma del cliente ha fallado y no se ha generado el informe. La orden sigue pendiente de aprobación. Contacta con soporte.",
+        "report_generation_failed": "No hemos podido generar el informe. La orden sigue pendiente de aprobación. Inténtalo de nuevo y, si vuelve a fallar, contacta con soporte.",
+        "storage_unavailable": "No podemos leer las fotos o guardar el informe. La orden sigue pendiente de aprobación. Inténtalo de nuevo en unos minutos.",
+        "report_busy": "Ahora mismo se están generando otros informes. La orden sigue pendiente de aprobación. Inténtalo de nuevo en un momento.",
+        "approve_timeout": "La aprobación está tardando más de lo normal. Cargamos de nuevo la orden: comprueba su estado antes de volver a intentarlo."
       }
     },
     "start": {

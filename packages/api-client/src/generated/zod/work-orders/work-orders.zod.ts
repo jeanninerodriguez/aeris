@@ -98,6 +98,7 @@ export const CreateWorkOrderApiV1WorkOrdersPostResponse = zod.object({
   "typology": zod.enum(['wall_split', 'cassette', 'ducted', 'multisplit_vrv', 'fancoil', 'chiller', 'ahu', 'rooftop', 'other'])
 }).describe('Lo mínimo del equipo que necesita quien ejecuta la OT (sin número de serie).')),
   "has_checklist": zod.boolean(),
+  "has_report": zod.boolean(),
   "id": zod.uuid(),
   "installation": zod.object({
   "address_line": zod.string(),
@@ -142,6 +143,7 @@ export const GetWorkOrderApiV1WorkOrdersWorkOrderIdGetResponse = zod.object({
   "typology": zod.enum(['wall_split', 'cassette', 'ducted', 'multisplit_vrv', 'fancoil', 'chiller', 'ahu', 'rooftop', 'other'])
 }).describe('Lo mínimo del equipo que necesita quien ejecuta la OT (sin número de serie).')),
   "has_checklist": zod.boolean(),
+  "has_report": zod.boolean(),
   "id": zod.uuid(),
   "installation": zod.object({
   "address_line": zod.string(),
@@ -186,6 +188,7 @@ export const ApproveApiV1WorkOrdersWorkOrderIdTransitionsApprovePostResponse = z
   "typology": zod.enum(['wall_split', 'cassette', 'ducted', 'multisplit_vrv', 'fancoil', 'chiller', 'ahu', 'rooftop', 'other'])
 }).describe('Lo mínimo del equipo que necesita quien ejecuta la OT (sin número de serie).')),
   "has_checklist": zod.boolean(),
+  "has_report": zod.boolean(),
   "id": zod.uuid(),
   "installation": zod.object({
   "address_line": zod.string(),
@@ -235,6 +238,7 @@ export const AssignApiV1WorkOrdersWorkOrderIdTransitionsAssignPostResponse = zod
   "typology": zod.enum(['wall_split', 'cassette', 'ducted', 'multisplit_vrv', 'fancoil', 'chiller', 'ahu', 'rooftop', 'other'])
 }).describe('Lo mínimo del equipo que necesita quien ejecuta la OT (sin número de serie).')),
   "has_checklist": zod.boolean(),
+  "has_report": zod.boolean(),
   "id": zod.uuid(),
   "installation": zod.object({
   "address_line": zod.string(),
@@ -288,6 +292,7 @@ export const RequestFixApiV1WorkOrdersWorkOrderIdTransitionsRequestFixPostRespon
   "typology": zod.enum(['wall_split', 'cassette', 'ducted', 'multisplit_vrv', 'fancoil', 'chiller', 'ahu', 'rooftop', 'other'])
 }).describe('Lo mínimo del equipo que necesita quien ejecuta la OT (sin número de serie).')),
   "has_checklist": zod.boolean(),
+  "has_report": zod.boolean(),
   "id": zod.uuid(),
   "installation": zod.object({
   "address_line": zod.string(),
@@ -332,6 +337,7 @@ export const StartApiV1WorkOrdersWorkOrderIdTransitionsStartPostResponse = zod.o
   "typology": zod.enum(['wall_split', 'cassette', 'ducted', 'multisplit_vrv', 'fancoil', 'chiller', 'ahu', 'rooftop', 'other'])
 }).describe('Lo mínimo del equipo que necesita quien ejecuta la OT (sin número de serie).')),
   "has_checklist": zod.boolean(),
+  "has_report": zod.boolean(),
   "id": zod.uuid(),
   "installation": zod.object({
   "address_line": zod.string(),
@@ -376,6 +382,7 @@ export const SubmitApiV1WorkOrdersWorkOrderIdTransitionsSubmitPostResponse = zod
   "typology": zod.enum(['wall_split', 'cassette', 'ducted', 'multisplit_vrv', 'fancoil', 'chiller', 'ahu', 'rooftop', 'other'])
 }).describe('Lo mínimo del equipo que necesita quien ejecuta la OT (sin número de serie).')),
   "has_checklist": zod.boolean(),
+  "has_report": zod.boolean(),
   "id": zod.uuid(),
   "installation": zod.object({
   "address_line": zod.string(),
