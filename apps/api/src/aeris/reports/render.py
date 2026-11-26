@@ -23,6 +23,8 @@ from aeris.reports.model import ReportData, ReportImages, report_number
 
 LANGUAGE = "es"
 MADRID = ZoneInfo("Europe/Madrid")
+# Copia exacta del logo A de `packages/tokens/assets`; la imagen de la API no incluye ese paquete.
+LOGO_FILE = Path("logo") / "Aeris_logo_A_horizontal.svg"
 _TEMPLATES = Path(__file__).parent / "templates"
 
 # Paleta del Manual de marca v1.3 (mismos valores que `packages/tokens/tokens.json`, tema claro).
@@ -157,12 +159,16 @@ def _fetchable_images(data: ReportData, images: ReportImages) -> dict[str, tuple
 
 
 def render_pdf(data: ReportData, images: ReportImages, *, assets_dir: Path | None = None) -> bytes:
-    fonts_root = (assets_dir or Path(get_settings().report_assets_dir)) / "fonts"
+    assets_root = assets_dir or Path(get_settings().report_assets_dir)
+    fonts_root = assets_root / "fonts"
     t = catalog.load(LANGUAGE)
     env = _environment()
-    fetcher = ReportFetcher(fonts_root, _fetchable_images(data, images))
+    logo = ((assets_root / LOGO_FILE).read_bytes(), "image/svg+xml")
+    fetcher = ReportFetcher(fonts_root, {**_fetchable_images(data, images), "logo": logo})
     font_config = FontConfiguration()  # sin él WeasyPrint ignora las @font-face
-    html = env.get_template("report.html.j2").render(t=t, v=build_view(data, images, t))
+    html = env.get_template("report.html.j2").render(
+        t=t, v=build_view(data, images, t), logo=f"{IMAGE_SCHEME}:logo"
+    )
     css = env.get_template("report.css.j2").render(
         t=t,
         colors=COLORS,

@@ -23,6 +23,7 @@ from tests.report_helpers import (
     ASSETS,
     DRIFT_NOTICE,
     FORBIDDEN,
+    LOGO_ORANGE,
     PHOTO_IDS,
     SNAPSHOT_HASH,
     UNAVAILABLE,
@@ -80,6 +81,28 @@ def test_first_page_is_the_header_with_company_customer_installation_equipment_a
     # El detalle empieza en la página siguiente.
     assert "Checklist" not in first and "Mediciones" not in first
     assert "Checklist" in pages[1]
+
+
+def test_header_has_the_aeris_logo_only_on_the_first_page() -> None:
+    reader = PdfReader(io.BytesIO(render()))
+    with_logo = []
+    for page in reader.pages:
+        fills: set[tuple[float, ...]] = set()
+
+        def visitor(op: bytes, args: list, cm: list, tm: list) -> None:  # type: ignore[type-arg]
+            if op in (b"rg", b"sc", b"scn"):
+                fills.add(tuple(round(float(a), 2) for a in args))  # noqa: B023
+
+        page.extract_text(visitor_operand_before=visitor)
+        with_logo.append(LOGO_ORANGE in fills)
+    assert with_logo[0] and not any(with_logo[1:]), with_logo
+
+
+def test_logo_asset_is_an_exact_copy_of_the_brand_logo_a() -> None:
+    """La imagen de la API no incluye `packages/tokens`: la copia no puede divergir del original."""
+    name = "Aeris_logo_A_horizontal.svg"
+    original = ASSETS.parents[2] / "packages" / "tokens" / "assets" / name
+    assert (ASSETS / "logo" / name).read_bytes() == original.read_bytes()
 
 
 def test_dates_are_shown_in_europe_madrid() -> None:
@@ -174,7 +197,26 @@ def test_hash_is_in_the_footer_of_every_page() -> None:
 
 def test_approval_shows_who_and_when() -> None:
     text = pdf_text(render())
-    assert "Aprobado por Gema Gerente" in text and "25/11/2026 09:05" in text
+    assert "Aprobado por Gema Gerente" in text
+    # Etiqueta y valor como el resto de campos: sin dos puntos en una misma frase.
+    assert "Fecha y hora de la aprobación 25/11/2026 09:05" in text
+
+
+def test_approval_date_has_small_label_and_bold_value_like_the_other_fields() -> None:
+    styles: dict[str, tuple[str, float]] = {}
+
+    def visitor(text: str, cm: list, tm: list, font: dict, size: float) -> None:  # type: ignore[type-arg]
+        if font and text.strip():
+            styles[text.strip()] = (str(font["/BaseFont"]).split("+")[-1], round(size, 2))
+
+    for page in PdfReader(io.BytesIO(render())).pages:
+        page.extract_text(visitor_text=visitor)
+
+    def style(fragment: str) -> tuple[str, float]:
+        return next(v for k, v in styles.items() if fragment in k)
+
+    assert style("Fecha y hora de la aprobación") == style("Fecha y hora de la firma")
+    assert style("25/11/2026 09:05") == style("Presidenta de la comunidad")
 
 
 def test_drift_notice_only_when_changed_after_signature() -> None:

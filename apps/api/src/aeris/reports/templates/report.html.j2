@@ -6,7 +6,10 @@
 </head>
 <body>
   <header class="top">
-    <div class="company">{{ v.company.name }}</div>
+    <div class="brand">
+      <img class="logo" src="{{ logo }}" alt="Aeris">
+      <div class="company">{{ v.company.name }}</div>
+    </div>
     <div class="doc">
       <h1>{{ t.doc_title }}</h1>
       <div class="ot">{{ t.wo_label }} <strong>{{ v.wo_short }}</strong></div>
@@ -146,7 +149,9 @@
 
     <h2>{{ t.section_approval }}</h2>
     <p>{{ t.approved_by }} <strong>{{ v.approval.name }}</strong></p>
-    <p class="muted">{{ t.label_approved_at }}: {{ v.approval.at }}</p>
+    <dl>
+      <dt>{{ t.label_approved_at }}</dt><dd>{{ v.approval.at }}</dd>
+    </dl>
   </section>
 </body>
 </html>

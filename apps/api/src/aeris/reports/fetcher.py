@@ -2,7 +2,7 @@
 
 Solo dos cosas se pueden cargar durante el render:
 - `aeris-img:<nombre>`: una imagen que el servidor ya tiene en memoria (fotos y firma ya
-  recodificadas);
+  recodificadas, y el logo de Aeris leído de `assets/logo`);
 - archivos de la carpeta de fuentes (`assets/fonts`), comprobando la ruta YA resuelta: ni `../`, ni
   `%2e%2e`, ni un enlace simbólico pueden sacar de la carpeta.
 Todo lo demás lanza `FatalURLFetchingError`, que detiene el render.

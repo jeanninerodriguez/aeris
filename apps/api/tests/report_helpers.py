@@ -33,6 +33,8 @@ DRIFT_NOTICE = (
     "Constan en el registro de auditoría."
 )
 UNAVAILABLE = "Imagen no disponible"
+# #F97316 en RGB 0-1: solo lo lleva el logo; la plantilla no usa naranja.
+LOGO_ORANGE = (0.98, 0.45, 0.09)
 
 
 def jpeg(color: tuple[int, int, int] = (200, 120, 40), size: tuple[int, int] = (800, 600)) -> bytes:
