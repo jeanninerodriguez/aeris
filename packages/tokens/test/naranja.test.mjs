@@ -22,6 +22,11 @@ const ALLOWED = [
   join(pkg, "assets", "Aeris_logo_B_horizontal_oscuro.svg"),
   join(pkg, "assets", "Aeris_icono_C_claro.svg"),
   join(pkg, "assets", "Aeris_icono_D_oscuro.svg"),
+  // Informe PDF de la API, por ruta exacta: copia exacta del logo A (la imagen de la API no incluye
+  // packages/tokens; verificada por test_logo_asset_is_an_exact_copy_of_the_brand_logo_a) y la
+  // constante de un test del informe que comprueba que el naranja solo lo lleva el logo.
+  join(root, "apps", "api", "assets", "logo", "Aeris_logo_A_horizontal.svg"),
+  join(root, "apps", "api", "tests", "report_helpers.py"),
 ];
 const PATTERN = /brand-naranja|#F97316/i;
 
