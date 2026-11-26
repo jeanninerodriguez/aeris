@@ -19,7 +19,7 @@ from aeris.common.formatting import measurement_text
 from aeris.config import get_settings
 from aeris.reports import catalog
 from aeris.reports.fetcher import IMAGE_SCHEME, ReportFetcher
-from aeris.reports.model import ReportData, ReportImages
+from aeris.reports.model import ReportData, ReportImages, report_number
 
 LANGUAGE = "es"
 MADRID = ZoneInfo("Europe/Madrid")
@@ -86,7 +86,7 @@ def build_view(data: ReportData, images: ReportImages, t: dict[str, str]) -> dic
             shown = f"{number} {t[_MEASUREMENT_UNITS[line.code]]}"
         measurements.append({"label": t[f"meas_{line.code}"], "value": shown})
     return {
-        "wo_short": data.work_order_id.hex[:8].upper(),
+        "wo_short": report_number(data.work_order_id),
         "company": {"name": data.company.name, "tax_id": data.company.tax_id},
         "customer": {
             "name": data.customer.name,

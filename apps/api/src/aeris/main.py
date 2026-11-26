@@ -14,6 +14,7 @@ from aeris.evidence.router import router as photos_router
 from aeris.health import router as health_router
 from aeris.logging import configure_logging
 from aeris.middleware import RequestContextMiddleware
+from aeris.reports.router import router as reports_router
 from aeris.signatures.router import router as signatures_router
 from aeris.users.router import router as users_router
 from aeris.work_orders.router import router as work_orders_router
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(checklists_router, prefix=API_PREFIX)
     app.include_router(signatures_router, prefix=API_PREFIX)
     app.include_router(photos_router, prefix=API_PREFIX)
+    app.include_router(reports_router, prefix=API_PREFIX)
     return app
 
 

@@ -5,6 +5,7 @@ export * from './equipment/equipment.zod';
 export * from './health/health.zod';
 export * from './installations/installations.zod';
 export * from './photos/photos.zod';
+export * from './reports/reports.zod';
 export * from './signatures/signatures.zod';
 export * from './technicians/technicians.zod';
 export * from './work-orders/work-orders.zod';

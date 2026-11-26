@@ -12,6 +12,11 @@ from datetime import date, datetime
 from decimal import Decimal
 
 
+def report_number(work_order_id: uuid.UUID) -> str:
+    """Número de OT que se imprime y nombra el archivo (no hay columna de número)."""
+    return work_order_id.hex[:8].upper()
+
+
 @dataclass(frozen=True)
 class CompanyData:
     name: str

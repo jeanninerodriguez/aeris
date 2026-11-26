@@ -1,4 +1,4 @@
-"""Generación y guardado del Informe de intervención de una OT.
+"""Generación, guardado y lectura del Informe de intervención de una OT.
 
 Orden: firma guardada -> verificación de integridad (4.17.5) -> datos -> ¿cambios posteriores a la
 firma? -> fotos del almacenamiento recodificadas (M2) -> render. Si la firma no es íntegra no se
@@ -8,6 +8,10 @@ Al aprobar (misma transacción que la transición, que hace `work_orders`):
 `prepare_final_report` (genera, con 2 huecos como máximo por proceso, e inserta `wo_report`) ->
 auditoría de la transición -> `publish_report` (sube el PDF y hace el commit). La subida es el
 último paso antes del commit; si el commit falla, se borra el objeto.
+
+Descarga (`read_report`): solo con la OT finalizada y su fila en `wo_report` (404
+`report_not_found`); el SHA-256 de lo leído debe ser el guardado (500 `report_integrity_error`, y
+no se sirve nada). Quién puede ver la OT lo decide `load_work_order`, antes de llegar aquí.
 
 Errores (`ApiError`, con código estable y sin detalles internos): 422 `signature_missing`; 409
 `signature_integrity_error` (con `integrity_code`); 503 `storage_unavailable` (cualquier fallo al
@@ -332,3 +336,38 @@ def publish_report(session: Session, storage: Storage, report: PendingReport) ->
     except Exception:
         discard_object(storage, report.storage_key)
         raise
+
+
+# --- Descarga ------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StoredReport:
+    pdf: bytes
+    report_id: uuid.UUID
+    sha256: str
+
+
+def read_report(session: Session, storage: Storage, work_order: WorkOrder) -> StoredReport:
+    """PDF guardado de una OT finalizada, comprobado contra su SHA-256."""
+    row = None
+    if work_order.status == "completed":
+        row = session.execute(
+            select(WoReport.id, WoReport.storage_key, WoReport.sha256).where(
+                WoReport.work_order_id == work_order.id, WoReport.kind == "final"
+            )
+        ).one_or_none()
+    if row is None:
+        raise ApiError(404, "report_not_found")
+    try:
+        pdf = storage.get(row.storage_key)
+    except StorageError:
+        raise ApiError(503, "storage_unavailable") from None
+    if hashlib.sha256(pdf).hexdigest() != row.sha256:
+        logger.error(
+            "El informe guardado no coincide con su SHA-256 (OT %s)",
+            work_order.id,
+            extra={"event": "report.integrity_failed"},
+        )
+        raise ApiError(500, "report_integrity_error")
+    return StoredReport(pdf=pdf, report_id=row.id, sha256=row.sha256)
