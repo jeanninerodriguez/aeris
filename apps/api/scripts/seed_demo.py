@@ -2,11 +2,18 @@
 
     cd apps/api
     uv run --env-file ../../.env python scripts/seed_demo.py
+    AERIS_DEMO_VARIANT=2 uv run --env-file ../../.env python scripts/seed_demo.py
 
 Variables: AERIS_DEMO_MANAGER_PASSWORD y AERIS_DEMO_TECH_PASSWORD (mínimo 10 caracteres). Se leen
 SOLO del entorno del proceso y nunca se imprimen; por eso hace falta `--env-file` (o exportarlas en
 la terminal): Settings lee el .env, pero no lo vuelca en el entorno. El resto de la configuración
 es la de la API (AERIS_ENV=local, POSTGRES_*, AERIS_OWNER_*, AERIS_APP_*, S3_*).
+
+Variante: AERIS_DEMO_VARIANT (opcional, un dígito del 1 al 9; 1 si no está definida) permite crear
+otra empresa de demo sin tocar las anteriores. La 1 es DEMO-OVIEDO-0001, con gerente@ y
+tecnico@demo-oviedo.test; la N > 1 es DEMO-OVIEDO-000N, con gerente@ y tecnico@demo-oviedo-N.test.
+El nombre de la empresa, las contraseñas y el resto de los datos no cambian. También se lee solo
+del entorno del proceso.
 
 Requisitos: PostgreSQL y Garage en marcha y migraciones al día. No hace falta arrancar la API.
 
@@ -20,11 +27,11 @@ Fotos: las tres primeras JPG distintas de seed_assets/photos/ por orden alfabét
 mayúsculas), sin contar las que empiezan por «istock». Se reducen en memoria como haría el móvil;
 los archivos originales no se modifican.
 
-Si la empresa ya existe no escribe nada y muestra el recuento: sale bien si tiene exactamente
-1 OT finalizada, 2 pendientes de aprobación y 2 asignadas, y con error en cualquier otro caso
-(incompleta o ya usada). No hay reinicio ni borrados de datos. Si algo falla a medias, avisa y se
-detiene sin limpiar nada. El único objeto que borra es el temporal que crea para comprobar el
-almacenamiento (bajo `_seed_check/`).
+Si la empresa de la variante elegida ya existe no escribe nada y muestra el recuento: sale bien si
+tiene exactamente 1 OT finalizada, 2 pendientes de aprobación y 2 asignadas, y con error en
+cualquier otro caso (incompleta o ya usada). No hay reinicio ni borrados de datos. Si algo falla a
+medias, avisa y se detiene sin limpiar nada. El único objeto que borra es el temporal que crea para
+comprobar el almacenamiento (bajo `_seed_check/`).
 """
 
 import argparse
@@ -72,16 +79,11 @@ MAX_PASSWORD_LENGTH = 1024  # el tope del cuerpo del login
 
 # ---- Datos ficticios
 
-TENANT_ID = uuid.UUID("00000000-0000-4000-8000-0000000000d3")
+VARIANT_VAR = "AERIS_DEMO_VARIANT"
+VALID_VARIANTS = tuple("123456789")
 TENANT_NAME = "Climatización Demo Oviedo"
-TENANT_TAX_ID = "DEMO-OVIEDO-0001"
-MANAGER_EMAIL = "gerente@demo-oviedo.test"
-TECHNICIAN_EMAIL = "tecnico@demo-oviedo.test"
-# (email, nombre, roles, variable de contraseña)
-USERS = (
-    (MANAGER_EMAIL, "Gerente Demo", ["manager"], PASSWORD_VARS[0]),
-    (TECHNICIAN_EMAIL, "Técnico Demo", ["technician"], PASSWORD_VARS[1]),
-)
+# Id de la empresa de la variante 1. La variante N suma N-1 al penúltimo byte (…01d3, …02d3).
+BASE_TENANT_ID = uuid.UUID("00000000-0000-4000-8000-0000000000d3")
 
 CUSTOMER = {
     "type": "company",
@@ -173,6 +175,42 @@ class DemoError(Exception):
 
 
 @dataclass(frozen=True)
+class DemoVariant:
+    """Lo que distingue a una empresa de demo de otra: todo lo único en toda la base de datos."""
+
+    number: int
+
+    @property
+    def tenant_id(self) -> uuid.UUID:
+        return uuid.UUID(int=BASE_TENANT_ID.int + ((self.number - 1) << 8))
+
+    @property
+    def tax_id(self) -> str:
+        return f"DEMO-OVIEDO-000{self.number}"
+
+    @property
+    def email_domain(self) -> str:
+        suffix = "" if self.number == 1 else f"-{self.number}"
+        return f"demo-oviedo{suffix}.test"
+
+    @property
+    def manager_email(self) -> str:
+        return f"gerente@{self.email_domain}"
+
+    @property
+    def technician_email(self) -> str:
+        return f"tecnico@{self.email_domain}"
+
+    @property
+    def users(self) -> tuple[tuple[str, str, list[str], str], ...]:
+        """(email, nombre, roles, variable de contraseña)"""
+        return (
+            (self.manager_email, "Gerente Demo", ["manager"], PASSWORD_VARS[0]),
+            (self.technician_email, "Técnico Demo", ["technician"], PASSWORD_VARS[1]),
+        )
+
+
+@dataclass(frozen=True)
 class Photo:
     name: str
     data: bytes
@@ -198,6 +236,19 @@ def is_loopback_host(host: str) -> bool:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
+
+
+def parse_variant(env: Mapping[str, str]) -> DemoVariant:
+    """Variante pedida: la 1 si no está definida; si lo está, exactamente un dígito del 1 al 9."""
+    raw = env.get(VARIANT_VAR)
+    if raw is None:
+        return DemoVariant(1)
+    if raw not in VALID_VARIANTS:
+        raise DemoError(
+            f"{VARIANT_VAR} debe ser un solo dígito del 1 al 9, sin espacios, signos ni ceros "
+            "delante (o no estar definida, que equivale a 1). No se ha escrito nada."
+        )
+    return DemoVariant(int(raw))
 
 
 def load_settings() -> Settings:
@@ -276,20 +327,21 @@ def check_database(owner: Engine, app: Engine) -> None:
         raise DemoError(f"Las migraciones no están al día (se espera la revisión {head}).")
 
 
-def read_state(owner: Engine) -> DemoState | None:
-    """Recuento de la empresa de demo, o None si no existe. Solo lee.
+def read_state(owner: Engine, variant: DemoVariant) -> DemoState | None:
+    """Recuento de la empresa de demo de la variante, o None si no existe. Solo lee.
 
     RLS cubre también a aeris_owner: sin fijar app.tenant_id no vería ni la fila de la empresa.
     """
-    params = {"t": str(TENANT_ID)}
+    params = {"t": str(variant.tenant_id)}
     with owner.connect() as conn:
         conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), params)
         tax_id = conn.execute(text("SELECT tax_id FROM tenant WHERE id = :t"), params).scalar()
         if tax_id is None:
             return None
-        if tax_id != TENANT_TAX_ID:
+        if tax_id != variant.tax_id:
             raise DemoError(
-                "El identificador reservado para la demo pertenece a otra empresa. No se toca."
+                f"El identificador reservado para {variant.tax_id} pertenece a otra empresa. "
+                "No se toca."
             )
         counts = {}
         for table in COUNTED_TABLES:
@@ -303,31 +355,34 @@ def read_state(owner: Engine) -> DemoState | None:
     return DemoState(counts, {str(status): int(total) for status, total in rows})
 
 
-def print_state(state: DemoState) -> None:
-    print(f"Recuento de «{TENANT_NAME}» ({TENANT_TAX_ID}):")
+def print_state(state: DemoState, variant: DemoVariant) -> None:
+    print(f"Recuento de «{TENANT_NAME}» ({variant.tax_id}):")
     for table, total in state.counts.items():
         print(f"  {table:<22}{total:>4}")
     by_status = ", ".join(f"{k}={v}" for k, v in sorted(state.statuses.items())) or "ninguna"
     print(f"  OT por estado: {by_status}")
 
 
-def create_tenant_and_users(owner: Engine, passwords: Mapping[str, str]) -> None:
+def create_tenant_and_users(
+    owner: Engine, variant: DemoVariant, passwords: Mapping[str, str]
+) -> None:
     """Empresa y usuarios en una sola transacción, como aeris_owner (único SQL de escritura)."""
     try:
         with owner.begin() as conn:
             conn.execute(
-                text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(TENANT_ID)}
+                text("SELECT set_config('app.tenant_id', :t, true)"),
+                {"t": str(variant.tenant_id)},
             )
             inserted = conn.execute(
                 text(
                     "INSERT INTO tenant (id, name, tax_id) VALUES (:i, :n, :x) "
                     "ON CONFLICT (id) DO NOTHING RETURNING id"
                 ),
-                {"i": TENANT_ID, "n": TENANT_NAME, "x": TENANT_TAX_ID},
+                {"i": variant.tenant_id, "n": TENANT_NAME, "x": variant.tax_id},
             ).first()
             if inserted is None:
-                raise DemoError("Otra ejecución acaba de crear la empresa de demo.")
-            for email, name, roles, variable in USERS:
+                raise DemoError(f"Otra ejecución acaba de crear la empresa {variant.tax_id}.")
+            for email, name, roles, password_var in variant.users:
                 conn.execute(
                     text(
                         "INSERT INTO app_user (id, tenant_id, name, email, password_hash, "
@@ -336,10 +391,10 @@ def create_tenant_and_users(owner: Engine, passwords: Mapping[str, str]) -> None
                     ),
                     {
                         "i": uuid.uuid4(),
-                        "t": TENANT_ID,
+                        "t": variant.tenant_id,
                         "n": name,
                         "e": email,
-                        "p": hash_password(passwords[variable]),
+                        "p": hash_password(passwords[password_var]),
                         "r": roles,
                     },
                 )
@@ -347,7 +402,7 @@ def create_tenant_and_users(owner: Engine, passwords: Mapping[str, str]) -> None
         # Solo el nombre de la restricción: el detalle del error lleva los valores.
         constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
         raise DemoError(
-            f"El CIF o un email de la demo ya los usa otra fila ({constraint}). "
+            f"El CIF o un email de {variant.tax_id} ya los usa otra fila ({constraint}). "
             "No se ha creado la empresa."
         ) from None
 
@@ -449,7 +504,7 @@ def checklist_answers(template: ChecklistTemplate) -> list[dict[str, str]]:
     ]
 
 
-def check_report_engine(photos: Sequence[Photo], png: bytes) -> None:
+def check_report_engine(photos: Sequence[Photo], png: bytes, tax_id: str) -> None:
     """Genera en memoria un PDF de prueba: si faltan Pango, fuentes o logo, falla ahora."""
     try:
         from aeris.reports.images import recode_photo, recode_signature
@@ -480,7 +535,7 @@ def check_report_engine(photos: Sequence[Photo], png: bytes) -> None:
             scheduled_date=now.date(),
             started_at=now,
             submitted_at=now,
-            company=CompanyData(name=TENANT_NAME, tax_id=TENANT_TAX_ID),
+            company=CompanyData(name=TENANT_NAME, tax_id=tax_id),
             customer=CustomerData(name=CUSTOMER["name"], tax_id=None, contact_name=None),
             installation=InstallationData(
                 name=INSTALLATION["name"],
@@ -749,40 +804,42 @@ def build_clients() -> tuple["TestClient", "TestClient"]:
 # ------------------------------------------------------------ ejecución
 
 
-def report_existing(state: DemoState) -> int:
-    print_state(state)
+def report_existing(state: DemoState, variant: DemoVariant) -> int:
+    print_state(state, variant)
     if state.complete:
-        print("La demo ya existe. No se ha creado ni cambiado nada.")
+        print(f"La demo {variant.tax_id} ya existe. No se ha creado ni cambiado nada.")
         return 0
-    message = "Demo incompleta: la empresa existe, pero sus OT no son las esperadas "
-    message += "(1 finalizada, 2 pendientes de aprobación y 2 asignadas)."
+    message = f"Demo incompleta: la empresa {variant.tax_id} existe, pero sus OT no son las "
+    message += "esperadas (1 finalizada, 2 pendientes de aprobación y 2 asignadas)."
     if sum(state.statuses.values()) == sum(EXPECTED_STATUSES.values()):
         message += " Están las 5 OT en otros estados: puede que la demo ya se haya usado."
     print(f"{message} No se ha creado ni cambiado nada.", file=sys.stderr)
     return 1
 
 
-def _warn_partial(owner: Engine) -> None:
+def _warn_partial(owner: Engine, variant: DemoVariant) -> None:
     print(
-        "ATENCIÓN: la demo ha quedado incompleta. No se ha limpiado nada y repetir el script no "
-        "la completa. Detente y revisa antes de hacer nada más.",
+        f"ATENCIÓN: la demo {variant.tax_id} ha quedado incompleta. No se ha limpiado nada y "
+        "repetir el script no la completa. Detente y revisa antes de hacer nada más.",
         file=sys.stderr,
     )
     try:
-        if (state := read_state(owner)) is not None:
-            print_state(state)
+        if (state := read_state(owner, variant)) is not None:
+            print_state(state, variant)
     except Exception as exc:
         print(f"No se pudo leer el recuento ({type(exc).__name__}).", file=sys.stderr)
 
 
-def seed(settings: Settings, passwords: Mapping[str, str], owner: Engine) -> int:
+def seed(
+    settings: Settings, passwords: Mapping[str, str], owner: Engine, variant: DemoVariant
+) -> int:
     # Todo lo que puede fallar por el entorno se comprueba antes de la primera escritura en la BD.
     check_start_time(datetime.now(UTC))
     photos = prepare_photos(PHOTOS_DIR)
     print("Fotos elegidas: " + ", ".join(photo.name for photo in photos))
     signature = signature_base64()
     answers = checklist_answers(current_template("preventive"))
-    check_report_engine(photos, base64.b64decode(signature))
+    check_report_engine(photos, base64.b64decode(signature), variant.tax_id)
     check_storage(settings)
     manager_client, technician_client = build_clients()
 
@@ -795,12 +852,12 @@ def seed(settings: Settings, passwords: Mapping[str, str], owner: Engine) -> int
         technician = ApiUser(technician_client, *names)
         today = datetime.now(MADRID).date()
 
-        create_tenant_and_users(owner, passwords)
+        create_tenant_and_users(owner, variant, passwords)
         # Desde aquí hay datos confirmados: cualquier fallo deja la demo a medias.
         try:
             print("Empresa y usuarios creados. Creando los datos por la API:")
-            manager.login(MANAGER_EMAIL, passwords[PASSWORD_VARS[0]])
-            technician_id = technician.login(TECHNICIAN_EMAIL, passwords[PASSWORD_VARS[1]])
+            manager.login(variant.manager_email, passwords[PASSWORD_VARS[0]])
+            technician_id = technician.login(variant.technician_email, passwords[PASSWORD_VARS[1]])
             installation_id, equipment = create_site(manager)
             create_work_orders(
                 manager,
@@ -813,11 +870,11 @@ def seed(settings: Settings, passwords: Mapping[str, str], owner: Engine) -> int
                 signature,
                 today,
             )
-            state = read_state(owner)
+            state = read_state(owner, variant)
             if state is None or not state.complete:
                 raise DemoError("El recuento final no es el esperado.")
         except BaseException:  # también Ctrl+C
-            _warn_partial(owner)
+            _warn_partial(owner, variant)
             raise
 
         # Con la demo ya completa, un fallo al cerrar sesión no la deja a medias: solo se avisa.
@@ -827,13 +884,18 @@ def seed(settings: Settings, passwords: Mapping[str, str], owner: Engine) -> int
             except Exception as exc:
                 print(f"Aviso: no se pudo cerrar una sesión ({type(exc).__name__}).")
 
-    print_state(state)
-    print(f"Demo creada. Fecha de las OT: {today:%d/%m/%Y}.")
-    print(f"Usuarios: {MANAGER_EMAIL} y {TECHNICIAN_EMAIL} (contraseñas: las de tu entorno).")
+    print_state(state, variant)
+    print(f"Demo {variant.tax_id} creada. Fecha de las OT: {today:%d/%m/%Y}.")
+    print(
+        f"Usuarios: {variant.manager_email} y {variant.technician_email} "
+        "(contraseñas: las de tu entorno)."
+    )
     return 0
 
 
 def run(env: Mapping[str, str]) -> int:
+    variant = parse_variant(env)  # lo primero: un valor no válido no llega a abrir conexiones
+    print(f"Variante {variant.number}: {variant.tax_id}.")
     settings = load_settings()
     passwords = check_environment(settings, env)
     connect_args = {"connect_timeout": settings.db_connect_timeout_s}
@@ -843,11 +905,11 @@ def run(env: Mapping[str, str]) -> int:
     app = create_engine(settings.database_url, hide_parameters=True, connect_args=connect_args)
     try:
         check_database(owner, app)
-        existing = read_state(owner)
+        existing = read_state(owner, variant)
         if existing is not None:
             # Antes de cualquier escritura, también la del objeto temporal del almacenamiento.
-            return report_existing(existing)
-        return seed(settings, passwords, owner)
+            return report_existing(existing, variant)
+        return seed(settings, passwords, owner, variant)
     finally:
         app.dispose()
         owner.dispose()

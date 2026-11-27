@@ -104,6 +104,20 @@ escribe nada y muestra el recuento: termina bien con 1 OT finalizada, 2 pendient
 2 asignadas, y con error en otro caso (incompleta o ya usada). No tiene reinicio ni limpieza; si
 falla a medias, avisa y se detiene.
 
+Para tener otra demo sin tocar las anteriores, `AERIS_DEMO_VARIANT` (opcional; un solo dígito del 1
+al 9, 1 si no está definida; cualquier otro valor, también vacío, da error sin escribir nada):
+
+```bash
+cd apps/api
+AERIS_DEMO_VARIANT=2 uv run --env-file ../../.env python scripts/seed_demo.py
+```
+
+La variante 1 es `DEMO-OVIEDO-0001`, con los usuarios de arriba. La variante N > 1 es
+`DEMO-OVIEDO-000N`, con `gerente@demo-oviedo-N.test` y `tecnico@demo-oviedo-N.test`. El nombre de
+la empresa, las contraseñas y el resto de los datos son los mismos. «Ya existe» y «incompleta» se
+comprueban solo sobre la variante elegida. Como la variable de contraseñas, se lee del entorno del
+proceso.
+
 ## Checklist de la OT (S5, paso 2)
 
 `GET` y `PUT /api/v1/work-orders/{id}/checklist` (módulo `checklists`). Ambos devuelven el estado
