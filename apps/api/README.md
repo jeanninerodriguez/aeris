@@ -81,6 +81,29 @@ uv run python scripts/seed_dev.py --reset   # además restablece contraseña, bl
                                             # de los usuarios @demo-a.test y @demo-b.test
 ```
 
+## Datos de demo de V0
+
+```bash
+cd apps/api
+uv run --env-file ../../.env python scripts/seed_demo.py
+```
+
+Requisitos: PostgreSQL y Garage en marcha (con `infra/scripts/init-storage.sh` ya ejecutado),
+migraciones al día y `AERIS_ENV=local`. No hace falta arrancar la API. Pon al menos 3 JPG distintas
+en `apps/api/seed_assets/photos/` (fuera de Git): se usan las 3 primeras por orden alfabético, sin
+contar las que empiezan por `istock`, y el script imprime sus nombres.
+
+Variables: `AERIS_DEMO_MANAGER_PASSWORD` y `AERIS_DEMO_TECH_PASSWORD` (mínimo 10 caracteres),
+además de las de la API (`POSTGRES_*`, `AERIS_OWNER_*`, `AERIS_APP_*`, `S3_*`; BD y almacenamiento
+locales). Las dos primeras se leen solo del entorno del proceso: de ahí `--env-file`, que exporta
+todo el `.env` (una variable ya exportada en la terminal tiene prioridad).
+
+Crea la empresa «Climatización Demo Oviedo» (`gerente@demo-oviedo.test` y
+`tecnico@demo-oviedo.test`) con 5 OT fechadas el día en que se ejecuta. Si la empresa ya existe no
+escribe nada y muestra el recuento: termina bien con 1 OT finalizada, 2 pendientes de aprobación y
+2 asignadas, y con error en otro caso (incompleta o ya usada). No tiene reinicio ni limpieza; si
+falla a medias, avisa y se detiene.
+
 ## Checklist de la OT (S5, paso 2)
 
 `GET` y `PUT /api/v1/work-orders/{id}/checklist` (módulo `checklists`). Ambos devuelven el estado

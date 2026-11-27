@@ -13,6 +13,9 @@ Fotos referencia
 **/Fotos referencia
 **/Fotos*referencia*
 
+# Fotos locales de la semilla de demo
+apps/api/seed_assets/
+
 # Control de versiones, prototipos y documentación
 .git
 .github

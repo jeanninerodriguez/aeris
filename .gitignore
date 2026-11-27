@@ -7,6 +7,9 @@
 # Material de referencia que nunca entra en el repositorio
 Fotos referencia/
 
+# Fotos locales de la semilla de demo (apps/api/scripts/seed_demo.py)
+apps/api/seed_assets/
+
 # Dependencias y entornos
 node_modules/
 .venv/
