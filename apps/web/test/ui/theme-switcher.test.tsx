@@ -37,42 +37,50 @@ beforeEach(() => {
 describe.each([["es"], ["en"]] as const)("ThemeSwitcher (%s)", (locale) => {
   const names = catalogs[locale].Header.theme;
 
-  test("variante iconos: tres botones con nombre accesible y tooltip; sin cookie sigue al sistema", async () => {
+  test("tres opciones con icono + texto; sin cookie, «Sistema» está pulsada", async () => {
     state.locale = locale;
-    state.theme = undefined;
-    render(await ThemeSwitcher({ variant: "icons" }));
-    for (const [value, name] of [["system", names.system], ["light", names.light], ["dark", names.dark]] as const) {
-      const button = screen.getByRole("button", { name }) as HTMLButtonElement;
+    render(await ThemeSwitcher());
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+    for (const value of ["system", "light", "dark"] as const) {
+      const button = screen.getByRole("button", { name: names[value] }) as HTMLButtonElement;
       expect(button.value).toBe(value);
-      expect(button.getAttribute("title")).toBe(name);
+      expect(button.textContent).toBe(names[value]);
       expect(button.className).toContain("touch-target");
       expect(button.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+      expect(button.getAttribute("aria-pressed")).toBe(String(value === "system"));
     }
-    expect(screen.getByRole("button", { name: names.system }).getAttribute("aria-pressed")).toBe("true");
   });
 
   test("con un tema guardado, ese es el pulsado", async () => {
     state.locale = locale;
     state.theme = "dark";
-    render(await ThemeSwitcher({ variant: "icons" }));
-    expect(screen.getByRole("button", { name: names.dark }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: names.system }).getAttribute("aria-pressed")).toBe("false");
-  });
-
-  test("variante del menú: icono + texto en cada opción", async () => {
-    state.locale = locale;
-    render(await ThemeSwitcher({ variant: "menu" }));
-    const light = screen.getByRole("button", { name: names.light });
-    expect(light.textContent).toBe(names.light);
-    expect(light.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+    render(await ThemeSwitcher());
+    expect(screen.getByRole("button", { name: names.dark }).getAttribute("aria-pressed"))
+      .toBe("true");
+    expect(screen.getByRole("button", { name: names.system }).getAttribute("aria-pressed"))
+      .toBe("false");
   });
 });
 
+const read = (file: string) =>
+  readFileSync(path.resolve(import.meta.dirname, "../../src", file), "utf8");
 
-test("el login incluye el selector de tema junto al de idioma y el layout raíz aplica la cookie", () => {
-  const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, "../../src", file), "utf8");
+test("el login usa sus interruptores y el layout raíz aplica la cookie", () => {
   const login = read("app/login/page.tsx");
-  expect(login).toContain("<ThemeSwitcher");
-  expect(login).toContain("<LocaleSwitcher");
+  expect(login).toContain("<LoginPreferences");
+  expect(login).not.toMatch(/<(ThemeSwitcher|LocaleSwitcher)\b/);
+  const preferences = read("components/LoginPreferences.tsx");
+  expect(preferences).toContain("<ThemeSwitch ");
+  expect(preferences).toContain("<LocaleSwitch ");
   expect(read("app/layout.tsx")).toContain("getCurrentTheme");
+});
+
+test("el menú de usuario conserva sus selectores completos, sin las variantes del login", () => {
+  const slot = read("components/UserMenuSlot.tsx");
+  expect(slot).toContain("<LocaleSwitcher />");
+  expect(slot).toContain("<ThemeSwitcher />");
+  for (const file of ["ThemeSwitcher", "LocaleSwitcher", "SegmentedControl"]) {
+    expect(read(`components/${file}.tsx`), file).not.toContain("hideLegend");
+  }
+  expect(read("components/ThemeSwitcher.tsx")).not.toMatch(/variant/);
 });

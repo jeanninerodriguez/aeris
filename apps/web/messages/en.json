@@ -91,7 +91,12 @@
       "server_error": "We could not log you in right now. Try again in a few minutes.",
       "offline": "No connection. You need a signal to sign in; try again when it is back."
     },
-    "footer": "© Aeris · Oviedo"
+    "footer": "© Aeris · Oviedo",
+    "preferences": {
+      "group": "Display preferences",
+      "darkTheme": "Dark theme",
+      "english": "ES / EN: interface in English"
+    }
   },
   "Shell": {
     "navLabel": "Sections",

@@ -78,3 +78,31 @@
     display: block;
   }
 }
+
+/* Interruptor de tema del login con «Sistema» y antes de hidratar: de las dos versiones solo se ve
+   la que corresponde al tema efectivo, con las mismas condiciones que la marca. */
+.theme-if-light {
+  display: contents;
+}
+
+.theme-if-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-if-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-if-dark {
+  display: contents;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-if-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .theme-if-dark {
+    display: contents;
+  }
+}

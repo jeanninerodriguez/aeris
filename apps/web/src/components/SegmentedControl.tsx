@@ -18,8 +18,6 @@ type SegmentedControlProps = {
   options: readonly SegmentedOption[];
   current: string;
   action: (formData: FormData) => void | Promise<void>;
-  // Oculta la leyenda a la vista (sigue disponible para lectores de pantalla).
-  hideLegend?: boolean;
 };
 
 // Grupo de opciones excluyentes que se envía como formulario (sirve sin JavaScript). La opción
@@ -30,14 +28,11 @@ export function SegmentedControl({
   options,
   current,
   action,
-  hideLegend = false,
 }: Readonly<SegmentedControlProps>) {
   return (
     <form action={action}>
       <fieldset>
-        <legend className={hideLegend ? "sr-only" : "mb-1 text-label font-semibold text-ink-muted"}>
-          {legend}
-        </legend>
+        <legend className="mb-1 text-label font-semibold text-ink-muted">{legend}</legend>
         <div className="flex w-full gap-1 rounded-md border border-line bg-surface p-1">
           {options.map((option) => {
             const active = option.value === current;

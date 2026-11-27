@@ -11,22 +11,20 @@ const ICONS: Record<Theme, () => React.JSX.Element> = {
   dark: MoonIcon,
 };
 
-// «icons»: compacto, solo iconos (login). «menu»: icono + texto (menú de usuario).
-export async function ThemeSwitcher({ variant = "menu" }: Readonly<{ variant?: "icons" | "menu" }>) {
+// Selector de tema del menú de usuario: las tres opciones, con icono y texto.
+export async function ThemeSwitcher() {
   const t = await getTranslations("Header.theme");
   const current = await getCurrentTheme();
-  const iconOnly = variant === "icons";
 
   return (
     <SegmentedControl
       name="theme"
       legend={t("legend")}
-      hideLegend={iconOnly}
       current={current}
       action={setTheme}
       options={themes.map((theme) => {
         const Icon = ICONS[theme];
-        return { value: theme, label: t(theme), icon: <Icon />, iconOnly };
+        return { value: theme, label: t(theme), icon: <Icon /> };
       })}
     />
   );

@@ -259,9 +259,10 @@ describe("safe-area con viewport-fit=cover", () => {
     expect(read("src/app/layout.tsx")).toMatch(/viewportFit:\s*"cover"/);
   });
 
-  test("login: padding superior, izquierdo y derecho con env()", () => {
+  test("login: padding en los cuatro lados con env()", () => {
     const login = read("src/app/login/page.tsx");
     expect(login).toContain("safe-area-inset-top");
+    expect(login).toContain("safe-area-inset-bottom");
     expect(login).toContain("safe-area-inset-left");
     expect(login).toContain("safe-area-inset-right");
   });

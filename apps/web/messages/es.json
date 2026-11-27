@@ -91,7 +91,12 @@
       "server_error": "No hemos podido entrar ahora. Inténtalo de nuevo en unos minutos.",
       "offline": "Sin conexión. Para entrar necesitas señal; vuelve a intentarlo cuando la recuperes."
     },
-    "footer": "© Aeris · Oviedo"
+    "footer": "© Aeris · Oviedo",
+    "preferences": {
+      "group": "Preferencias de pantalla",
+      "darkTheme": "Tema oscuro",
+      "english": "ES / EN: interfaz en inglés"
+    }
   },
   "Shell": {
     "navLabel": "Secciones",

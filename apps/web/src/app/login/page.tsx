@@ -1,27 +1,28 @@
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/BrandIcon";
-import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { LoginForm } from "@/components/LoginForm";
-import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { LoginPreferences } from "@/components/LoginPreferences";
 import { redirectIfSignedIn } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+
+// Márgenes de la pantalla, sumando el área de seguridad del móvil en los cuatro lados.
+const MAIN_CLASS = [
+  "flex flex-col items-center",
+  "pt-[calc(1.5rem+env(safe-area-inset-top))]",
+  "pr-[max(1rem,env(safe-area-inset-right))]",
+  "pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+  "pl-[max(1rem,env(safe-area-inset-left))]",
+  "md:pt-[calc(2.5rem+env(safe-area-inset-top))]",
+  "md:pb-[calc(2.5rem+env(safe-area-inset-bottom))]",
+].join(" ");
 
 export default async function LoginPage() {
   await redirectIfSignedIn();
   const t = await getTranslations("Login");
 
   return (
-    <main className="flex flex-col items-center pt-[calc(1.5rem+env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-6 pl-[max(1rem,env(safe-area-inset-left))] md:pt-[calc(2.5rem+env(safe-area-inset-top))] md:pb-10">
-      {/* Preferencias de la pantalla de acceso: idioma y tema (el tema guardado ya se aplica en el layout raíz). */}
-      <div className="mb-6 flex w-full max-w-100 justify-end gap-3">
-        <div className="w-32">
-          <LocaleSwitcher hideLegend />
-        </div>
-        <div className="w-40">
-          <ThemeSwitcher variant="icons" />
-        </div>
-      </div>
+    <main className={MAIN_CLASS}>
       {/* Logo sobre el fondo de la página (A en claro, B en oscuro), fuera de la tarjeta. */}
       <BrandLogo label={t("logoLabel")} />
       <div className="mt-2 w-full max-w-100 rounded-lg border border-line bg-surface-raised p-6 md:p-8">
@@ -32,6 +33,7 @@ export default async function LoginPage() {
         <LoginForm />
         <p className="mt-6 text-center text-caption text-ink-muted">{t("footer")}</p>
       </div>
+      <LoginPreferences />
     </main>
   );
 }

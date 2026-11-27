@@ -23,7 +23,11 @@ vi.mock("next-intl/server", async () => {
   };
 });
 
-// LocaleSwitcher y ThemeSwitcher son componentes de servidor asíncronos: aquí no se prueban.
+// LoginPreferences es un componente de servidor asíncrono: se prueba en login-preferences.test.tsx.
+vi.mock("@/components/LoginPreferences", () => ({
+  LoginPreferences: () => <div data-testid="preferences" />,
+}));
+// Los selectores segmentados son los del menú de usuario: el login ya no debe usarlos.
 vi.mock("@/components/LocaleSwitcher", () => ({ LocaleSwitcher: () => <div data-testid="locale" /> }));
 vi.mock("@/components/ThemeSwitcher", () => ({ ThemeSwitcher: () => <div data-testid="theme" /> }));
 
@@ -64,6 +68,24 @@ describe.each(["es", "en"] as const)("login: logo y textos (%s)", (locale) => {
     expect(card.querySelector("img")).toBeNull();
     const logo = container.querySelector("img")!;
     expect(card.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  test("las preferencias van debajo de la tarjeta, fuera de ella", async () => {
+    const { container } = await renderLogin(locale);
+    const card = container.querySelector(".bg-surface-raised")!;
+    const preferences = screen.getByTestId("preferences");
+    expect(card.contains(preferences)).toBe(false);
+    expect(card.compareDocumentPosition(preferences) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy();
+    expect(container.querySelector("main")!.lastElementChild).toBe(preferences);
+  });
+
+  test("lo primero es el logo y no quedan los selectores de antes", async () => {
+    const { container } = await renderLogin(locale);
+    const first = container.querySelector("main")!.firstElementChild!;
+    expect(first.querySelector("img")).toBeTruthy();
+    expect(screen.queryByTestId("locale")).toBeNull();
+    expect(screen.queryByTestId("theme")).toBeNull();
   });
 
   test("ya no queda el texto provisional «HVAC» y el título es el del catálogo", async () => {
