@@ -292,6 +292,7 @@
     "yes": "Yes",
     "no": "No",
     "moreEquipment": "+{count}",
+    "number": "WO {number}",
     "manager": {
       "title": "Work orders",
       "filterLabel": "Filter by status",

@@ -2,7 +2,15 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { catalogs, renderIntl } from "./helpers/intl";
-import { OTHER_USER_ID, USER_ID, makeDetail, makeEquipment, makeItem } from "./helpers/fixtures";
+import {
+  NUMBERED_ID,
+  OTHER_USER_ID,
+  USER_ID,
+  WO_NUMBER,
+  makeDetail,
+  makeEquipment,
+  makeItem,
+} from "./helpers/fixtures";
 import { installCanvas } from "./helpers/canvas";
 
 const nav = vi.hoisted(() => ({ pathname: "/technician" }));
@@ -140,6 +148,63 @@ describe("WorkOrderCard", () => {
     expect(screen.getByRole("link").getAttribute("href")).toBe("/technician/work-orders/pa");
     expect(screen.queryByRole("button")).toBeNull();
   });
+});
+
+describe("número de OT en la app del técnico", () => {
+  test("catálogos: «OT {number}» en español y «WO {number}» en inglés", () => {
+    expect((es.WorkOrders as Record<string, unknown>).number).toBe("OT {number}");
+    expect((catalogs.en.WorkOrders as Record<string, unknown>).number).toBe("WO {number}");
+  });
+
+  test.each([
+    ["es", "OT"],
+    ["en", "WO"],
+  ] as const)("tarjeta (%s): arriba, 14 px, ink-muted y cifras tabulares", (locale, prefix) => {
+    renderIntl(<WorkOrderCard workOrder={makeItem({ id: NUMBERED_ID })} today={TODAY} />, locale);
+    const link = screen.getByRole("link");
+    const number = within(link).getByText(`${prefix} ${WO_NUMBER}`);
+    expect(link.firstElementChild).toBe(number);
+    for (const token of ["text-body-sm", "text-ink-muted", "tabular-nums"]) {
+      expect(number.classList.contains(token), token).toBe(true);
+    }
+  });
+
+  test("las tarjetas por fecha y las pendientes de aprobación lo muestran", () => {
+    renderIntl(
+      <MyWorkOrdersList
+        today={TODAY}
+        groups={[{ key: "today", items: [makeItem({ id: NUMBERED_ID })] }]}
+        pendingApproval={{
+          items: [makeItem({ id: "0a1b2c3d-0000-4000-8000-000000000000", status: "pending_approval" })],
+          page: 1,
+          pageCount: 1,
+        }}
+        truncated={false}
+      />,
+    );
+    expect(screen.getByRole("link", { name: new RegExp(`OT ${WO_NUMBER}`) })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /OT 0A1B2C3D/ })).toBeTruthy();
+  });
+
+  test.each(["assigned", "pending_approval", "completed"] as const)(
+    "detalle (%s): una vez, bajo el título y fuera del h1",
+    (status) => {
+      renderIntl(
+        <WorkOrderDetailView
+          workOrder={makeDetail({ id: NUMBERED_ID, status })}
+          userId={USER_ID}
+          checklist={null}
+        />,
+      );
+      const heading = screen.getByRole("heading", { level: 1 });
+      expect(heading.textContent).toBe("Hotel Mar");
+      const numbers = screen.getAllByText(`OT ${WO_NUMBER}`);
+      expect(numbers).toHaveLength(1);
+      expect(heading.compareDocumentPosition(numbers[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const chip = screen.getAllByText(es.WorkOrders.status[status])[0]!;
+      expect(numbers[0]!.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  );
 });
 
 describe("MyWorkOrdersList", () => {

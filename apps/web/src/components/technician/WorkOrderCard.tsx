@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { EquipmentSummary, WorkOrderListItem } from "@aeris/api-client/model";
 import { StatusBadge } from "@/components/StatusBadge";
+import { WorkOrderNumber } from "@/components/WorkOrderNumber";
 import { shortDateLabel, statusTone } from "@/lib/my-work-orders";
 
 const MAX_EQUIPMENT_LINES = 2;
@@ -36,6 +37,7 @@ export function WorkOrderCard({
         href={`/technician/work-orders/${workOrder.id}`}
         className="touch-target block rounded-lg border border-line bg-surface-raised p-4 hover:border-border-control"
       >
+        <WorkOrderNumber id={workOrder.id} />
         <span className="block font-semibold break-words">{workOrder.customer_name}</span>
         <span className="block text-body-sm text-ink-muted break-words">{installation}</span>
         {shown.map((item) => (

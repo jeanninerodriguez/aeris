@@ -8,6 +8,7 @@ import { PhotosSummary } from "@/components/manager/PhotosSummary";
 import { ReportSummary } from "@/components/manager/ReportSummary";
 import { ReviewActions } from "@/components/manager/ReviewActions";
 import { StatusBadge } from "@/components/StatusBadge";
+import { WorkOrderNumber } from "@/components/WorkOrderNumber";
 import { canAssign } from "@/lib/assign-work-order";
 import { formatDate } from "@/lib/format-date";
 import { resolveTechnician } from "@/lib/manager-work-orders";
@@ -48,6 +49,9 @@ export function ManagerWorkOrderDetailView({ workOrder, technicians, canReview, 
         backHref="/manager/work-orders"
         backLabel={common("backToWorkOrders")}
       />
+      <p className="mt-1">
+        <WorkOrderNumber id={workOrder.id} />
+      </p>
       <p className="mt-2">
         <StatusBadge tone={statusTone(workOrder.status)}>{t(`status.${workOrder.status}`)}</StatusBadge>
       </p>

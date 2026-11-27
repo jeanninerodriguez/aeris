@@ -11,6 +11,9 @@ export const USER_ID = "11111111-1111-4111-8111-111111111111";
 export const OTHER_USER_ID = "22222222-2222-4222-8222-222222222222";
 export const TENANT_ID = "33333333-3333-4333-8333-333333333333";
 export const WO_ID = "44444444-4444-4444-8444-444444444444";
+// Id con un número de OT reconocible: sus 8 primeros caracteres, en mayúsculas.
+export const NUMBERED_ID = "391e5ec9-0000-4000-8000-000000000000";
+export const WO_NUMBER = "391E5EC9";
 
 export function makeEquipment(over: Partial<EquipmentSummary> = {}): EquipmentSummary {
   return {

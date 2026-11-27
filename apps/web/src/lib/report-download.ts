@@ -1,5 +1,7 @@
 // Descarga del Informe de intervención (GET /work-orders/{id}/report). Puro: sin Next ni DOM.
 
+import { workOrderNumber } from "./work-order-number";
+
 export type DownloadError =
   | "unauthorized"
   | "forbidden"
@@ -31,5 +33,5 @@ export function classifyDownloadError(status: number, code: string | undefined):
 // El nombre de la cabecera solo se usa si tiene la forma esperada; si no, el número de la OT.
 export function reportFileName(disposition: string | null, workOrderId: string): string {
   const named = /^attachment; filename="(informe-[0-9A-F]{8}\.pdf)"$/.exec(disposition ?? "");
-  return named?.[1] ?? `informe-${workOrderId.replaceAll("-", "").slice(0, 8).toUpperCase()}.pdf`;
+  return named?.[1] ?? `informe-${workOrderNumber(workOrderId)}.pdf`;
 }

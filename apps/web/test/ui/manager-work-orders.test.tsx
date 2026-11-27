@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { MeResponse, TechnicianOut } from "@aeris/api-client/model";
 import { server } from "./server";
 import { catalogs, renderIntl } from "./helpers/intl";
-import { WO_ID, makeDetail, makeItem, makeSession } from "./helpers/fixtures";
+import { NUMBERED_ID, WO_ID, WO_NUMBER, makeDetail, makeItem, makeSession } from "./helpers/fixtures";
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -114,6 +114,35 @@ describe("listado de OT del gerente", () => {
     expect(within(link).getByText(/Ana Técnica/)).toBeTruthy();
     const date = within(link).getByText("14/07/2026");
     expect(date.className).toContain("tabular-nums");
+  });
+
+  test("el número de OT va arriba de la tarjeta: 14 px, ink-muted y cifras tabulares", async () => {
+    mockApi({ items: [makeItem({ id: NUMBERED_ID, customer_name: "Hotel Mar" })] });
+    await renderList();
+    const link = screen.getByRole("link", { name: /Hotel Mar/ });
+    const number = within(link).getByText(`OT ${WO_NUMBER}`);
+    expect(link.firstElementChild).toBe(number);
+    for (const token of ["text-body-sm", "text-ink-muted", "tabular-nums"]) {
+      expect(number.classList.contains(token), token).toBe(true);
+    }
+  });
+
+  test("dos OT del mismo cliente se distinguen por su número", async () => {
+    mockApi({
+      items: [
+        makeItem({ id: NUMBERED_ID }),
+        makeItem({ id: "0a1b2c3d-0000-4000-8000-000000000000" }),
+      ],
+    });
+    await renderList();
+    expect(screen.getByRole("link", { name: new RegExp(`OT ${WO_NUMBER}`) })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /OT 0A1B2C3D/ })).toBeTruthy();
+  });
+
+  test("en inglés la tarjeta dice «WO»", async () => {
+    mockApi({ items: [makeItem({ id: NUMBERED_ID })] });
+    renderIntl(await ManagerWorkOrdersPage({ searchParams: Promise.resolve({}) }), "en");
+    expect(screen.getByText(`WO ${WO_NUMBER}`)).toBeTruthy();
   });
 
   test("técnico que no está en /technicians (desactivado) → «Técnico no disponible»", async () => {
@@ -232,6 +261,23 @@ describe("detalle de OT del gerente", () => {
     // Sale en la ficha y como opción del selector de asignar.
     expect(screen.getAllByText("Ana Técnica").length).toBeGreaterThan(0);
     expect(screen.getByText(es.WorkOrders.status.assigned)).toBeTruthy();
+  });
+
+  test("el número de OT sale una vez, bajo el título y fuera del h1", async () => {
+    server.use(
+      http.get(`${API}/work-orders/${NUMBERED_ID}`, () =>
+        HttpResponse.json(makeDetail({ id: NUMBERED_ID, customer_name: "Hotel Mar" })),
+      ),
+      http.get(`${API}/technicians`, () => HttpResponse.json([ANA])),
+    );
+    await renderDetail(NUMBERED_ID);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.textContent).toBe("Hotel Mar");
+    const numbers = screen.getAllByText(`OT ${WO_NUMBER}`);
+    expect(numbers).toHaveLength(1);
+    expect(heading.compareDocumentPosition(numbers[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const status = screen.getByText(es.WorkOrders.status.assigned);
+    expect(numbers[0]!.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test("técnico desactivado → «Técnico no disponible»; sin técnico → «Sin asignar»", async () => {

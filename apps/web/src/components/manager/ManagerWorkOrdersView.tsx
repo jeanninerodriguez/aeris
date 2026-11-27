@@ -6,6 +6,7 @@ import { Pagination } from "@/components/forms/Pagination";
 import { PageHeader } from "@/components/manager/PageHeader";
 import { WorkOrderStatusFilter } from "@/components/manager/WorkOrderStatusFilter";
 import { StatusBadge } from "@/components/StatusBadge";
+import { WorkOrderNumber } from "@/components/WorkOrderNumber";
 import { formatDate } from "@/lib/format-date";
 import {
   resolveTechnician,
@@ -39,6 +40,7 @@ function WorkOrderRow({
         href={`/manager/work-orders/${workOrder.id}`}
         className="touch-target block rounded-lg border border-line bg-surface-raised p-4 hover:border-border-control"
       >
+        <WorkOrderNumber id={workOrder.id} />
         <span className="block font-semibold break-words">{workOrder.customer_name}</span>
         <span className="block text-body-sm text-ink-muted break-words">{installation}</span>
         <span className="block text-body-sm text-ink-muted break-words">

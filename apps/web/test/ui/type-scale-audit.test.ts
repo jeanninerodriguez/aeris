@@ -36,6 +36,7 @@ const CHECKS: ReadonlyArray<[string, string, string, number]> = [
   ["equipo de la tarjeta", "components/technician/WorkOrderCard.tsx", "equipmentLine(item)", 14],
   ["fecha de la tarjeta", "components/technician/WorkOrderCard.tsx", "{dateText}", 14],
   ["instalación (tarjeta del gerente)", "components/manager/ManagerWorkOrdersView.tsx", "{installation}", 14],
+  ["número de OT", "components/WorkOrderNumber.tsx", "<span", 14],
 ];
 
 describe("tamaños mínimos reales (px)", () => {

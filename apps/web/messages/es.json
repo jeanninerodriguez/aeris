@@ -292,6 +292,7 @@
     "yes": "Sí",
     "no": "No",
     "moreEquipment": "+{count}",
+    "number": "OT {number}",
     "manager": {
       "title": "Órdenes de trabajo",
       "filterLabel": "Filtrar por estado",

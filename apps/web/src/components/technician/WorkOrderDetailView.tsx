@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ChecklistOut, PhotoOut, SignatureOut, WorkOrderDetail } from "@aeris/api-client/model";
 import { StatusBadge } from "@/components/StatusBadge";
+import { WorkOrderNumber } from "@/components/WorkOrderNumber";
 import { DetailList } from "@/components/manager/DetailList";
 import { formatDate } from "@/lib/format-date";
 import { canStartWorkOrder, statusTone } from "@/lib/my-work-orders";
@@ -63,6 +64,9 @@ export function WorkOrderDetailView({
       <h1 className="mt-1 font-heading text-2xl font-bold break-words md:text-3xl">
         {workOrder.customer_name}
       </h1>
+      <p className="mt-1">
+        <WorkOrderNumber id={workOrder.id} />
+      </p>
       <p className="mt-2">
         <StatusBadge tone={statusTone(workOrder.status)}>{t(`status.${workOrder.status}`)}</StatusBadge>
       </p>
