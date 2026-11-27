@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/BrandIcon";
+import { LoginBackdrop } from "@/components/LoginBackdrop";
 import { LoginForm } from "@/components/LoginForm";
 import { LoginPreferences } from "@/components/LoginPreferences";
 import { redirectIfSignedIn } from "@/lib/session";
@@ -22,18 +23,22 @@ export default async function LoginPage() {
   const t = await getTranslations("Login");
 
   return (
-    <main className={MAIN_CLASS}>
-      {/* Logo sobre el fondo de la página (A en claro, B en oscuro), fuera de la tarjeta. */}
-      <BrandLogo label={t("logoLabel")} />
-      <div className="mt-2 w-full max-w-100 rounded-lg border border-line bg-surface-raised p-6 md:p-8">
-        <div className="text-center">
-          <h1 className="font-heading text-xl font-semibold">{t("title")}</h1>
-          <p className="mt-1 text-body-sm text-ink-muted">{t("tagline")}</p>
+    // El fondo decorativo es hermano de <main>: usa el hueco que queda y nunca pasa por detrás.
+    <div className="relative flex min-h-dvh flex-col">
+      <main className={MAIN_CLASS}>
+        {/* Logo sobre el fondo de la página (A en claro, B en oscuro), fuera de la tarjeta. */}
+        <BrandLogo label={t("logoLabel")} />
+        <div className="mt-2 w-full max-w-100 rounded-lg border border-line bg-surface-raised p-6 md:p-8">
+          <div className="text-center">
+            <h1 className="font-heading text-xl font-semibold">{t("title")}</h1>
+            <p className="mt-1 text-body-sm text-ink-muted">{t("tagline")}</p>
+          </div>
+          <LoginForm />
+          <p className="mt-6 text-center text-caption text-ink-muted">{t("footer")}</p>
         </div>
-        <LoginForm />
-        <p className="mt-6 text-center text-caption text-ink-muted">{t("footer")}</p>
-      </div>
-      <LoginPreferences />
-    </main>
+        <LoginPreferences />
+      </main>
+      <LoginBackdrop />
+    </div>
   );
 }

@@ -106,3 +106,30 @@
     display: contents;
   }
 }
+
+/* Fondo de píxeles del login: un solo SVG. En oscuro se atenúan los azules y los grises para que
+   destaque el cuadro de acceso; los pálidos (line) ya son tenues y no cambian. */
+.login-backdrop {
+  --login-backdrop-accent: 1;
+  --login-backdrop-neutral: 1;
+}
+
+.login-backdrop-accent {
+  opacity: var(--login-backdrop-accent);
+}
+
+.login-backdrop-neutral {
+  opacity: var(--login-backdrop-neutral);
+}
+
+:root[data-theme="dark"] .login-backdrop {
+  --login-backdrop-accent: 0.35;
+  --login-backdrop-neutral: 0.2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .login-backdrop {
+    --login-backdrop-accent: 0.35;
+    --login-backdrop-neutral: 0.2;
+  }
+}
