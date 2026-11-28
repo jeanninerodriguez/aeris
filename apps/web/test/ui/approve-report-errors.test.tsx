@@ -90,10 +90,29 @@ describe.each(LOCALES)("errores de approve en %s", (locale) => {
     const texts = keys.map((key) => messages.WorkOrders.review.errors[key]);
     expect(new Set(texts).size).toBe(keys.length);
     const pending = locale === "es" ? /sigue pendiente de aprobación/ : /still pending approval/;
+    // signature_integrity_error no dice en qué estado queda la orden (decisión de la fundadora):
+    // dice que no se ha generado el informe.
     for (const [, code] of CASES) {
+      if (code === "signature_integrity_error") continue;
       expect(messages.WorkOrders.review.errors[code]).toMatch(pending);
     }
+    expect(messages.WorkOrders.review.errors.signature_integrity_error).toMatch(
+      locale === "es" ? /No se ha generado el informe/ : /No report was generated/,
+    );
     expect(texts.join(" ")).not.toMatch(/firma digital|digital signature|autom[aá]tic|legal/i);
+  });
+});
+
+describe.each(LOCALES)("errores sin salida para el gerente en %s", (locale) => {
+  const { review, report } = catalogs[locale].WorkOrders;
+
+  test.each([
+    ["review.errors.signature_integrity_error", review.errors.signature_integrity_error],
+    ["review.errors.report_generation_failed", review.errors.report_generation_failed],
+    ["report.download.errors.integrity", report.download.errors.integrity],
+  ])("%s remite al equipo de Aeris y no a «soporte»", (_key, text) => {
+    expect(text).not.toMatch(/soporte|support/i);
+    expect(text).toMatch(locale === "es" ? /equipo de Aeris/ : /Aeris team/);
   });
 });
 

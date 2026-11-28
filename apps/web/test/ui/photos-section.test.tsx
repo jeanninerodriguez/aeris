@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -364,6 +364,15 @@ describe("PhotosSection · sin conexión segura (HTTPS)", () => {
   });
 });
 
+const deleteButtons = (name = es.Photos.delete) =>
+  screen.getAllByRole("button", { name: new RegExp(name) });
+
+// Borrar pide dos toques sobre el mismo botón (el nombre accesible cambia tras el primero).
+async function tapTwice(button: HTMLElement) {
+  await userEvent.click(button);
+  await userEvent.click(button);
+}
+
 describe("PhotosSection · borrado", () => {
   test("DELETE con CSRF y la foto sale de la galería", async () => {
     const seen: Request[] = [];
@@ -374,8 +383,7 @@ describe("PhotosSection · borrado", () => {
       }),
     );
     renderSection({ initialPhotos: photos(4) });
-    const buttons = screen.getAllByRole("button", { name: new RegExp(es.Photos.delete) });
-    await userEvent.click(buttons[1]!);
+    await tapTwice(deleteButtons()[1]!);
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(3));
     expect(seen).toHaveLength(1);
     expect(seen[0]!.headers.get("x-csrf-token")).toBe("csrf-tok");
@@ -387,7 +395,7 @@ describe("PhotosSection · borrado", () => {
   test("409 photos_locked (OT firmada entre tanto): la foto sigue y se avisa", async () => {
     server.use(http.delete(photoUrl(ID(1)), () => HttpResponse.json(err("photos_locked"), { status: 409 })));
     renderSection({ initialPhotos: photos(3) });
-    await userEvent.click(screen.getAllByRole("button", { name: new RegExp(es.Photos.delete) })[0]!);
+    await tapTwice(deleteButtons()[0]!);
     expect(await screen.findByText(es.Photos.errors.locked)).toBeTruthy();
     expect(screen.getAllByRole("img")).toHaveLength(3);
     expect(nav.refresh).toHaveBeenCalled();
@@ -396,14 +404,14 @@ describe("PhotosSection · borrado", () => {
   test("404 photo_not_found: ya no estaba, se quita de la galería", async () => {
     server.use(http.delete(photoUrl(ID(1)), () => HttpResponse.json(err("photo_not_found"), { status: 404 })));
     renderSection({ initialPhotos: photos(3) });
-    await userEvent.click(screen.getAllByRole("button", { name: new RegExp(es.Photos.delete) })[0]!);
+    await tapTwice(deleteButtons()[0]!);
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
   });
 
   test("un fallo del servidor al borrar deja la foto y muestra el error", async () => {
     server.use(http.delete(photoUrl(ID(1)), () => HttpResponse.json(err("internal_error"), { status: 500 })));
     renderSection({ initialPhotos: photos(3) });
-    await userEvent.click(screen.getAllByRole("button", { name: new RegExp(es.Photos.delete) })[0]!);
+    await tapTwice(deleteButtons()[0]!);
     expect(await screen.findByText(es.Photos.errors.server_error)).toBeTruthy();
     expect(screen.getAllByRole("img")).toHaveLength(3);
   });
@@ -412,8 +420,200 @@ describe("PhotosSection · borrado", () => {
     server.use(http.delete(photoUrl(ID(1)), () => new HttpResponse(null, { status: 204 })));
     renderSection({ initialPhotos: photos(10) });
     expect(input().disabled).toBe(true);
-    await userEvent.click(screen.getAllByRole("button", { name: new RegExp(es.Photos.delete) })[0]!);
+    await tapTwice(deleteButtons()[0]!);
     await waitFor(() => expect(input().disabled).toBe(false));
+  });
+});
+
+describe("PhotosSection · borrado en dos toques", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function deleteReturns204() {
+    const seen: string[] = [];
+    server.use(
+      http.delete(`${PHOTOS_URL}/:photoId`, ({ params }) => {
+        seen.push(String(params.photoId));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    return seen;
+  }
+  // Deja que una petición enviada por error llegue a MSW antes de afirmar que no la hubo.
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+  const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  const confirmLabel = (n: number, messages: typeof es | typeof en = es) =>
+    (messages.Photos as Record<string, unknown> & { confirmDeleteLabel?: string })
+      .confirmDeleteLabel!.replace("{n}", String(n));
+  const liveRegion = (container: HTMLElement) => container.querySelector('[aria-live="polite"]');
+
+  test("el primer toque pide confirmación sin llamar a la API; el segundo borra", async () => {
+    const seen = deleteReturns204();
+    renderSection({ initialPhotos: photos(3) });
+    const button = deleteButtons()[1]!;
+    await userEvent.click(button);
+    await settle();
+    expect(seen).toEqual([]);
+    expect(button.textContent).toBe("¿Borrar?");
+    expect(screen.getAllByRole("img")).toHaveLength(3);
+
+    await userEvent.click(button);
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
+    expect(seen).toEqual([ID(2)]);
+  });
+
+  test("el estado de confirmación tiene un borde más marcado y el normal no", async () => {
+    renderSection({ initialPhotos: photos(3) });
+    const button = deleteButtons()[0]!;
+    expect(button.classList.contains("border-line")).toBe(true);
+    expect(button.classList.contains("border-2")).toBe(false);
+    await userEvent.click(button);
+    expect(button.classList.contains("border-2")).toBe(true);
+    expect(button.classList.contains("border-ink")).toBe(true);
+    expect(button.classList.contains("border-line")).toBe(false);
+    expect(button.classList.contains("touch-target")).toBe(true);
+  });
+
+  test("a los 5 s sin segundo toque vuelve solo, y un toque posterior vuelve a pedir confirmación", async () => {
+    const seen = deleteReturns204();
+    renderSection({ initialPhotos: photos(3) });
+    const button = deleteButtons()[0]!;
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    advance(4999);
+    expect(button.textContent).toBe("¿Borrar?");
+    advance(1);
+    expect(button.textContent).toBe(es.Photos.delete);
+    expect(button.getAttribute("aria-label")).toBe(`${es.Photos.delete} 1`);
+
+    fireEvent.click(button);
+    expect(button.textContent).toBe("¿Borrar?");
+    vi.useRealTimers();
+    await settle();
+    expect(seen).toEqual([]);
+    expect(screen.getAllByRole("img")).toHaveLength(3);
+  });
+
+  test("tocar otra foto mueve la confirmación, con un plazo nuevo", async () => {
+    const seen = deleteReturns204();
+    renderSection({ initialPhotos: photos(3) });
+    const [first, second] = deleteButtons();
+    vi.useFakeTimers();
+    fireEvent.click(first!);
+    advance(3000);
+    fireEvent.click(second!);
+    expect(first!.textContent).toBe(es.Photos.delete);
+    expect(second!.textContent).toBe("¿Borrar?");
+    expect(screen.getAllByText("¿Borrar?")).toHaveLength(1);
+    advance(4999);
+    expect(second!.textContent).toBe("¿Borrar?");
+    advance(1);
+    expect(second!.textContent).toBe(es.Photos.delete);
+
+    // Volver a la primera es otra vez un primer toque.
+    fireEvent.click(second!);
+    fireEvent.click(first!);
+    expect(first!.textContent).toBe("¿Borrar?");
+    vi.useRealTimers();
+    await settle();
+    expect(seen).toEqual([]);
+  });
+
+  test("al desmontar se limpia el temporizador", () => {
+    const view = renderSection({ initialPhotos: photos(3) });
+    // Sin fake timers: espiar encima de ellos los deja puestos para los tests siguientes.
+    const setSpy = vi.spyOn(globalThis, "setTimeout");
+    const clearSpy = vi.spyOn(globalThis, "clearTimeout");
+    fireEvent.click(deleteButtons()[0]!);
+    const index = setSpy.mock.calls.findIndex(([, ms]) => ms === 5000);
+    expect(index).toBeGreaterThanOrEqual(0);
+    const timer = setSpy.mock.results[index]!.value;
+    view.unmount();
+    expect(clearSpy).toHaveBeenCalledWith(timer);
+  });
+
+  test.each([
+    ["Enter", "{Enter}"],
+    ["Espacio", " "],
+  ])("con teclado (%s): una pulsación pide confirmación y la segunda borra", async (_name, key) => {
+    const seen = deleteReturns204();
+    renderSection({ initialPhotos: photos(3) });
+    const button = deleteButtons()[0]!;
+    button.focus();
+    await userEvent.keyboard(key);
+    await settle();
+    expect(seen).toEqual([]);
+    expect(button.textContent).toBe("¿Borrar?");
+    await userEvent.keyboard(key);
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
+    expect(seen).toEqual([ID(1)]);
+  });
+
+  test("mantener Enter pulsado (repetición de tecla) no borra", async () => {
+    const seen = deleteReturns204();
+    renderSection({ initialPhotos: photos(3) });
+    const button = deleteButtons()[0]!;
+    button.focus();
+    await userEvent.keyboard("{Enter>5/}");
+    await settle();
+    expect(seen).toEqual([]);
+    expect(button.textContent).toBe("¿Borrar?");
+    expect(screen.getAllByRole("img")).toHaveLength(3);
+
+    // Una pulsación nueva, ya soltada la tecla, sí confirma.
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
+    expect(seen).toEqual([ID(1)]);
+  });
+
+  test.each(["es", "en"] as const)("aria-label y anuncio de la confirmación (%s)", async (locale) => {
+    const messages = catalogs[locale];
+    const { container } = renderSection({ initialPhotos: photos(3) }, locale);
+    const region = liveRegion(container)!;
+    expect(region).not.toBeNull();
+    expect(region.classList.contains("sr-only")).toBe(true);
+    expect(region.getAttribute("role")).toBeNull();
+    expect(region.textContent).toBe("");
+
+    const button = deleteButtons(messages.Photos.delete)[1]!;
+    expect(button.getAttribute("aria-label")).toBe(`${messages.Photos.delete} 2`);
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-label")).toBe(confirmLabel(2, messages));
+    expect(region.textContent).toBe(confirmLabel(2, messages));
+    advance(5000);
+    expect(button.getAttribute("aria-label")).toBe(`${messages.Photos.delete} 2`);
+    expect(liveRegion(container)).toBe(region);
+    expect(region.textContent).toBe("");
+  });
+
+  test("textos de confirmación pedidos en los dos catálogos", () => {
+    expect(es.Photos).toMatchObject({
+      confirmDelete: "¿Borrar?",
+      confirmDeleteLabel: "¿Borrar? Pulsa otra vez para borrar la foto {n}",
+    });
+    expect(en.Photos).toMatchObject({
+      confirmDelete: "Delete?",
+      confirmDeleteLabel: "Delete? Press again to delete photo {n}",
+    });
+  });
+
+  test("la región de anuncios existe sin fotos si se puede editar, y no sin edición", () => {
+    const editable = renderSection();
+    expect(liveRegion(editable.container)).not.toBeNull();
+    editable.unmount();
+    const readOnly = renderSection({ canEdit: false, initialPhotos: photos(3) });
+    expect(liveRegion(readOnly.container)).toBeNull();
+  });
+
+  test("tras borrar, el anuncio se vacía", async () => {
+    deleteReturns204();
+    const { container } = renderSection({ initialPhotos: photos(3) });
+    await tapTwice(deleteButtons()[0]!);
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
+    expect(liveRegion(container)!.textContent).toBe("");
+    expect(screen.queryByText("¿Borrar?")).toBeNull();
   });
 });
 

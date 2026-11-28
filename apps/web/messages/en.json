@@ -374,7 +374,7 @@
         "downloading": "Downloading…",
         "errors": {
           "not_found": "This work order has no report available.",
-          "integrity": "The saved report failed its check and can't be downloaded. Contact support.",
+          "integrity": "The report can't be downloaded: the saved file failed the check. Retrying won't fix it: note the work order number and contact the Aeris team.",
           "unavailable": "We can't download the report right now. Try again in a few minutes.",
           "failed": "We couldn't download the report. Try again.",
           "offline": "You're offline. You need a connection to download the report."
@@ -409,8 +409,8 @@
       },
       "errors": {
         "conflict": "The work order has changed. Showing its current status.",
-        "signature_integrity_error": "We can't approve this work order: the check on the client's signature failed, so no report was generated. The work order is still pending approval. Contact support.",
-        "report_generation_failed": "We couldn't generate the report. The work order is still pending approval. Try again and, if it fails again, contact support.",
+        "signature_integrity_error": "This work order can't be approved: the client's signature failed the check. No report was generated. Retrying won't fix it: note the work order number and contact the Aeris team.",
+        "report_generation_failed": "The report couldn't be generated, so the work order is still pending approval. Wait a few minutes and approve it again. If it fails again, note the work order number and contact the Aeris team.",
         "storage_unavailable": "We can't read the photos or save the report. The work order is still pending approval. Try again in a few minutes.",
         "report_busy": "Other reports are being generated right now. The work order is still pending approval. Try again in a moment.",
         "approve_timeout": "Approval is taking longer than usual. We're reloading the work order: check its status before trying again."
@@ -521,6 +521,8 @@
     "limitReached": "You have reached the maximum number of photos. Delete one to add another.",
     "alt": "Photo {n}",
     "delete": "Delete photo",
+    "confirmDelete": "Delete?",
+    "confirmDeleteLabel": "Delete? Press again to delete photo {n}",
     "deleting": "Deleting…",
     "errors": {
       "photos_missing": "Photos missing: you have {count} of the {required} minimum.",

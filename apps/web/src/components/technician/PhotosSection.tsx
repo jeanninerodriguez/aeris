@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from "react";
 import type { PhotoOut } from "@aeris/api-client/model";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { ActionNotice } from "@/components/forms/ActionNotice";
@@ -46,6 +53,8 @@ type ErrorKind =
   | "not_found";
 
 const THUMB_PX = 96;
+// Plazo para el segundo toque antes de que «¿Borrar?» vuelva a «Borrar foto».
+const CONFIRM_DELETE_MS = 5000;
 const OUTCOME_ERRORS: ReadonlySet<string> = new Set<ErrorKind>([
   "limit_reached",
   "locked",
@@ -78,6 +87,11 @@ function isPhotoOut(value: unknown): value is PhotoOut {
 }
 const subscribeNever = () => () => undefined;
 
+// Mantener Enter pulsado repite el clic del botón: la repetición no cuenta como segundo toque.
+function ignoreKeyRepeat(event: KeyboardEvent<HTMLButtonElement>) {
+  if (event.repeat && event.key === "Enter") event.preventDefault();
+}
+
 function errorFromRaw(raw: RawPostOutcome, operation: "upload" | "delete"): {
   outcome: PhotoOutcome | null;
   error: ErrorKind | null;
@@ -92,8 +106,8 @@ function errorFromRaw(raw: RawPostOutcome, operation: "upload" | "delete"): {
   };
 }
 
-// Fotos de la intervención: cámara trasera, galería con miniaturas y borrado mientras la OT no esté
-// firmada. Una foto cada vez; la compresión y el SHA-256 se hacen en el móvil.
+// Fotos de la intervención: cámara trasera, galería con miniaturas y borrado en dos toques mientras
+// la OT no esté firmada. Una foto cada vez; la compresión y el SHA-256 se hacen en el móvil.
 export function PhotosSection({ workOrderId, canEdit, initialPhotos }: Readonly<Props>) {
   const t = useTranslations("Photos");
   const common = useTranslations("Errors");
@@ -104,11 +118,22 @@ export function PhotosSection({ workOrderId, canEdit, initialPhotos }: Readonly<
   const [busy, setBusy] = useState<"upload" | "delete" | null>(null);
   const [error, setError] = useState<ErrorKind | null>(null);
   const [saved, setSaved] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+
+  // Cambiar de foto reinicia el plazo; al desmontar se limpia el temporizador.
+  useEffect(() => {
+    if (confirmingId === null) return;
+    const timer = setTimeout(() => setConfirmingId(null), CONFIRM_DELETE_MS);
+    return () => clearTimeout(timer);
+  }, [confirmingId]);
 
   if (!canEdit && photos.length === 0) return null;
 
   const shownError: ErrorKind | null = canEdit && !supported ? "insecure" : error;
   const canAdd = canAddPhoto(photos.length, canEdit) && supported && busy === null;
+  const confirmingIndex = photos.findIndex((photo) => photo.id === confirmingId);
+  const confirmText =
+    confirmingIndex >= 0 ? t("confirmDeleteLabel", { n: confirmingIndex + 1 }) : "";
 
   function fail(kind: ErrorKind) {
     setError(kind);
@@ -154,6 +179,16 @@ export function PhotosSection({ workOrderId, canEdit, initialPhotos }: Readonly<
       inFlight.current = false;
       setBusy(null);
     }
+  }
+
+  function onDeleteClick(photo: PhotoOut) {
+    if (inFlight.current || !canEdit) return;
+    if (confirmingId !== photo.id) {
+      setConfirmingId(photo.id);
+      return;
+    }
+    setConfirmingId(null);
+    void onDelete(photo);
   }
 
   async function onDelete(photo: PhotoOut) {
@@ -209,19 +244,35 @@ export function PhotosSection({ workOrderId, canEdit, initialPhotos }: Readonly<
                 className="h-24 w-24 rounded-md border border-line object-cover"
               />
               {canEdit && (
+                // Ancho de la columna: el botón no encoge al cambiar de texto y el segundo toque
+                // cae en el mismo sitio.
                 <button
                   type="button"
-                  aria-label={`${t("delete")} ${index + 1}`}
+                  aria-label={
+                    index === confirmingIndex ? confirmText : `${t("delete")} ${index + 1}`
+                  }
                   disabled={busy !== null}
-                  onClick={() => void onDelete(photo)}
-                  className="touch-target rounded-md border border-line px-3 text-body-sm disabled:opacity-60"
+                  onClick={() => onDeleteClick(photo)}
+                  onKeyDown={ignoreKeyRepeat}
+                  className={`touch-target self-stretch rounded-md px-3 text-body-sm disabled:opacity-60 ${
+                    index === confirmingIndex
+                      ? "border-2 border-ink font-semibold"
+                      : "border border-line"
+                  }`}
                 >
-                  {t("delete")}
+                  {index === confirmingIndex ? t("confirmDelete") : t("delete")}
                 </button>
               )}
             </li>
           ))}
         </ul>
+      )}
+
+      {/* Siempre en el DOM mientras se puede editar, para que el lector anuncie el cambio. */}
+      {canEdit && (
+        <p className="sr-only" aria-live="polite">
+          {confirmText}
+        </p>
       )}
 
       {canEdit && (

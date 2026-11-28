@@ -374,7 +374,7 @@
         "downloading": "Descargando…",
         "errors": {
           "not_found": "Esta orden no tiene un informe disponible.",
-          "integrity": "El informe guardado no supera la comprobación y no se puede descargar. Contacta con soporte.",
+          "integrity": "No se puede descargar el informe: el archivo guardado no ha pasado la comprobación. Reintentar no lo soluciona: anota el número de OT y avisa al equipo de Aeris.",
           "unavailable": "No podemos descargar el informe ahora. Inténtalo de nuevo en unos minutos.",
           "failed": "No hemos podido descargar el informe. Inténtalo de nuevo.",
           "offline": "Sin conexión. Para descargar el informe necesitas señal."
@@ -409,8 +409,8 @@
       },
       "errors": {
         "conflict": "La OT ha cambiado. Te mostramos su estado actual.",
-        "signature_integrity_error": "No se puede aprobar: la comprobación de la firma del cliente ha fallado y no se ha generado el informe. La orden sigue pendiente de aprobación. Contacta con soporte.",
-        "report_generation_failed": "No hemos podido generar el informe. La orden sigue pendiente de aprobación. Inténtalo de nuevo y, si vuelve a fallar, contacta con soporte.",
+        "signature_integrity_error": "No se puede aprobar la OT: la firma del cliente no ha pasado la comprobación. No se ha generado el informe. Reintentar no lo soluciona: anota el número de OT y avisa al equipo de Aeris.",
+        "report_generation_failed": "No se ha podido generar el informe y la OT sigue pendiente de aprobación. Espera unos minutos y vuelve a aprobarla. Si vuelve a fallar, anota el número de OT y avisa al equipo de Aeris.",
         "storage_unavailable": "No podemos leer las fotos o guardar el informe. La orden sigue pendiente de aprobación. Inténtalo de nuevo en unos minutos.",
         "report_busy": "Ahora mismo se están generando otros informes. La orden sigue pendiente de aprobación. Inténtalo de nuevo en un momento.",
         "approve_timeout": "La aprobación está tardando más de lo normal. Cargamos de nuevo la orden: comprueba su estado antes de volver a intentarlo."
@@ -521,6 +521,8 @@
     "limitReached": "Has llegado al máximo de fotos. Borra alguna para añadir otra.",
     "alt": "Foto {n}",
     "delete": "Borrar foto",
+    "confirmDelete": "¿Borrar?",
+    "confirmDeleteLabel": "¿Borrar? Pulsa otra vez para borrar la foto {n}",
     "deleting": "Borrando…",
     "errors": {
       "photos_missing": "Faltan fotos: tienes {count} de {required} mínimas.",
