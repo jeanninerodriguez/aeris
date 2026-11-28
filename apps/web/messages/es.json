@@ -121,8 +121,6 @@
     "home": "Volver al inicio"
   },
   "Manager": {
-    "title": "Panel",
-    "intro": "Hola, {name}.",
     "nav": {
       "label": "Secciones del panel",
       "dashboard": "Dashboard",
@@ -131,13 +129,39 @@
       "myWorkOrders": "Mis OT",
       "pending": "{count, plural, one {# pendiente de aprobación} other {# pendientes de aprobación}}"
     },
-    "customers": {
-      "title": "Clientes",
-      "description": "Consulta tus clientes, sus instalaciones y sus equipos."
-    },
-    "workOrders": {
-      "title": "Órdenes de trabajo",
-      "description": "Consulta todas las órdenes de la empresa, su estado y su técnico."
+    "dashboard": {
+      "greeting": "Hola, {name}",
+      "newWorkOrder": "+ Nueva OT",
+      "figures": {
+        "open": "OT abiertas",
+        "inProgress": "En ejecución",
+        "pendingApproval": "Pendientes de aprobación",
+        "unassigned": "Sin asignar"
+      },
+      "attention": {
+        "title": "Requiere tu atención",
+        "ready": "Lista para aprobar",
+        "overdue": "Atrasada · programada el {date}",
+        "empty": "Nada pendiente de revisar.",
+        "incomplete": "La lista puede estar incompleta. Consulta todas las OT."
+      },
+      "planning": {
+        "title": "Planificación de OT sin enviar",
+        "overdue": "Atrasadas",
+        "today": "Hoy",
+        "upcoming": "Próximas",
+        "undated": "Sin fecha: {count}",
+        "empty": "No hay OT sin enviar con fecha."
+      },
+      "technicians": {
+        "title": "OT por técnico",
+        "technician": "Técnico",
+        "assigned": "Asignadas",
+        "inProgress": "En ejecución",
+        "submitted": "Enviadas",
+        "empty": "No hay técnicos activos."
+      },
+      "tooMany": "Hay demasiadas OT para calcular este bloque."
     }
   },
   "Common": {

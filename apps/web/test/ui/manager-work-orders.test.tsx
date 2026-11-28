@@ -21,17 +21,6 @@ vi.mock("next/navigation", () => ({
   // El detalle incluye el formulario de asignar (parte 2), que usa el router.
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
 }));
-// El panel usa getTranslations (servidor): se resuelve con el catálogo real.
-vi.mock("next-intl/server", async () => {
-  const es = (await import("../../messages/es.json")).default as Record<string, unknown>;
-  return {
-    getTranslations: async (namespace: string) => (key: string) =>
-      `${namespace}.${key}`
-        .split(".")
-        .reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], es),
-  };
-});
-
 import ManagerLayout from "@/app/(app)/manager/layout";
 import { ManagerShell } from "@/components/manager/ManagerShell";
 import ManagerHome from "@/app/(app)/manager/page";
@@ -362,17 +351,19 @@ describe("acceso: solo gerente y administrador", () => {
     }
   });
 
-  test("el panel con el enlace «Órdenes de trabajo» da 404 al técnico", async () => {
+  test("el dashboard del panel da 404 al técnico", async () => {
     meReturns(["technician"]);
+    // Sin manejadores de datos: si la página pidiera algo antes de comprobar el rol, fallaría.
     await expect(ManagerHome()).rejects.toThrow("NOT_FOUND");
   });
 
-  test("gerente y administrador ven el enlace «Órdenes de trabajo» en el panel", async () => {
+  test("gerente y administrador ven el dashboard, con acceso a las órdenes de trabajo", async () => {
     for (const roles of [["manager"], ["admin"]] as MeResponse["roles"][]) {
       meReturns(roles);
+      mockApi({ items: [] });
       const { unmount } = renderIntl(await ManagerHome());
-      const link = screen.getByRole("link", { name: new RegExp(es.Manager.workOrders.title) });
-      expect(link.getAttribute("href")).toBe("/manager/work-orders");
+      const links = screen.getAllByRole("link", { name: new RegExp(es.Manager.dashboard.figures.open) });
+      expect(links[0]?.getAttribute("href")).toBe("/manager/work-orders");
       unmount();
     }
   });

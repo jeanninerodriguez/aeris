@@ -121,8 +121,6 @@
     "home": "Back to home"
   },
   "Manager": {
-    "title": "Dashboard",
-    "intro": "Hi, {name}.",
     "nav": {
       "label": "Dashboard sections",
       "dashboard": "Dashboard",
@@ -131,13 +129,39 @@
       "myWorkOrders": "My work orders",
       "pending": "{count} pending approval"
     },
-    "customers": {
-      "title": "Customers",
-      "description": "Browse your customers, their sites and their equipment."
-    },
-    "workOrders": {
-      "title": "Work orders",
-      "description": "See every work order in the company, its status and its technician."
+    "dashboard": {
+      "greeting": "Hi, {name}",
+      "newWorkOrder": "+ New work order",
+      "figures": {
+        "open": "Open work orders",
+        "inProgress": "In progress",
+        "pendingApproval": "Pending approval",
+        "unassigned": "Unassigned"
+      },
+      "attention": {
+        "title": "Needs your attention",
+        "ready": "Ready to approve",
+        "overdue": "Overdue · scheduled for {date}",
+        "empty": "Nothing waiting for review.",
+        "incomplete": "This list may be incomplete. See all work orders."
+      },
+      "planning": {
+        "title": "Planning: work orders not yet submitted",
+        "overdue": "Overdue",
+        "today": "Today",
+        "upcoming": "Upcoming",
+        "undated": "No date: {count}",
+        "empty": "No dated work orders waiting to be submitted."
+      },
+      "technicians": {
+        "title": "Work orders by technician",
+        "technician": "Technician",
+        "assigned": "Assigned",
+        "inProgress": "In progress",
+        "submitted": "Submitted",
+        "empty": "No active technicians."
+      },
+      "tooMany": "There are too many work orders to calculate this section."
     }
   },
   "Common": {

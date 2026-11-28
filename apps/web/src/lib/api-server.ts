@@ -17,6 +17,7 @@ import type { ListWorkOrdersApiV1WorkOrdersGetStatus, WorkOrderListItem } from "
 import { LOGIN_PATH } from "./access";
 import { errorOf } from "./create-response";
 import { actionForStatus, callWithUuid, requestInit } from "./api-request";
+import { DASHBOARD_STATUSES, type DashboardData, type DashboardStatus } from "./manager-dashboard";
 import { offsetFor, PAGE_SIZE } from "./pagination";
 import { SESSION_COOKIE } from "./session";
 
@@ -102,25 +103,48 @@ export async function getEquipmentOfInstallation(installationId: string) {
 export const MAX_PAGES_PER_STATUS = 10;
 export const MY_WORK_ORDER_STATUSES = ["assigned", "in_progress", "pending_approval"] as const;
 
-async function listStatus(status: (typeof MY_WORK_ORDER_STATUSES)[number], init: RequestInit) {
+// `total` es el de la última página recibida: exacto aunque la lista quede truncada.
+async function listStatus(status: DashboardStatus, init: RequestInit) {
   const items: WorkOrderListItem[] = [];
+  let total = 0;
   for (let pageIndex = 0; pageIndex < MAX_PAGES_PER_STATUS; pageIndex += 1) {
     const offset = pageIndex * CHILD_LIMIT;
     const res = await listWorkOrdersApiV1WorkOrdersGet({ status, limit: CHILD_LIMIT, offset }, init);
     if (res.status !== 200) return fail(res.status);
     items.push(...res.data.items);
-    if (res.data.items.length === 0 || offset + res.data.items.length >= res.data.total) {
-      return { items, truncated: false };
+    total = res.data.total;
+    if (res.data.items.length === 0 || offset + res.data.items.length >= total) {
+      return { items, total, truncated: false };
     }
   }
-  return { items, truncated: true };
+  return { items, total, truncated: true };
+}
+
+// Varios estados en paralelo con la misma sesión; el resultado va en el orden pedido.
+async function listStatuses(statuses: readonly DashboardStatus[]) {
+  const init = await authedInit();
+  return Promise.all(statuses.map((status) => listStatus(status, init)));
 }
 
 export async function getMyWorkOrders(userId: string) {
-  const init = await authedInit();
-  const results = await Promise.all(MY_WORK_ORDER_STATUSES.map((status) => listStatus(status, init)));
+  const results = await listStatuses(MY_WORK_ORDER_STATUSES);
   return {
     items: results.flatMap((r) => r.items).filter((item) => item.assigned_technician_id === userId),
+    truncated: results.some((r) => r.truncated),
+  };
+}
+
+// Dashboard del gerente: las OT abiertas de la empresa (sin finalizadas ni canceladas). Si falla
+// cualquier estado, lanza: nunca se pintan ceros que no son ciertos. Las filas pueden repetirse si
+// una OT cambia de estado entre peticiones; las quita buildDashboard.
+export async function getDashboardWorkOrders(): Promise<DashboardData> {
+  const results = await listStatuses(DASHBOARD_STATUSES);
+  const totals = Object.fromEntries(
+    DASHBOARD_STATUSES.map((status, index) => [status, results[index]!.total]),
+  ) as DashboardData["totals"];
+  return {
+    items: results.flatMap((r) => r.items),
+    totals,
     truncated: results.some((r) => r.truncated),
   };
 }

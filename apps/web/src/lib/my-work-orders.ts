@@ -58,7 +58,8 @@ export function shortDateLabel(scheduledDate: string | null, today: string): Sho
 // D195: Hoy → Atrasadas → Próximas → Sin fecha. Sin ordenar por criticidad dentro del grupo (E4).
 const GROUP_ORDER: readonly WorkOrderGroupKey[] = ["today", "overdue", "upcoming", "undated"];
 
-function groupKeyFor(scheduledDate: string | null, today: string): WorkOrderGroupKey {
+// Reparto de una fecha programada respecto al «hoy» de Madrid. Lo usa también el dashboard del gerente.
+export function groupKeyFor(scheduledDate: string | null, today: string): WorkOrderGroupKey {
   if (scheduledDate === null || !DATE_RE.test(scheduledDate)) return "undated";
   // Fechas ISO sin hora: la comparación de texto es la comparación de fechas.
   if (scheduledDate < today) return "overdue";

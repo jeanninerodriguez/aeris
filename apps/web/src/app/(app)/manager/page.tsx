@@ -1,35 +1,21 @@
-import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { ManagerDashboard } from "@/components/manager/dashboard/ManagerDashboard";
+import { getDashboardWorkOrders, getTechnicians } from "@/lib/api-server";
+import { buildDashboard } from "@/lib/manager-dashboard";
 import { requireArea } from "@/lib/session";
 
+export const dynamic = "force-dynamic";
+
 export default async function ManagerHome() {
+  // El rol se comprueba antes de pedir ningún dato de la empresa.
   const session = await requireArea("manager");
-  const t = await getTranslations("Manager");
+  const [data, technicians] = await Promise.all([getDashboardWorkOrders(), getTechnicians()]);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 md:px-8">
-      <h1 className="font-heading text-3xl font-bold md:text-4xl">{t("title")}</h1>
-      <p className="mt-2 text-body-sm text-ink-muted">{t("intro", { name: session.user.name })}</p>
-      <ul className="mt-6 space-y-3">
-        <li>
-          <Link
-            href="/manager/work-orders"
-            className="touch-target block rounded-lg border border-line bg-surface-raised p-4 hover:border-border-control"
-          >
-            <span className="block font-semibold">{t("workOrders.title")}</span>
-            <span className="block text-body-sm text-ink-muted">{t("workOrders.description")}</span>
-          </Link>
-        </li>
-        <li>
-          <Link
-            href="/manager/customers"
-            className="touch-target block rounded-lg border border-line bg-surface-raised p-4 hover:border-border-control"
-          >
-            <span className="block font-semibold">{t("customers.title")}</span>
-            <span className="block text-body-sm text-ink-muted">{t("customers.description")}</span>
-          </Link>
-        </li>
-      </ul>
-    </main>
+    <ManagerDashboard
+      userName={session.user.name}
+      tenantName={session.tenant.name}
+      dashboard={buildDashboard(data, technicians, new Date())}
+      technicians={technicians}
+    />
   );
 }

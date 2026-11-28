@@ -93,3 +93,19 @@ export function WrenchIcon() {
     </Icon>
   );
 }
+
+export function ChevronRightIcon() {
+  return (
+    <Icon>
+      <path d="m6 3.5 4.5 4.5L6 12.5" />
+    </Icon>
+  );
+}
+
+export function WarningIcon() {
+  return (
+    <Icon>
+      <path d="M8 2.25 14.5 13.5h-13L8 2.25ZM8 6.5v3M8 11.5v.01" />
+    </Icon>
+  );
+}

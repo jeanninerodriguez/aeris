@@ -287,10 +287,17 @@ describe("catálogos del menú", () => {
   });
 
   test("en.json: Manager.* ya no está en español", () => {
-    expect(catalogs.en.Manager.customers.title).toBe("Customers");
-    expect(catalogs.en.Manager.customers.description).not.toBe(catalogs.es.Manager.customers.description);
-    expect(catalogs.en.Manager.title).not.toBe(catalogs.es.Manager.title);
+    expect(catalogs.en.Manager.dashboard.figures.open).toBe("Open work orders");
+    // Ningún texto del dashboard se ha quedado sin traducir.
+    const leaves = (node: object, prefix = ""): [string, string][] =>
+      Object.entries(node).flatMap(([key, value]) =>
+        typeof value === "string" ? [[`${prefix}${key}`, value]] : leaves(value as object, `${prefix}${key}.`),
+      );
+    const spanish = new Map(leaves(catalogs.es.Manager.dashboard));
+    const english = leaves(catalogs.en.Manager.dashboard);
+    expect(english.length).toBeGreaterThan(0);
+    for (const [key, value] of english) expect(value, key).not.toBe(spanish.get(key));
     const values = JSON.stringify(catalogs.en.Manager);
-    expect(values).not.toMatch(/Consulta|Clientes|Panel|Hola|instalaciones|equipos\b/);
+    expect(values).not.toMatch(/Consulta|Clientes|Panel|Hola|instalaciones|equipos\b|Técnico|Atrasad|Planificación|\bOT\b/);
   });
 });

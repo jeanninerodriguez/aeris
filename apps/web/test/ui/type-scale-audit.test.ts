@@ -44,3 +44,39 @@ describe("tamaños mínimos reales (px)", () => {
     expect(sizeOf(file, anchor)).toBeGreaterThanOrEqual(min);
   });
 });
+
+// Dashboard del gerente (B1). Aquí el token tiene que estar escrito en la línea: sin él no se da por
+// bueno el 16 px heredado.
+const DASHBOARD = "components/manager/dashboard/";
+function declaredSize(file: string, anchor: string): number {
+  const line = source(file)
+    .split("\n")
+    .find((l) => l.includes(anchor));
+  if (!line) throw new Error(`${anchor} no está en ${file}`);
+  const match = /\btext-(?:(label|caption|body-sm|body)\b|\[(\d+)px\])/.exec(line);
+  if (!match) throw new Error(`${anchor} sin tamaño declarado en ${file}`);
+  return match[2] ? Number(match[2]) : px(match[1]!);
+}
+
+const DASHBOARD_CHECKS: ReadonlyArray<[string, string, string, number]> = [
+  ["empresa y fecha", "components/manager/PageHeader.tsx", "{subtitle}", 16],
+  ["etiqueta de cifra", `${DASHBOARD}SummaryCards.tsx`, "{t(figure.key)}", 12],
+  ["cifra", `${DASHBOARD}SummaryCards.tsx`, "{format.number(figures[figure.key])}", 28],
+  ["fila de atención", `${DASHBOARD}AttentionList.tsx`, "data-row-text", 14],
+  ["atención vacía", `${DASHBOARD}AttentionList.tsx`, "{t(\"empty\")}", 14],
+  ["lista incompleta", `${DASHBOARD}AttentionList.tsx`, "bg-estado-aviso-fondo", 14],
+  ["leyenda de la barra", `${DASHBOARD}PlanningBar.tsx`, "data-planning-legend", 14],
+  ["barra vacía", `${DASHBOARD}PlanningBar.tsx`, "{t(\"empty\")}", 14],
+  ["sin fecha", `${DASHBOARD}PlanningBar.tsx`, "{t(\"undated\"", 14],
+  ["cabecera de la tabla", `${DASHBOARD}TechnicianTable.tsx`, "const HEAD", 12],
+  ["nombre del técnico", `${DASHBOARD}TechnicianTable.tsx`, "const NAME", 14],
+  ["cifra de la tabla", `${DASHBOARD}TechnicianTable.tsx`, "const CELL", 14],
+  ["sin técnicos", `${DASHBOARD}TechnicianTable.tsx`, "{t(\"empty\")}", 14],
+  ["aviso de bloque no calculable", `${DASHBOARD}TooManyNotice.tsx`, "data-notice", 14],
+];
+
+describe("tamaños mínimos del dashboard (px)", () => {
+  test.each(DASHBOARD_CHECKS)("%s ≥ mínimo", (_name, file, anchor, min) => {
+    expect(declaredSize(file, anchor)).toBeGreaterThanOrEqual(min);
+  });
+});
