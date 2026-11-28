@@ -39,6 +39,7 @@ next-env.d.ts
 
 # Sistema
 .DS_Store
+*:Zone.Identifier
 
 # Prototipo PWA offline (datos recibidos y dependencias propias)
 prototypes/pwa-offline/.data/

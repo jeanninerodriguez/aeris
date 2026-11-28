@@ -71,8 +71,9 @@ del navegador al almacenamiento; la URL firmada llegará con el offline (E4).
 
 - Las OT firmadas antes de S6 sin fotos no pueden enviarse ni aprobarse hasta que se abra el bloque
   `photos` con una subsanación; en desarrollo se regeneran los datos de demo.
-- El PDF (E6) debe reencodear las fotos antes de incrustarlas: este validador no garantiza que los
-  datos de imagen sean decodificables.
+- Este validador no garantiza que los datos de imagen sean decodificables. Por eso, **desde S8 el
+  PDF recodifica las fotos antes de incrustarlas** (M2: Pillow con tope de 16 000 000 de píxeles;
+  ADR 0011). La subida sigue sin usar Pillow.
 - Un objeto puede quedar huérfano si fallan a la vez el commit o el borrado y el almacenamiento;
   solo se registra en el log. Pendiente: limpieza periódica de huérfanos.
 - Pendiente (paso 4): pantalla de fotos del técnico y resumen del gerente; el proxy web debe

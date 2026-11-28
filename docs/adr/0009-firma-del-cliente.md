@@ -59,7 +59,7 @@ instantánea; ese paso llega en E4 con el offline, y hasta entonces la construye
    `IDAT`, `IEND`, `sRGB`, `gAMA`, `pHYs` y `cHRM`; cualquier otro (texto, EXIF, `eXIf`…) se
    rechaza. Todo fallo es el mismo `422 invalid_signature_image`, sin detallar la causa.
    Límite conocido: no se valida la longitud de los datos por tipo de bloque ni el orden de `PLTE`;
-   el PDF (E6) debe reencodear la imagen antes de incrustarla.
+   por eso el PDF recodifica la imagen antes de incrustarla (hecho en S8, ADR 0011).
 7. **Nombre y cargo del firmante:** de 1 a 120 caracteres, recortados. Se rechazan NUL y surrogates
    sueltos con 422 (si no, serían un 500 en el driver). La API aplica el mismo recorte que el CHECK.
 8. **Firma conservada tras `request-fix`.** No se pide firma nueva (Definición §10). La firma no se
@@ -92,8 +92,9 @@ instantánea; ese paso llega en E4 con el offline, y hasta entonces la construye
     escapados), recalcula el hash de la instantánea (`snapshot_hash_mismatch`) y el del PNG
     (`png_hash_mismatch`), comprueba que el PNG declarado en la instantánea coincida
     (`png_hash_in_snapshot_mismatch`) y que cada UUID sea canónico, en minúsculas y con guiones
-    (`uuid_not_canonical`). Las comparaciones de hash son en tiempo constante. **Hoy nadie la
-    llama desde la API**: está lista y probada, pero sin cablear (ver Pendientes).
+    (`uuid_not_canonical`). Las comparaciones de hash son en tiempo constante. **Desde S8 la usa el
+    informe:** al aprobar, antes de leer ninguna foto; si falla, 409 `signature_integrity_error`
+    (ADR 0011).
 11. **`aeris_owner` conserva UPDATE y DELETE** como propietario de la tabla. Es una limitación
     asumida: «solo inserción» se garantiza frente a la aplicación (`aeris_app`), no frente al
     propietario. Mitigaciones: las claves foráneas `RESTRICT` impiden borrar la OT o el técnico
@@ -116,13 +117,15 @@ instantánea; ese paso llega en E4 con el offline, y hasta entonces la construye
 ## Consecuencias
 
 - La integridad no depende solo de la aplicación: la BD rechaza hashes que no correspondan.
-- El tope de 200 KB y la lista cerrada de bloques reducen la superficie de la imagen. No hay
-  descompresión en el servidor, así que no hay riesgo de bombas de descompresión.
+- El tope de 200 KB y la lista cerrada de bloques reducen la superficie de la imagen. Al firmar no
+  hay descompresión en el servidor; al generar el informe sí se decodifica, con tope de píxeles
+  (ADR 0011).
 - Desde S6 la instantánea incluye el SHA-256 de cada foto (ADR 0010). Las firmas anteriores
   llevan `photos: []` y siguen verificando, pero no protegen fotos.
 - La firma V0 requiere conexión.
 - Una vez corregido un parte tras `request-fix`, la instantánea guardada ya no describe el parte
-  actual; el PDF mostrará los cambios posteriores cuando exista `wo_post_sign_change` (E6).
+  actual. Desde S8 el PDF avisa de que hay cambios posteriores a la firma (ADR 0011); el detalle de
+  esos cambios llegará con `wo_post_sign_change` (E6).
 
 **Pruebas que lo respaldan** (`apps/api/tests/`):
 
@@ -154,8 +157,11 @@ instantánea; ese paso llega en E4 con el offline, y hasta entonces la construye
   ADR 0002 y puede exigir `snapshot_version = 2` y una migración.
 - **[HECHO en S6] Fotos en la instantánea.** `photos` lleva id, SHA-256 y hora de captura de cada
   foto (ADR 0010). Firmar exige al menos 3 fotos.
-- **[PENDIENTE] `wo_post_sign_change`.** Registro de cambios tras la firma; aún no existe en el
-  modelo.
-- **[PENDIENTE] Cablear `verify_stored_signature`** en el informe (E6) o en una comprobación
-  periódica.
-- **[PENDIENTE] Instantánea desactualizada tras la corrección** (aplazada a E6, PDF).
+- **[PENDIENTE] `wo_post_sign_change`** (E6). Registro de cambios tras la firma; aún no existe en
+  el modelo.
+- **[HECHO en S8] `verify_stored_signature` en el informe.** No hay una comprobación periódica.
+- **[HECHO en S8] Aviso de instantánea desactualizada tras la corrección:** el PDF indica que hay
+  cambios posteriores a la firma (ADR 0011).
+- **[PENDIENTE] Foto perdida tras la firma.** Una OT firmada no se puede aprobar si falta en Garage
+  el objeto de una de sus fotos (detalle en el ADR 0003).
+- **[PENDIENTE] Escanear la imagen Docker** de la API (ADR 0003).

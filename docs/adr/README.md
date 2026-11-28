@@ -13,3 +13,5 @@ Una página por decisión técnica relevante. Se parte de [`0000-plantilla.md`](
 | 0007 | Hosting y servicios (reservado; antes de E8) | Prevista | T15 |
 | [0008](0008-lectura-en-servidor-y-post-por-proxy.md) | Lectura en servidor y POST por el proxy (web, V0) | Aceptada (provisional, revisión en E4) | S4 |
 | [0009](0009-firma-del-cliente.md) | Firma del cliente: firma electrónica simple con instantánea con hash (V0) | Aceptada (con pendientes) | S7 |
+| [0010](0010-fotos-de-la-ot.md) | Fotos de la OT (V0) | Aceptada (backend; falta el frontend) | S6 |
+| [0011](0011-informe-pdf-al-aprobar.md) | Informe de intervención en PDF al aprobar (V0) | Aceptada (con pendientes) | S8 |

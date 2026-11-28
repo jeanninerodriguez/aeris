@@ -11,6 +11,9 @@ El Informe de intervención es un PDF A4 con cabecera de marca, mediciones, chec
 al cliente por email. Restricciones: CLAUDE.md §4 (WeasyPrint + Jinja2, en segundo plano) y §7 regla
 12 (nada de URL, host o credencial en el código; correo por SMTP estándar sin SDK de proveedor).
 
+**V0:** el informe se genera de forma síncrona al aprobar, según el
+[ADR 0011](0011-informe-pdf-al-aprobar.md). El segundo plano queda para E6.
+
 ## Decisión
 
 - **WeasyPrint con plantillas Jinja2 y `autoescape` activado** (también en el CSS), dentro de un
@@ -70,7 +73,15 @@ caché de fuentes vacía; «Repetida» es la mejor de las siguientes. Memoria: p
   MB (+37 %). Opciones para E6, sin elegir: fotos reducidas solo para el PDF, enlace de descarga en
   lugar de adjunto, o tope de fotos por informe.
 - **[PENDIENTE] Generación en segundo plano** sin bloquear la API (trasladada a E6; requiere la API
-  real).
+  real). En V0 es síncrona (ADR 0011).
+- **[PENDIENTE] Un objeto de foto borrado en Garage bloquea la aprobación.** Al generar el informe
+  se leen todas las fotos de la OT; si falta un objeto, `approve` da 503 `storage_unavailable`, la
+  OT no cambia y reintentar no lo arregla. Es distinto de una foto con los bytes alterados, que sale
+  como «Imagen no disponible» y no impide aprobar. Posible salida, **no probada**: pedir una
+  subsanación con el bloque `photos` para que el técnico borre esa foto y suba otra; el informe
+  llevaría el aviso de cambios tras la firma.
+- **[PENDIENTE] Escanear la imagen Docker** de la API, que incluye las librerías de sistema de
+  WeasyPrint (Pango y HarfBuzz). El CI no tiene ningún paso de escaneo de imágenes.
 - **[PENDIENTE] Tiempos en el servidor real.** Los de arriba son de una máquina de 24 CPU; no se ha
   medido con límites de CPU.
 - **[PENDIENTE] SMTP con TLS y proveedor real**, sin probar; SPF, DKIM y DMARC con dominio propio.

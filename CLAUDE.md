@@ -68,7 +68,7 @@ registro autoservicio, otros idiomas. Lista completa: Maestro, secciones 9 y 13.
 | Backend | Python + FastAPI + Pydantic v2; SQLAlchemy 2 + Alembic |
 | Base de datos | PostgreSQL gestionado en la UE, `tenant_id` + Row-Level Security |
 | Archivos | Almacenamiento de objetos compatible S3 en la UE, URLs firmadas; Garage v2.5.0 en local (ADR 0005, D71) |
-| PDF | WeasyPrint + Jinja2, en segundo plano |
+| PDF | WeasyPrint + Jinja2, en segundo plano (V0: síncrono, ADR 0011) |
 | Trabajos | Tabla de trabajos en PostgreSQL o BackgroundTasks; Redis solo si el volumen lo justifica |
 | Tests | pytest, httpx, testcontainers, factory_boy; Vitest, Testing Library, MSW; Playwright |
 | CI/CD | GitHub Actions |
@@ -117,6 +117,9 @@ existan en el repositorio. Todos los comandos de infraestructura se lanzan desde
 
 Siempre con `--env-file .env -f infra/docker-compose.yml`: sin `--env-file`, Compose no encuentra el
 `.env` de la raíz y un `up` recrearía los contenedores con variables vacías.
+
+Antes de probar fotos o aprobaciones, comprueba con `docker ps` que Garage está en marcha
+(`aeris-garage-1`, «healthy»).
 
 ```bash
 cd ~/aeris
@@ -170,6 +173,10 @@ uv run pytest tests/test_tenant_isolation.py tests/test_tenancy_http.py   # aisl
 Los tests de migraciones y aislamiento usan testcontainers (necesitan Docker en marcha) y no tocan
 la base de desarrollo.
 
+> **Después de cada commit o pull con migración:** `uv run alembic upgrade head` en `apps/api`. Los
+> tests usan testcontainers y no detectan una BD de desarrollo sin migrar. Los agentes necesitan el
+> OK de la fundadora para ejecutarlo (sección 13).
+>
 > **Regla:** una migración ya aplicada no se edita. Cualquier cambio va en una migración nueva.
 > `alembic downgrade base` solo en desarrollo.
 >
@@ -200,6 +207,21 @@ manejador falla el test.
 Si `localhost:3000` muestra páginas raras (restos del prototipo), quita el Service Worker antiguo:
 DevTools (F12) → Application → Service Workers → Unregister, y en Storage → «Clear site data».
 
+### Túnel HTTPS (stack)
+
+Para probar en el móvil, solo con datos ficticios. Detalle del stack en `infra/README.md`.
+
+- Antes de empezar (y antes de levantar el stack), el puerto 3000 debe estar libre: el comando
+  `ss` no debe listar nada.
+- El túnel va siempre contra el stack, nunca contra `next dev`.
+- Con el stack en el puerto 8000, no arranques `uvicorn` a mano.
+
+```bash
+ss -ltnp | grep ':3000'    # antes de empezar: sin salida
+# levantar el stack (api y web, comandos de «Infraestructura») y después:
+~/.local/bin/cloudflared tunnel --url http://localhost:3000 2>&1 | tee /tmp/tunel.log   # Ctrl+C para parar
+```
+
 ### Cliente de la API (`packages/api-client`)
 
 Se regenera cada vez que cambia un modelo o un endpoint de la API. No arranca servidores ni usa la BD.
@@ -225,6 +247,7 @@ uv run pytest                                         # tests de la API
 cd ~/aeris
 pnpm --filter @aeris/web typecheck && pnpm --filter @aeris/web lint && pnpm --filter @aeris/web test
 pnpm --filter @aeris/api-client typecheck             # si se ha tocado el cliente generado
+pnpm --filter @aeris/tokens test                      # si la tarea toca assets o colores
 git status && git diff                                # revisar qué cambia (solo lectura)
 ```
 
