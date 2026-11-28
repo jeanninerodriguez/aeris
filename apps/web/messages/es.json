@@ -28,9 +28,7 @@
   },
   "Header": {
     "language": {
-      "legend": "Idioma",
-      "es": "Español",
-      "en": "Inglés"
+      "legend": "Idioma"
     },
     "theme": {
       "legend": "Tema",
@@ -104,6 +102,10 @@
       "manager": "Panel",
       "technician": "Mis OT"
     },
+    "logoLink": {
+      "manager": "Ir al panel",
+      "technician": "Ir a Mis OT"
+    },
     "people": "Personas",
     "logout": "Cerrar sesión",
     "loggingOut": "Cerrando…",
@@ -131,11 +133,10 @@
     },
     "dashboard": {
       "greeting": "Hola, {name}",
-      "newWorkOrder": "+ Nueva OT",
       "figures": {
         "open": "OT abiertas",
         "inProgress": "En ejecución",
-        "pendingApproval": "Pendientes de aprobación",
+        "pendingApproval": "Por aprobar",
         "unassigned": "Sin asignar"
       },
       "attention": {

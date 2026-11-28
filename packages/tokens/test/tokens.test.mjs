@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { compute } from "../scripts/contrast.mjs";
+import { compute, ratio } from "../scripts/contrast.mjs";
 
 const read = (f) => readFileSync(fileURLToPath(new URL(`../${f}`, import.meta.url)), "utf8");
 const json = JSON.parse(read("tokens.json"));
@@ -46,13 +46,38 @@ test("tema oscuro del CSS (media y data-theme) = JSON", () => {
   }
 });
 
-test("--sidebar-border: único en los dos temas, igual que el JSON y que --line oscuro", () => {
+test("--sidebar-border: único en los dos temas, igual que el JSON (#334155 sobre carbon)", () => {
   const root = declarations(":root {");
   assert.equal(root["sidebar-border"], json.sidebar.border);
-  assert.equal(json.sidebar.border, json.themes.dark.line);
+  assert.equal(json.sidebar.border, "#334155");
   for (const selector of [':root:not([data-theme="light"]) {', ':root[data-theme="dark"] {']) {
     assert.ok(!("sidebar-border" in declarations(selector)), selector);
   }
+});
+
+// Excepción aprobada por la fundadora (28/11/2026): fondo y línea propios del tema oscuro.
+test("tema oscuro: surface más oscuro que carbon, surface-raised más claro que surface y line nuevo", () => {
+  const { dark } = json.themes;
+  // El contraste con el negro crece con la luminancia: sirve para ordenar dos colores.
+  const lightness = (hex) => ratio(hex, "#000000");
+  assert.equal(dark.surface, "#0F172A");
+  assert.ok(lightness(dark.surface) < lightness(json.brand.carbon), "surface < carbon");
+  assert.equal(dark["surface-raised"], "#273449");
+  assert.ok(lightness(dark["surface-raised"]) > lightness(dark.surface), "surface-raised > surface");
+  assert.equal(dark.line, "#475569");
+  for (const selector of [':root:not([data-theme="light"]) {', ':root[data-theme="dark"] {']) {
+    const block = declarations(selector);
+    assert.equal(block.surface, "#0F172A", selector);
+    assert.equal(block.line, "#475569", selector);
+  }
+});
+
+test("el tema claro no cambia", () => {
+  const { light } = json.themes;
+  assert.deepEqual(
+    [light.surface, light["surface-raised"], light.line],
+    ["#F8FAFC", "#FFFFFF", "#E2E8F0"],
+  );
 });
 
 test("el media query oscuro respeta data-theme=light", () => {

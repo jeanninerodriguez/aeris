@@ -151,14 +151,18 @@ describe("WorkOrderCard", () => {
 });
 
 describe("número de OT en la app del técnico", () => {
-  test("catálogos: «OT {number}» en español y «WO {number}» en inglés", () => {
+  test("catálogos: la sigla es «OT {number}» en los dos idiomas", () => {
     expect((es.WorkOrders as Record<string, unknown>).number).toBe("OT {number}");
-    expect((catalogs.en.WorkOrders as Record<string, unknown>).number).toBe("WO {number}");
+    expect((catalogs.en.WorkOrders as Record<string, unknown>).number).toBe("OT {number}");
+    // Ningún texto visible usa la sigla «WO»; los nombres completos siguen traducidos.
+    for (const catalog of [es, catalogs.en]) expect(JSON.stringify(catalog)).not.toMatch(/\bWO\b/);
+    expect(catalogs.en.WorkOrders.manager.title).toBe("Work orders");
+    expect(catalogs.en.WorkOrders.manager.newWorkOrder).toBe("New work order");
   });
 
   test.each([
     ["es", "OT"],
-    ["en", "WO"],
+    ["en", "OT"],
   ] as const)("tarjeta (%s): arriba, 14 px, ink-muted y cifras tabulares", (locale, prefix) => {
     renderIntl(<WorkOrderCard workOrder={makeItem({ id: NUMBERED_ID })} today={TODAY} />, locale);
     const link = screen.getByRole("link");

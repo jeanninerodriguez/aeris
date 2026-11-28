@@ -11,7 +11,8 @@ const ICONS: Record<Theme, () => React.JSX.Element> = {
   dark: MoonIcon,
 };
 
-// Selector de tema del menú de usuario: las tres opciones, con icono y texto.
+// Selector de tema del menú de usuario: las tres opciones en una fila, solo con icono (el nombre va en
+// aria-label y en el tooltip).
 export async function ThemeSwitcher() {
   const t = await getTranslations("Header.theme");
   const current = await getCurrentTheme();
@@ -22,9 +23,10 @@ export async function ThemeSwitcher() {
       legend={t("legend")}
       current={current}
       action={setTheme}
+      inline
       options={themes.map((theme) => {
         const Icon = ICONS[theme];
-        return { value: theme, label: t(theme), icon: <Icon /> };
+        return { value: theme, label: t(theme), icon: <Icon />, iconOnly: true };
       })}
     />
   );

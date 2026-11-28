@@ -48,6 +48,14 @@ Tailwind. `test/naranja.test.mjs` falla si `brand-naranja` o `#F97316` aparecen 
 archivo de `apps/` o `packages/` fuera de este paquete (`tokens.css`, `tokens.json`, este README y
 `test/`).
 
+### Excepción en el tema oscuro
+
+Aprobada por la fundadora el 28/11/2026: `surface` oscuro es **#0F172A** y `line` oscuro es
+**#475569**. Es una excepción a «un solo oscuro: `carbon`» y «no uses otros azules» del Manual de
+marca v1.3. `carbon` (#1E293B) se mantiene en el menú lateral del panel (con `--sidebar-border`
+#334155), en la tarjeta del login en oscuro (el logo B lleva ese fondo incrustado) y en
+`on-action`. `surface-raised` sigue en #273449. El tema claro no cambia.
+
 ## Comandos
 
 ```bash
@@ -83,11 +91,11 @@ Resultado: 32 pares, ninguno falla. Confirma los datos del Manual: `ink`/`surfac
 | Claro | `focus-ring` / `surface-raised` | Anillo de foco en tarjeta (no texto) | #0369A1 sobre #FFFFFF | 3,00:1 | 5,93:1 | Cumple |
 | Claro | `border-control` / `surface` | Borde de control (no texto) | #64748B sobre #F8FAFC | 3,00:1 | 4,54:1 | Cumple |
 | Claro | `border-control` / `surface-raised` | Borde de control en tarjeta (no texto) | #64748B sobre #FFFFFF | 3,00:1 | 4,75:1 | Cumple |
-| Oscuro | `ink` / `surface` | Texto corrido | #F8FAFC sobre #1E293B | 4,50:1 | 13,98:1 | Cumple |
+| Oscuro | `ink` / `surface` | Texto corrido | #F8FAFC sobre #0F172A | 4,50:1 | 17,06:1 | Cumple |
 | Oscuro | `ink` / `surface-raised` | Texto en tarjeta | #F8FAFC sobre #273449 | 4,50:1 | 11,99:1 | Cumple |
-| Oscuro | `ink-muted` / `surface` | Texto secundario | #CBD5E1 sobre #1E293B | 4,50:1 | 9,85:1 | Cumple |
+| Oscuro | `ink-muted` / `surface` | Texto secundario | #CBD5E1 sobre #0F172A | 4,50:1 | 12,02:1 | Cumple |
 | Oscuro | `ink-muted` / `surface-raised` | Texto secundario en tarjeta | #CBD5E1 sobre #273449 | 4,50:1 | 8,45:1 | Cumple |
-| Oscuro | `link` / `surface` | Enlace | #38BDF8 sobre #1E293B | 4,50:1 | 6,82:1 | Cumple |
+| Oscuro | `link` / `surface` | Enlace | #38BDF8 sobre #0F172A | 4,50:1 | 8,33:1 | Cumple |
 | Oscuro | `link` / `surface-raised` | Enlace en tarjeta | #38BDF8 sobre #273449 | 4,50:1 | 5,85:1 | Cumple |
 | Oscuro | `on-action` / `action` | Texto de botón principal | #1E293B sobre #38BDF8 | 4,50:1 | 6,82:1 | Cumple |
 | Oscuro | `estado-ok` / `estado-ok-fondo` | Etiqueta OK | #6EE7B7 sobre #064E3B | 4,50:1 | 6,37:1 | Cumple |
@@ -95,9 +103,9 @@ Resultado: 32 pares, ninguno falla. Confirma los datos del Manual: `ink`/`surfac
 | Oscuro | `estado-alerta` / `estado-alerta-fondo` | Etiqueta alerta | #FCA5A5 sobre #450A0A | 4,50:1 | 8,50:1 | Cumple |
 | Oscuro | `estado-info` / `estado-info-fondo` | Etiqueta info | #7DD3FC sobre #0C2A3D | 4,50:1 | 8,90:1 | Cumple |
 | Oscuro | `estado-neutro` / `estado-neutro-fondo` | Etiqueta neutro | #CBD5E1 sobre #334155 | 4,50:1 | 6,97:1 | Cumple |
-| Oscuro | `focus-ring` / `surface` | Anillo de foco (no texto) | #38BDF8 sobre #1E293B | 3,00:1 | 6,82:1 | Cumple |
+| Oscuro | `focus-ring` / `surface` | Anillo de foco (no texto) | #38BDF8 sobre #0F172A | 3,00:1 | 8,33:1 | Cumple |
 | Oscuro | `focus-ring` / `surface-raised` | Anillo de foco en tarjeta (no texto) | #38BDF8 sobre #273449 | 3,00:1 | 5,85:1 | Cumple |
-| Oscuro | `border-control` / `surface` | Borde de control (no texto) | #94A3B8 sobre #1E293B | 3,00:1 | 5,70:1 | Cumple |
+| Oscuro | `border-control` / `surface` | Borde de control (no texto) | #94A3B8 sobre #0F172A | 3,00:1 | 6,96:1 | Cumple |
 | Oscuro | `border-control` / `surface-raised` | Borde de control en tarjeta (no texto) | #94A3B8 sobre #273449 | 3,00:1 | 4,89:1 | Cumple |
 
 ## Diferencias Manual v1.3 / prototipo v10
@@ -112,8 +120,9 @@ valor a unos pocos. Para el resto se usa **provisionalmente el valor del prototi
    - Tema claro: `surface` (#F8FAFC, el Manual dice «`hielo` en claro»), `ink` (#1E293B,
      «`carbon`»), `surface-raised` (#FFFFFF), `ink-muted` (#475569), `line` (#E2E8F0),
      `border-control` (#64748B), `link`, `action` y `focus-ring` (#0369A1), `on-action` (#FFFFFF).
-   - Tema oscuro: `surface` (#1E293B), `ink` (#F8FAFC), `ink-muted` (#CBD5E1), `line` (#334155),
-     `border-control` (#94A3B8), `link`, `action` y `focus-ring` (#38BDF8), `on-action` (#1E293B).
+   - Tema oscuro: `ink` (#F8FAFC), `ink-muted` (#CBD5E1), `border-control` (#94A3B8), `link`,
+     `action` y `focus-ring` (#38BDF8), `on-action` (#1E293B). `surface` y `line` ya no son los
+     del prototipo (ver «Excepción en el tema oscuro»).
      Coinciden con el Manual: `surface-raised` oscuro #273449 y que los enlaces y botones sobre
      oscuro usan `cian-claro`.
    - `estado-ok`, `-aviso`, `-alerta`, `-info`, `-neutro` y sus `-fondo`, en ambos temas. El Manual

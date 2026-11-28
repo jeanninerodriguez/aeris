@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { BrandHomeLink } from "./BrandHomeLink";
 import { BrandIcon } from "./BrandIcon";
 
 type TechnicianHeaderProps = {
@@ -13,7 +14,7 @@ type TechnicianHeaderProps = {
   showManagerLink?: boolean;
 };
 
-// Cabecera de la PWA del técnico: 56 px, icono de marca de 32 px y empresa a la izquierda, menú de
+// Cabecera de la PWA del técnico: 56 px, icono de marca de 32 px (enlace al inicio de la zona) y empresa a la izquierda, menú de
 // usuario a la derecha. Sin «Mis OT» ni «Cerrar sesión» sueltos (el cierre vive en el menú).
 export function TechnicianHeader({ area, tenantName, menu, showManagerLink = false }: Readonly<TechnicianHeaderProps>) {
   const t = useTranslations("Shell");
@@ -23,7 +24,10 @@ export function TechnicianHeader({ area, tenantName, menu, showManagerLink = fal
     <header className="border-b border-line bg-surface-raised pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:px-8">
       <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <BrandIcon />
+          {/* El margen negativo compensa la zona táctil de 44 px: el icono de 32 px no se desplaza. */}
+          <BrandHomeLink area={area} className="-mx-1.5">
+            <BrandIcon />
+          </BrandHomeLink>
           {tenantName && <span className="truncate text-body font-semibold">{tenantName}</span>}
         </div>
         <div className="flex shrink-0 items-center gap-3">

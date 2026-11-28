@@ -2,8 +2,8 @@ import { screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { catalogs, renderIntl } from "./helpers/intl";
 
-// A4: el login muestra el logo horizontal oficial (A en claro, B en oscuro) encima de la tarjeta,
-// sobre el fondo de la página. Textos alternativos y subtítulo salen de los catálogos es / en.
+// El login muestra el logo horizontal oficial (A en claro, B en oscuro) arriba, dentro de la
+// tarjeta, y las preferencias al pie de esta. Textos alternativos y subtítulo salen de los catálogos es / en.
 const state = vi.hoisted(() => ({ locale: "es" as "es" | "en" }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/navigation", () => ({
@@ -27,8 +27,7 @@ vi.mock("next-intl/server", async () => {
 vi.mock("@/components/LoginPreferences", () => ({
   LoginPreferences: () => <div data-testid="preferences" />,
 }));
-// Los selectores segmentados son los del menú de usuario: el login ya no debe usarlos.
-vi.mock("@/components/LocaleSwitcher", () => ({ LocaleSwitcher: () => <div data-testid="locale" /> }));
+// El selector segmentado de tema es el del menú de usuario: el login no debe usarlo.
 vi.mock("@/components/ThemeSwitcher", () => ({ ThemeSwitcher: () => <div data-testid="theme" /> }));
 
 import LoginPage from "@/app/login/page";
@@ -62,29 +61,38 @@ describe.each(["es", "en"] as const)("login: logo y textos (%s)", (locale) => {
     expect(wrapper.style.padding).toBe(`${Math.round((160 * 152) / 1697)}px`);
   });
 
-  test("el logo va encima de la tarjeta, fuera de ella", async () => {
+  test("la tarjeta lleva, en orden: logo, título y subtítulo, formulario, pie, línea e interruptores", async () => {
     const { container } = await renderLogin(locale);
-    const card = container.querySelector(".bg-surface-raised")!;
-    expect(card.querySelector("img")).toBeNull();
-    const logo = container.querySelector("img")!;
-    expect(card.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    const card = container.querySelector(".login-card")!;
+    expect(card.classList.contains("bg-surface-raised")).toBe(true);
+    const parts = [
+      card.querySelector("img")!,
+      card.querySelector("h1")!,
+      screen.getByText(catalogs[locale].Login.tagline),
+      card.querySelector("form")!,
+      screen.getByText(catalogs[locale].Login.footer),
+      card.querySelector("hr")!,
+      screen.getByTestId("preferences"),
+    ];
+    for (const [index, part] of parts.entries()) {
+      expect(card.contains(part), `parte ${index}`).toBe(true);
+      if (index > 0) {
+        const after = parts[index - 1]!.compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING;
+        expect(after, `orden de la parte ${index}`).toBeTruthy();
+      }
+    }
+    expect(card.querySelector("hr")!.classList.contains("border-line")).toBe(true);
+    expect(card.lastElementChild).toBe(screen.getByTestId("preferences"));
   });
 
-  test("las preferencias van debajo de la tarjeta, fuera de ella", async () => {
+  test("lo primero de la tarjeta es el logo, y en <main> no hay nada más que la tarjeta", async () => {
     const { container } = await renderLogin(locale);
-    const card = container.querySelector(".bg-surface-raised")!;
-    const preferences = screen.getByTestId("preferences");
-    expect(card.contains(preferences)).toBe(false);
-    expect(card.compareDocumentPosition(preferences) & Node.DOCUMENT_POSITION_FOLLOWING)
-      .toBeTruthy();
-    expect(container.querySelector("main")!.lastElementChild).toBe(preferences);
-  });
-
-  test("lo primero es el logo y no quedan los selectores de antes", async () => {
-    const { container } = await renderLogin(locale);
-    const first = container.querySelector("main")!.firstElementChild!;
-    expect(first.querySelector("img")).toBeTruthy();
-    expect(screen.queryByTestId("locale")).toBeNull();
+    const main = container.querySelector("main")!;
+    expect(main.children).toHaveLength(1);
+    const card = main.firstElementChild!;
+    expect(card.classList.contains("login-card")).toBe(true);
+    expect(card.firstElementChild!.querySelector("img")).toBeTruthy();
+    expect(container.querySelectorAll("img")).toHaveLength(2);
     expect(screen.queryByTestId("theme")).toBeNull();
   });
 

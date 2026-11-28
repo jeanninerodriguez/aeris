@@ -2,29 +2,33 @@
 // Solo usa tokens. `cian-claro` sobre fondo claro es una excepción decorativa al Manual de marca
 // aprobada por la fundadora; `link` y `action` quedan reservados a lo interactivo.
 
-// Mapa fijo de 16 × 16: cada letra es un cuadrado y «.» es un hueco. Denso abajo a la derecha.
+// Mapa fijo de 8 × 64 de la franja derecha: cada letra es un cuadrado y «.» es un hueco. Denso en el
+// borde exterior (última columna) y disperso hacia dentro, con densidad pareja en vertical porque en
+// pantallas bajas solo se ve un tramo. La franja izquierda es su reflejo.
 const PIXEL_MAP = [
-  "...........l...c",
-  "................",
-  ".............l..",
-  "............c..f",
-  "......g.........",
-  ".........f..c.l.",
-  "..........l..f.c",
-  "......l.c..c.C.l",
-  ".......g.f..F.f.",
-  "....l...l.C.f..C",
-  ".....c.l..lG..FC",
-  "..f....l.lFl.FlF",
-  "......g.cl.lClFG",
-  "...c.c.f.lClFFCF",
-  ".....f.l.F.ClFlF",
-  "l.c.f.g.FCFFFllF",
+  "...l.g.G", ".....fF.", "..g.l.CC", ".....c.G",
+  ".c..c.FF", ".......F", "...l.CFf", "....c.cF",
+  "...ll..F", "l.....fC", ".....gFF", ".l.....f",
+  ".....cfF", "..l.l.F.", ".....Ccf", "...lccFF",
+  "....f.lF", "...c...F", ".l...lFC", "....lllC",
+  "......cF", ".....cf.", ".......G", "..cclf.l",
+  "...clc.F", ".....ffC", ".l....FF", "..c.g...",
+  "....c.cf", "..cc.fCF", "c....CcF", ".....lGF",
+  "..c...cC", ".l...lf.", "......FF", "......FC",
+  "...lgfCf", ".......F", "....gf.F", "...llf.F",
+  ".....lfl", "....l.Gc", "..l..gff", "...gcc.G",
+  "...l..fc", "......ff", "l...cc.F", ".l....C.",
+  "..lgf.FC", "....cfFF", "......FF", ".....fCF",
+  ".....c..", "....c..c", ".c.c.c.l", "......Gf",
+  ".l...lfF", "...lcf.l", "..l.lllF", "......fG",
+  "....cgCf", ".....f.F", "l.....fc", "..ll..C.",
 ] as const;
 
+const COLUMNS = PIXEL_MAP[0].length;
 const PITCH = 20;
 const SQUARE = 17;
-const VIEW_SIZE = PIXEL_MAP.length * PITCH - (PITCH - SQUARE);
+const extent = (cells: number) => cells * PITCH - (PITCH - SQUARE);
+const VIEW_BOX = `0 0 ${extent(COLUMNS)} ${extent(PIXEL_MAP.length)}`;
 
 type Tone = { fill: string; opacity: number };
 
@@ -38,53 +42,71 @@ const TONES: Record<string, Tone> = {
   l: { fill: "fill-line", opacity: 1 },
 };
 
-// Cada grupo se atenúa por separado en el tema oscuro (globals.css). Los pálidos no se atenúan.
+// Cada grupo se atenúa por separado en el tema oscuro (globals.css).
 const GROUPS = [
   { letters: "FfCc", className: "login-backdrop-accent" },
   { letters: "Gg", className: "login-backdrop-neutral" },
-  { letters: "l", className: undefined },
+  { letters: "l", className: "login-backdrop-pale" },
 ] as const;
 
 const PIXELS = PIXEL_MAP.flatMap((line, row) =>
-  Array.from(line, (letter, column) => ({ letter, x: column * PITCH, y: row * PITCH })),
+  Array.from(line, (letter, column) => ({ letter, column, y: row * PITCH })),
 );
 
 const pixelsOf = (letters: string) => PIXELS.filter((pixel) => letters.includes(pixel.letter));
 
-// Por debajo de 1024 px ocupa solo el alto que sobra bajo el contenido (si no sobra, se recorta o
-// desaparece). Desde 1024 px va abajo a la derecha, con un ancho que no alcanza la columna central
-// de 25 rem y deja 1,5 rem de separación. En los dos casos no puede quedar detrás del contenido.
+// Cada franja ocupa como mucho el hueco libre junto a la tarjeta: media pantalla menos media tarjeta
+// (12,5 rem) y 1,5 rem de separación, descontando las áreas seguras (que desplazan la franja y pueden
+// descentrar la tarjeta). Sin hueco mide 0. El tope de 10 rem evita cuadrados enormes en pantallas
+// anchas. Al ser absolutas y recortadas no tapan la tarjeta ni provocan scroll.
 const ZONE_CLASS = [
-  "login-backdrop pointer-events-none relative min-h-0 flex-1 overflow-hidden",
-  "lg:absolute lg:right-0 lg:bottom-0 lg:aspect-square lg:w-[min(25rem,calc(50%-14rem))]",
+  "login-backdrop pointer-events-none absolute inset-y-0 overflow-hidden",
+  "w-[min(10rem,max(0px,calc(50%-14rem-env(safe-area-inset-left)-env(safe-area-inset-right))))]",
 ].join(" ");
+
+// El dibujo se ancla al borde exterior y llena todo el alto («slice»): si hay que recortar, se pierde
+// el lado interior, el disperso.
+const SIDES = [
+  { side: "left", position: "left-[env(safe-area-inset-left)]", anchor: "xMinYMid slice" },
+  { side: "right", position: "right-[env(safe-area-inset-right)]", anchor: "xMaxYMid slice" },
+] as const;
 
 export function LoginBackdrop() {
   return (
-    <div data-testid="login-backdrop" aria-hidden="true" className={ZONE_CLASS}>
-      <svg
-        viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
-        preserveAspectRatio="xMaxYMax meet"
-        aria-hidden="true"
-        focusable="false"
-        className="absolute right-0 bottom-0 size-50 md:size-65 lg:size-full"
-      >
-        {GROUPS.map((group) => (
-          <g key={group.letters} className={group.className}>
-            {pixelsOf(group.letters).map(({ letter, x, y }) => (
-              <rect
-                key={`${x}-${y}`}
-                x={x}
-                y={y}
-                width={SQUARE}
-                height={SQUARE}
-                className={TONES[letter]!.fill}
-                fillOpacity={TONES[letter]!.opacity}
-              />
+    <>
+      {SIDES.map(({ side, position, anchor }) => (
+        <div
+          key={side}
+          data-testid="login-backdrop"
+          data-side={side}
+          aria-hidden="true"
+          className={`${ZONE_CLASS} ${position}`}
+        >
+          <svg
+            viewBox={VIEW_BOX}
+            preserveAspectRatio={anchor}
+            aria-hidden="true"
+            focusable="false"
+            className="absolute inset-0 size-full"
+          >
+            {GROUPS.map((group) => (
+              <g key={group.letters} className={group.className}>
+                {pixelsOf(group.letters).map(({ letter, column, y }) => (
+                  <rect
+                    key={`${column}-${y}`}
+                    x={(side === "left" ? COLUMNS - 1 - column : column) * PITCH}
+                    y={y}
+                    width={SQUARE}
+                    height={SQUARE}
+                    className={TONES[letter]!.fill}
+                    fillOpacity={TONES[letter]!.opacity}
+                  />
+                ))}
+              </g>
             ))}
-          </g>
-        ))}
-      </svg>
-    </div>
+          </svg>
+        </div>
+      ))}
+    </>
   );
 }

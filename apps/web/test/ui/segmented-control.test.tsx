@@ -73,3 +73,39 @@ test("variante icono + texto: muestra ambos", () => {
   expect(button.textContent).toBe("Sistema");
   expect(button.querySelector("[data-testid='i-system']")).toBeTruthy();
 });
+
+const ICON_OPTIONS = [
+  { value: "system", label: "Sistema", icon: <svg />, iconOnly: true },
+  { value: "light", label: "Claro", icon: <svg />, iconOnly: true },
+  { value: "dark", label: "Oscuro", icon: <svg />, iconOnly: true },
+];
+
+test("variante en línea: etiqueta visible en la misma fila y el grupo conserva su nombre", () => {
+  const { container } = render(
+    <SegmentedControl name="theme" legend="Tema" current="system" action={() => {}} options={ICON_OPTIONS} inline />,
+  );
+  const group = screen.getByRole("group", { name: "Tema" });
+  expect(group.tagName).toBe("FIELDSET");
+  for (const name of ["flex", "items-center", "justify-between"]) expect(group.classList.contains(name), name).toBe(true);
+  // La leyenda sigue dando el nombre, oculta a la vista (un <legend> no se puede colocar en fila).
+  expect(container.querySelector("legend")!.classList.contains("sr-only")).toBe(true);
+  const visible = container.querySelector("span[aria-hidden='true']")!;
+  expect(visible.textContent).toBe("Tema");
+  expect(visible.parentElement).toBe(group);
+  for (const button of screen.getAllByRole("button")) {
+    // Sin texto, el fondo solo no basta para ver cuál está elegida: la pulsada lleva además anillo.
+    const pressed = button.getAttribute("aria-pressed") === "true";
+    expect(button.classList.contains("ring-estado-info")).toBe(pressed);
+    expect(button.classList.contains("ring-inset")).toBe(pressed);
+    expect(button.classList.contains("touch-target")).toBe(true);
+    // No se estiran: tres botones de 44 px caben junto a la etiqueta en 240 px.
+    expect(button.classList.contains("flex-1")).toBe(false);
+  }
+});
+
+test("sin «inline», la leyenda se ve encima y los botones se reparten el ancho", () => {
+  const { container } = setup("system");
+  expect(container.querySelector("legend")!.classList.contains("sr-only")).toBe(false);
+  expect(container.querySelector("span[aria-hidden='true']")).toBeNull();
+  for (const button of screen.getAllByRole("button")) expect(button.classList.contains("flex-1")).toBe(true);
+});

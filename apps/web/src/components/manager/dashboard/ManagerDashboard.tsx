@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
 import type { TechnicianOut } from "@aeris/api-client/model";
-import { ButtonLink } from "@/components/Button";
 import { PageHeader } from "@/components/manager/PageHeader";
 import { formatDate } from "@/lib/format-date";
 import type { Dashboard } from "@/lib/manager-dashboard";
@@ -24,15 +23,7 @@ export function ManagerDashboard({ userName, tenantName, dashboard, technicians 
   const date = formatDate(dashboard.today);
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 md:px-8">
-      <PageHeader
-        title={t("greeting", { name: userName })}
-        subtitle={tenantName ? `${tenantName} · ${date}` : date}
-        action={
-          <ButtonLink href="/manager/work-orders/new" className="shrink-0 self-end whitespace-nowrap sm:self-auto">
-            {t("newWorkOrder")}
-          </ButtonLink>
-        }
-      />
+      <PageHeader title={t("greeting", { name: userName })} subtitle={tenantName ? `${tenantName} · ${date}` : date} />
       <SummaryCards figures={dashboard.figures} className="hidden md:grid md:grid-cols-4" />
       <AttentionList rows={dashboard.attention} truncated={dashboard.truncated} />
       <SummaryCards figures={dashboard.figures} className="grid grid-cols-2 md:hidden" />

@@ -4,12 +4,12 @@ import { LocaleSwitch } from "./LocaleSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 const GROUP_CLASS = [
-  "mt-4 flex w-full max-w-100 flex-wrap items-center justify-center gap-x-6 gap-y-1",
+  "mt-2 flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-1",
   "text-body-sm text-ink-muted",
 ].join(" ");
 
-// Preferencias de la pantalla de acceso (tema e idioma), discretas y centradas bajo el cuadro. El
-// tema guardado ya se aplica en el layout raíz.
+// Preferencias de la pantalla de acceso (tema e idioma), discretas y centradas al pie de la tarjeta.
+// El tema guardado ya se aplica en el layout raíz.
 export async function LoginPreferences() {
   const t = await getTranslations("Login.preferences");
   const theme = await getCurrentTheme();

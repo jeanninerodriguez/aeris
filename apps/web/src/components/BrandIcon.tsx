@@ -52,7 +52,8 @@ export function BrandLogoDark({ width = 168, label, className = "" }: Readonly<{
 }
 
 // Logo horizontal del login: A sobre fondo claro (hielo) y B sobre fondo oscuro (carbon), según el
-// tema (globals.css). Va sobre el fondo de la página, nunca dentro de la tarjeta. Proporción 1697 × 666.
+// tema (globals.css). Va dentro de la tarjeta del login; el SVG B lleva un fondo carbon incrustado, por
+// eso en oscuro la tarjeta es carbon (.login-card en globals.css). Proporción 1697 × 666.
 // Área de seguridad = altura de «HVAC» (152 unidades de 1697 de ancho), como padding proporcional.
 export function BrandLogo({ width = 160, label }: Readonly<{ width?: number; label: string }>) {
   const height = Math.round((width * 666) / 1697);

@@ -128,10 +128,11 @@ describe("listado de OT del gerente", () => {
     expect(screen.getByRole("link", { name: /OT 0A1B2C3D/ })).toBeTruthy();
   });
 
-  test("en inglés la tarjeta dice «WO»", async () => {
+  test("en inglés la tarjeta también dice «OT»", async () => {
     mockApi({ items: [makeItem({ id: NUMBERED_ID })] });
     renderIntl(await ManagerWorkOrdersPage({ searchParams: Promise.resolve({}) }), "en");
-    expect(screen.getByText(`WO ${WO_NUMBER}`)).toBeTruthy();
+    expect(screen.getByText(`OT ${WO_NUMBER}`)).toBeTruthy();
+    expect(screen.queryByText(/\bWO\b/)).toBeNull();
   });
 
   test("técnico que no está en /technicians (desactivado) → «Técnico no disponible»", async () => {

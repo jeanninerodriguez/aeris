@@ -107,11 +107,25 @@
   }
 }
 
-/* Fondo de píxeles del login: un solo SVG. En oscuro se atenúan los azules y los grises para que
-   destaque el cuadro de acceso; los pálidos (line) ya son tenues y no cambian. */
+/* Tarjeta del login en oscuro: carbon, el mismo color que lleva incrustado el logo B, para que se
+   funda; queda un paso más clara que el fondo (surface). En claro manda bg-surface-raised. Va fuera
+   de @layer para ganar a la utilidad. Mismas condiciones que la marca. */
+:root[data-theme="dark"] .login-card {
+  background-color: var(--carbon);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .login-card {
+    background-color: var(--carbon);
+  }
+}
+
+/* Fondo de píxeles del login (dos franjas). En oscuro se atenúan las tres familias para que destaque
+   el cuadro de acceso; también los pálidos, porque line resalta sobre el fondo oscuro. */
 .login-backdrop {
   --login-backdrop-accent: 1;
   --login-backdrop-neutral: 1;
+  --login-backdrop-pale: 1;
 }
 
 .login-backdrop-accent {
@@ -122,14 +136,20 @@
   opacity: var(--login-backdrop-neutral);
 }
 
+.login-backdrop-pale {
+  opacity: var(--login-backdrop-pale);
+}
+
 :root[data-theme="dark"] .login-backdrop {
   --login-backdrop-accent: 0.35;
   --login-backdrop-neutral: 0.2;
+  --login-backdrop-pale: 0.45;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .login-backdrop {
     --login-backdrop-accent: 0.35;
     --login-backdrop-neutral: 0.2;
+    --login-backdrop-pale: 0.45;
   }
 }

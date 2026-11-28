@@ -43,9 +43,11 @@ export function LogoutButton() {
         onClick={logout}
         disabled={state === "working"}
         aria-busy={state === "working"}
-        className="touch-target flex w-full items-center gap-2 rounded-md px-2 text-left text-body text-ink hover:bg-surface disabled:opacity-70"
+        className="touch-target flex w-full items-center gap-2 rounded-md px-2 text-left text-body-sm text-ink hover:bg-surface disabled:opacity-70"
       >
-        <LogOutIcon />
+        <span className="inline-flex text-estado-alerta">
+          <LogOutIcon />
+        </span>
         {state === "working" ? t("loggingOut") : t("logout")}
       </button>
       {(state === "failed" || state === "offline") && (

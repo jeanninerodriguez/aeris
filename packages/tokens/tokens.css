@@ -23,7 +23,7 @@
   --brand-naranja: #F97316;
 
   /* Menú lateral del panel: carbon en los dos temas, así que el borde es único (no cambia con el
-     tema). Mismo valor que --line del tema oscuro. Excepción aprobada por la fundadora (A2). */
+     tema). Excepción aprobada por la fundadora (A2). */
   --sidebar-border: #334155;
 
   /* Radios */
@@ -55,14 +55,16 @@
   --estado-neutro-fondo: #F1F5F9;
 }
 
-/* Tema oscuro: preferencia del sistema, salvo que se fuerce el claro */
+/* Tema oscuro: preferencia del sistema, salvo que se fuerce el claro.
+   surface #0F172A y line #475569: excepción al Manual v1.3 aprobada por la fundadora (28/11/2026);
+   carbon (#1E293B) queda para el menú lateral y la tarjeta del login. Ver README. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --surface: #1E293B;
+    --surface: #0F172A;
     --surface-raised: #273449;
     --ink: #F8FAFC;
     --ink-muted: #CBD5E1;
-    --line: #334155;
+    --line: #475569;
     --border-control: #94A3B8;
     --link: #38BDF8;
     --action: #38BDF8;
@@ -83,11 +85,11 @@
 
 /* Tema oscuro forzado */
 :root[data-theme="dark"] {
-  --surface: #1E293B;
+  --surface: #0F172A;
   --surface-raised: #273449;
   --ink: #F8FAFC;
   --ink-muted: #CBD5E1;
-  --line: #334155;
+  --line: #475569;
   --border-control: #94A3B8;
   --link: #38BDF8;
   --action: #38BDF8;

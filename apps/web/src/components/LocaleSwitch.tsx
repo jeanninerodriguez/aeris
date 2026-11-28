@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { setLocale } from "@/i18n/actions";
 import { SwitchControl } from "./SwitchControl";
 
-// Interruptor de idioma del login: activado significa «interfaz en inglés». El nombre accesible
+// Interruptor de idioma del login y del menú de usuario: activado significa «interfaz en inglés». El nombre accesible
 // no cambia con el estado.
 export async function LocaleSwitch() {
   const t = await getTranslations("Login.preferences");

@@ -39,10 +39,12 @@ async function renderLogin(locale: "es" | "en" = "es") {
   return renderIntl(await LoginPage(), locale);
 }
 
-function onlyBackdrop(): HTMLElement {
+type Side = "left" | "right";
+
+function zones(): Record<Side, HTMLElement> {
   const all = screen.queryAllByTestId("login-backdrop");
-  expect(all).toHaveLength(1);
-  return all[0]!;
+  expect(all.map((zone) => zone.dataset.side)).toEqual(["left", "right"]);
+  return { left: all[0]!, right: all[1]! };
 }
 
 const rectsOf = (zone: Element) => Array.from(zone.querySelectorAll("rect"));
@@ -51,26 +53,30 @@ const toneOf = (rect: Element) => rect.getAttribute("class") ?? "";
 const LOCALES = ["es", "en"] as const;
 
 describe.each(LOCALES)("login: fondo de píxeles (%s)", (locale) => {
-  test("hay un solo patrón, decorativo, sin texto ni nada enfocable", async () => {
+  test("dos franjas decorativas, sin texto ni nada enfocable", async () => {
     await renderLogin(locale);
-    const zone = onlyBackdrop();
-    expect(zone.getAttribute("aria-hidden")).toBe("true");
-    expect(zone.querySelectorAll("svg")).toHaveLength(1);
-    const svg = zone.querySelector("svg")!;
-    expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(svg.getAttribute("focusable")).toBe("false");
-    expect(zone.textContent).toBe("");
-    expect(zone.querySelector("title, desc, text, a, button, input, [tabindex]")).toBeNull();
+    for (const zone of Object.values(zones())) {
+      expect(zone.getAttribute("aria-hidden")).toBe("true");
+      expect(zone.querySelectorAll("svg")).toHaveLength(1);
+      const svg = zone.querySelector("svg")!;
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+      expect(svg.getAttribute("focusable")).toBe("false");
+      expect(zone.textContent).toBe("");
+      expect(zone.querySelector("title, desc, text, a, button, input, [tabindex]")).toBeNull();
+    }
   });
 
-  test("va fuera de <main>, del cuadro y de las preferencias, y después de <main>", async () => {
+  test("van fuera de <main> y de la tarjeta, después de <main>", async () => {
     const { container } = await renderLogin(locale);
-    const zone = onlyBackdrop();
+    const { left, right } = zones();
     const main = container.querySelector("main")!;
-    expect(main.contains(zone)).toBe(false);
-    expect(container.querySelector(".bg-surface-raised")!.contains(zone)).toBe(false);
-    expect(screen.getByTestId("preferences").contains(zone)).toBe(false);
-    expect(main.nextElementSibling).toBe(zone);
+    for (const zone of [left, right]) {
+      expect(main.contains(zone)).toBe(false);
+      expect(container.querySelector(".login-card")!.contains(zone)).toBe(false);
+      expect(zone.parentElement).toBe(main.parentElement);
+    }
+    expect(main.nextElementSibling).toBe(left);
+    expect(left.nextElementSibling).toBe(right);
   });
 });
 
@@ -83,79 +89,109 @@ test("solo el login usa el patrón: ni el layout raíz ni otras rutas lo importa
 });
 
 describe("dibujo", () => {
+  const COLUMNS = 8;
+  const ROWS = 64;
   const cells = (zone: Element) =>
     rectsOf(zone).map((rect) => ({
       column: Number(rect.getAttribute("x")) / 20,
       row: Number(rect.getAttribute("y")) / 20,
+      tone: toneOf(rect),
+      opacity: rect.getAttribute("fill-opacity"),
     }));
 
-  test("78 cuadrados de 17 en rejilla de 16 × 16 con paso 20, sin celdas repetidas", async () => {
+  test("estrecho y alto: cuadrados de 17 en rejilla de 8 × 64 con paso 20, sin celdas repetidas", async () => {
     await renderLogin();
-    const zone = onlyBackdrop();
-    expect(zone.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 317 317");
-    expect(rectsOf(zone)).toHaveLength(78);
-    for (const rect of rectsOf(zone)) {
-      expect(rect.getAttribute("width")).toBe("17");
-      expect(rect.getAttribute("height")).toBe("17");
-    }
-    for (const { column, row } of cells(zone)) {
-      for (const value of [column, row]) {
-        expect(Number.isInteger(value)).toBe(true);
-        expect(value).toBeGreaterThanOrEqual(0);
-        expect(value).toBeLessThan(16);
+    for (const zone of Object.values(zones())) {
+      expect(zone.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 157 1277");
+      for (const rect of rectsOf(zone)) {
+        expect(rect.getAttribute("width")).toBe("17");
+        expect(rect.getAttribute("height")).toBe("17");
       }
+      for (const { column, row } of cells(zone)) {
+        expect(Number.isInteger(column) && column >= 0 && column < COLUMNS).toBe(true);
+        expect(Number.isInteger(row) && row >= 0 && row < ROWS).toBe(true);
+      }
+      expect(new Set(cells(zone).map((c) => `${c.column},${c.row}`)).size).toBe(cells(zone).length);
     }
-    expect(new Set(cells(zone).map((c) => `${c.column},${c.row}`)).size).toBe(78);
   });
 
-  test("denso abajo y a la derecha, disperso arriba, con la esquina rellena", async () => {
+  test("cada franja se ancla a su borde exterior y llena el alto: al recortar se pierde el lado interior", async () => {
     await renderLogin();
-    const all = cells(onlyBackdrop());
-    const count = (match: (c: (typeof all)[number]) => boolean) => all.filter(match).length;
-    expect(count((c) => c.row >= 8)).toBeGreaterThan(3 * count((c) => c.row < 8));
-    expect(count((c) => c.column >= 8)).toBeGreaterThan(3 * count((c) => c.column < 8));
-    expect(all).toContainEqual({ column: 15, row: 15 });
+    const { left, right } = zones();
+    expect(left.querySelector("svg")!.getAttribute("preserveAspectRatio")).toBe("xMinYMid slice");
+    expect(right.querySelector("svg")!.getAttribute("preserveAspectRatio")).toBe("xMaxYMid slice");
   });
 
-  test("solo usa brand-cian, cian-claro, ink-muted y line, en la proporción prevista", async () => {
+  test("derecha: densa en el borde exterior y dispersa hacia dentro", async () => {
     await renderLogin();
-    const tones: Record<string, number> = {};
-    for (const rect of rectsOf(onlyBackdrop())) {
-      tones[toneOf(rect)] = (tones[toneOf(rect)] ?? 0) + 1;
+    const all = cells(zones().right);
+    const perColumn = Array.from({ length: COLUMNS }, (_, i) => all.filter((c) => c.column === i).length);
+    for (let i = 1; i < COLUMNS; i += 1) expect(perColumn[i], `columna ${i}`).toBeGreaterThanOrEqual(perColumn[i - 1]!);
+    expect(perColumn[0]).toBeGreaterThan(0);
+    expect(perColumn[COLUMNS - 1]).toBeGreaterThanOrEqual(5 * perColumn[0]!);
+    const outer = perColumn.slice(4).reduce((a, b) => a + b, 0);
+    const inner = perColumn.slice(0, 4).reduce((a, b) => a + b, 0);
+    expect(outer).toBeGreaterThan(2 * inner);
+  });
+
+  test("homogéneo en vertical: cualquier tramo de 8 filas que quede a la vista tiene el borde denso", async () => {
+    await renderLogin();
+    const all = cells(zones().right);
+    for (let from = 0; from <= ROWS - 8; from += 1) {
+      const band = all.filter((c) => c.row >= from && c.row < from + 8);
+      expect(band.length, `filas ${from}-${from + 7}`).toBeGreaterThanOrEqual(20);
+      expect(band.filter((c) => c.column === COLUMNS - 1).length, `borde, filas ${from}`).toBeGreaterThanOrEqual(5);
     }
-    expect(tones).toEqual({
-      "fill-brand-cian": 27,
-      "fill-cian-claro": 20,
-      "fill-ink-muted": 6,
-      "fill-line": 25,
-    });
+  });
+
+  test("la izquierda es el reflejo exacto de la derecha", async () => {
+    await renderLogin();
+    const { left, right } = zones();
+    const key = (c: ReturnType<typeof cells>[number], column: number) => `${column},${c.row},${c.tone},${c.opacity}`;
+    expect(cells(left).map((c) => key(c, c.column)).sort()).toEqual(
+      cells(right).map((c) => key(c, COLUMNS - 1 - c.column)).sort(),
+    );
+  });
+
+  test("solo usa brand-cian, cian-claro, ink-muted y line; en el borde mandan los azules", async () => {
+    await renderLogin();
+    const all = cells(zones().right);
+    expect([...new Set(all.map((c) => c.tone))].sort()).toEqual([
+      "fill-brand-cian",
+      "fill-cian-claro",
+      "fill-ink-muted",
+      "fill-line",
+    ]);
+    const edge = all.filter((c) => c.column === COLUMNS - 1);
+    expect(edge.filter((c) => /cian/.test(c.tone)).length).toBeGreaterThan(edge.length / 2);
   });
 
   test("sin link, action, hielo, naranja, colores literales, estilos ni degradados", async () => {
     await renderLogin();
-    const zone = onlyBackdrop();
-    expect(zone.outerHTML).not.toMatch(/fill-(link|action|hielo|carbon|ink(?!-muted))\b/);
-    expect(zone.outerHTML).not.toMatch(/naranja|#[0-9a-f]{3,8}\b|rgb\(|hsl\(|gradient|url\(/i);
-    expect(zone.querySelector("style, [style], [fill], defs")).toBeNull();
+    for (const zone of Object.values(zones())) {
+      expect(zone.outerHTML).not.toMatch(/fill-(link|action|hielo|carbon|ink(?!-muted))\b/);
+      expect(zone.outerHTML).not.toMatch(/naranja|#[0-9a-f]{3,8}\b|rgb\(|hsl\(|gradient|url\(/i);
+      expect(zone.querySelector("style, [style], [fill], defs")).toBeNull();
+    }
   });
 
-  test("atenúan por tema los azules y los grises; los pálidos (line) no", async () => {
+  test("cada familia (azules, grises y pálidos) va en su grupo para atenuarla por tema", async () => {
     await renderLogin();
-    for (const rect of rectsOf(onlyBackdrop())) {
-      const accent = rect.closest(".login-backdrop-accent") !== null;
-      const neutral = rect.closest(".login-backdrop-neutral") !== null;
+    for (const rect of Object.values(zones()).flatMap(rectsOf)) {
       const tone = toneOf(rect);
-      expect(accent).toBe(tone === "fill-brand-cian" || tone === "fill-cian-claro");
-      expect(neutral).toBe(tone === "fill-ink-muted");
+      expect(rect.closest(".login-backdrop-accent") !== null).toBe(/cian/.test(tone));
+      expect(rect.closest(".login-backdrop-neutral") !== null).toBe(tone === "fill-ink-muted");
+      expect(rect.closest(".login-backdrop-pale") !== null).toBe(tone === "fill-line");
     }
   });
 
   test("es determinista: dos pintados son idénticos", async () => {
+    const html = () => Object.values(zones()).map((zone) => zone.outerHTML).join("");
     const first = await renderLogin();
-    const before = onlyBackdrop().outerHTML;
+    const before = html();
     first.unmount();
     await renderLogin();
-    expect(onlyBackdrop().outerHTML).toBe(before);
+    expect(html()).toBe(before);
   });
 });
 
@@ -167,25 +203,74 @@ describe("clases de colocación", () => {
     }
   };
 
-  test("el contenedor de la pantalla ocupa al menos el alto visible, en columna", async () => {
+  test("el contenedor de la pantalla ocupa al menos el alto visible, en columna y como referencia", async () => {
     const { container } = await renderLogin();
     has(container.querySelector("main")!.parentElement!, "relative flex min-h-dvh flex-col");
   });
 
-  test("menos de 1024 px: solo el alto sobrante, recortado, sin alto propio ni clics", async () => {
+  test("dos franjas absolutas a toda la altura, recortadas y sin clics", async () => {
     await renderLogin();
-    const zone = onlyBackdrop();
-    has(zone, "pointer-events-none relative min-h-0 flex-1 overflow-hidden");
-    expect(zone.getAttribute("class")).not.toMatch(/(^|\s)(md:)?min-h-(?!0(\s|$))/);
-    has(zone.querySelector("svg")!, "absolute right-0 bottom-0 size-50 md:size-65");
+    const { left, right } = zones();
+    for (const zone of [left, right]) {
+      has(zone, "login-backdrop pointer-events-none absolute inset-y-0 overflow-hidden");
+      // Absolutas y recortadas: no provocan scroll en ningún eje.
+      has(zone.querySelector("svg")!, "absolute inset-0 size-full");
+    }
+    has(left, "left-[env(safe-area-inset-left)]");
+    has(right, "right-[env(safe-area-inset-right)]");
   });
 
-  test("desde 1024 px: abajo a la derecha, sin llegar a la columna central de 25 rem", async () => {
+  // Se calcula el ancho a partir de la propia clase w-[…] para varios anchos de pantalla y áreas
+  // seguras, y se compara con el borde real de la tarjeta (25 rem centrada en <main>).
+  function stripWidth(zone: Element, viewport: number, safeLeft: number, safeRight: number): number {
+    const value = /(?:^|\s)w-\[(\S+)\](?:\s|$)/.exec(zone.getAttribute("class")!)![1]!;
+    const expression = value
+      .replaceAll("env(safe-area-inset-left)", `${safeLeft}`)
+      .replaceAll("env(safe-area-inset-right)", `${safeRight}`)
+      .replace(/([\d.]+)rem/g, (_, rem: string) => `${Number(rem) * 16}`)
+      .replace(/([\d.]+)px/g, "$1")
+      .replaceAll("50%", `${viewport / 2}`)
+      .replaceAll("calc(", "(")
+      .replaceAll("min(", "Math.min(")
+      .replaceAll("max(", "Math.max(")
+      .replaceAll("-", " - ");
+    return new Function(`return ${expression};`)() as number;
+  }
+
+  const SAFE_AREAS = [[0, 0], [47, 47], [59, 0], [0, 59]] as const;
+  const GAP = 24;
+
+  test.each(SAFE_AREAS)("nunca pisan la tarjeta ni dan anchos negativos (safe-area %i / %i)", async (sl, sr) => {
     await renderLogin();
-    const zone = onlyBackdrop();
-    has(zone, "lg:absolute lg:right-0 lg:bottom-0 lg:aspect-square");
-    has(zone, "lg:w-[min(25rem,calc(50%-14rem))]");
-    has(zone.querySelector("svg")!, "lg:size-full");
+    const { left, right } = zones();
+    for (let viewport = 320; viewport <= 3840; viewport += 1) {
+      const padLeft = Math.max(16, sl);
+      const padRight = Math.max(16, sr);
+      const content = viewport - padLeft - padRight;
+      const card = Math.min(400, content);
+      const cardLeft = padLeft + (content - card) / 2;
+      const cardRight = cardLeft + card;
+      for (const [zone, edge, room] of [
+        [left, sl, cardLeft],
+        [right, sr, viewport - cardRight],
+      ] as const) {
+        const width = stripWidth(zone, viewport, sl, sr);
+        expect(width).toBeGreaterThanOrEqual(0);
+        expect(width).toBeLessThanOrEqual(160);
+        if (width > 0) expect(edge + width + GAP, `a ${viewport} px`).toBeLessThanOrEqual(room);
+      }
+    }
+  });
+
+  test("a 360 px no se ven; aparecen al ensanchar hasta un tope de 10 rem", async () => {
+    await renderLogin();
+    for (const zone of Object.values(zones())) {
+      expect(stripWidth(zone, 360, 0, 0)).toBe(0);
+      expect(stripWidth(zone, 448, 0, 0)).toBe(0);
+      expect(stripWidth(zone, 600, 0, 0)).toBe(76);
+      expect(stripWidth(zone, 768, 0, 0)).toBe(160);
+      expect(stripWidth(zone, 1920, 0, 0)).toBe(160);
+    }
   });
 });
 
@@ -226,8 +311,9 @@ describe("opacidad según el tema (globals.css)", () => {
     return value;
   }
 
-  const LIGHT = { accent: "1", neutral: "1" };
-  const DARK = { accent: "0.35", neutral: "0.2" };
+  const LIGHT = { accent: "1", neutral: "1", pale: "1" };
+  // En oscuro, line (#475569) resalta sobre surface (#0F172A): los pálidos también se atenúan.
+  const DARK = { accent: "0.35", neutral: "0.2", pale: "0.45" };
 
   test.each([
     { systemDark: false, theme: "system", expected: LIGHT },
@@ -244,11 +330,12 @@ describe("opacidad según el tema (globals.css)", () => {
     expect({
       accent: resolve(zone, "--login-backdrop-accent", systemDark),
       neutral: resolve(zone, "--login-backdrop-neutral", systemDark),
+      pale: resolve(zone, "--login-backdrop-pale", systemDark),
     }).toEqual(expected);
     document.documentElement.removeAttribute("data-theme");
   });
 
-  test.each(["accent", "neutral"])("el grupo %s aplica su variable", (group) => {
+  test.each(["accent", "neutral", "pale"])("el grupo %s aplica su variable", (group) => {
     document.body.innerHTML = `<g class="login-backdrop-${group}"></g>`;
     expect(resolve(document.body.firstElementChild!, "opacity", false)).toBe(
       `var(--login-backdrop-${group})`,

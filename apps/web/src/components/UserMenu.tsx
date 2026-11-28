@@ -48,7 +48,7 @@ export function UserMenu({ name, tenantName, roles, variant = "header", children
   const subtitle = [roleText, tenantName].filter(Boolean).join(" · ");
 
   return (
-    <div ref={rootRef} className={sidebar ? "relative" : "md:relative"}>
+    <div ref={rootRef} className="relative">
       <button
         ref={buttonRef}
         type="button"
@@ -84,26 +84,24 @@ export function UserMenu({ name, tenantName, roles, variant = "header", children
           id={panelId}
           role="group"
           aria-label={t("label")}
-          className={`absolute z-30 flex max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 text-ink shadow-lg ${
-            sidebar
-              ? "bottom-full left-2 mb-2 w-80 md:w-80"
-              : "inset-x-4 mt-2 md:inset-x-auto md:right-0 md:top-full md:w-80"
+          className={`absolute z-30 flex w-60 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-lg border border-line bg-surface-raised p-3 text-body-sm text-ink shadow-lg ${
+            sidebar ? "bottom-full left-2 mb-2" : "top-full right-0 mt-2"
           }`}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-pill bg-action text-body font-semibold text-on-action"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-pill bg-action text-body-sm font-semibold text-on-action"
             >
               {initial}
             </span>
             <div className="min-w-0">
-              <p className="text-body font-semibold break-words">{name}</p>
+              <p className="text-body-sm font-semibold break-words">{name}</p>
               {subtitle && <p className="text-body-sm text-ink-muted break-words">{subtitle}</p>}
             </div>
           </div>
           <hr className="border-t border-line" />
-          <div className="flex flex-col gap-3">{children}</div>
+          <div className="flex flex-col gap-1">{children}</div>
           <hr className="border-t border-line" />
           <LogoutButton />
         </div>

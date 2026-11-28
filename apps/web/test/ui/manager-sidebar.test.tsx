@@ -101,6 +101,28 @@ describe.each([["es"], ["en"]] as const)("ManagerSidebar (%s)", (locale) => {
     expect(company.className).toContain("lg:block");
   });
 
+  test("el logo (plegado y desplegado) es un solo enlace a /manager, con nombre del catálogo y 44 px", () => {
+    sidebar(locale);
+    const aside = screen.getByRole("complementary");
+    // El nombre es exactamente el del catálogo: no se le suma el alt de la imagen.
+    const home = within(aside).getByRole("link", { name: catalogs[locale].Shell.logoLink.manager });
+    expect(home.getAttribute("href")).toBe("/manager");
+    expect(home.getAttribute("aria-label")).toBe(catalogs[locale].Shell.logoLink.manager);
+    expect(home.className).toContain("touch-target");
+    // Sobre carbon, el foco del tema claro no llega a 3:1.
+    expect(home.className).toContain("focus-visible:outline-cian-claro");
+    expect(home.querySelectorAll("img")).toHaveLength(2);
+    expect(aside.querySelectorAll("img")).toHaveLength(2);
+    // La empresa queda fuera del enlace.
+    expect(home.contains(within(aside).getByText("Climas Norte"))).toBe(false);
+  });
+
+  test("con doble rol, el logo del panel sigue llevando al panel", () => {
+    sidebar(locale, { extra: true });
+    const home = screen.getByRole("link", { name: catalogs[locale].Shell.logoLink.manager });
+    expect(home.getAttribute("href")).toBe("/manager");
+  });
+
   test("abajo: el menú de usuario", () => {
     sidebar(locale);
     expect(within(screen.getByRole("complementary")).getByRole("button", { name: "MENU-USUARIO" })).toBeTruthy();
@@ -224,7 +246,10 @@ describe("ManagerShell", () => {
         <p>x</p>
       </ManagerShell>,
     );
-    expect(within(screen.getByRole("banner")).queryAllByRole("link")).toHaveLength(0);
+    // El único enlace es el del logo, hacia el propio panel.
+    const links = within(screen.getByRole("banner")).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/manager"]);
+    expect(links[0]!.getAttribute("aria-label")).toBe(catalogs.es.Shell.logoLink.manager);
   });
 });
 

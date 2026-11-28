@@ -85,15 +85,16 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  test("cabecera: inicial en círculo, nombre en 16 px / 600 y «rol · empresa» en 14 px apagado", async () => {
+  test("cabecera: inicial en círculo, nombre en 14 px / 600 y «rol · empresa» debajo, en 14 px apagado", async () => {
     renderMenu(locale);
     await userEvent.click(trigger());
     const name = screen.getByText("Marta Ruiz");
     expect(name.className).toContain("font-semibold");
-    expect(name.className).toContain("text-body");
+    expect(name.classList.contains("text-body-sm")).toBe(true);
     const sub = screen.getByText(`${m.UserMenu.roles.manager} · Climas Norte`);
     expect(sub.className).toContain("text-body-sm");
     expect(sub.className).toContain("text-ink-muted");
+    expect(name.compareDocumentPosition(sub) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const circle = screen.getAllByText("M").find((el) => el.className.includes("rounded-pill"));
     expect(circle).toBeTruthy();
   });
@@ -119,13 +120,17 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     for (const separator of separators) expect(separator.className).toContain("border-line");
   });
 
-  test("panel: 16 px de padding, 12 px entre bloques, 320 px y 16 px de margen en móvil", async () => {
+  test("panel compacto: 240 px también en móvil, 14 px y alineado a la derecha bajo el botón", async () => {
     renderMenu(locale);
     await userEvent.click(trigger());
     const panel = screen.getByRole("group", { name: m.UserMenu.label });
-    for (const token of ["p-4", "gap-3", "md:w-80", "inset-x-4", "max-w-[calc(100vw-2rem)]"]) {
-      expect(panel.className).toContain(token);
+    for (const name of ["w-60", "p-3", "gap-2", "right-0", "top-full", "text-body-sm"]) {
+      expect(panel.classList.contains(name), name).toBe(true);
     }
+    expect(panel.className).toContain("max-w-[calc(100vw-2rem)]");
+    expect(panel.className).not.toMatch(/w-80|inset-x-/);
+    // El contenedor es la referencia de posición en todos los anchos.
+    expect(panel.parentElement!.classList.contains("relative")).toBe(true);
   });
 
   test("«Cerrar sesión» es una fila de ancho completo sin borde, con icono y hover en surface", async () => {
@@ -135,8 +140,22 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     expect(logout.className).toContain("w-full");
     expect(logout.className).toContain("text-ink");
     expect(logout.className).toContain("hover:bg-surface");
+    expect(logout.className).toContain("touch-target");
+    expect(logout.classList.contains("text-body-sm")).toBe(true);
     expect(logout.className).not.toMatch(/\bborder/);
     expect(logout.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  });
+
+  test("«Cerrar sesión»: solo el icono va en rojo de alerta; el texto sigue en ink", async () => {
+    renderMenu(locale);
+    await userEvent.click(trigger());
+    const logout = screen.getByRole("button", { name: m.Shell.logout });
+    expect(logout.querySelector("svg")!.parentElement!.classList.contains("text-estado-alerta")).toBe(true);
+    expect(logout.classList.contains("text-ink")).toBe(true);
+    expect(logout.classList.contains("text-estado-alerta")).toBe(false);
+    // La línea separadora va justo antes.
+    const separator = screen.getAllByRole("separator").at(-1)!;
+    expect(separator.nextElementSibling!.contains(logout)).toBe(true);
   });
 
   test("en el idioma contrario hay las mismas claves de rol", () => {
@@ -160,7 +179,9 @@ describe.each([["es"], ["en"]] as const)("UserMenu (%s)", (locale) => {
     await userEvent.click(button);
     const panel = screen.getByRole("group", { name: m.UserMenu.label });
     expect(panel.className).toContain("bottom-full");
-    expect(panel.className).toContain("md:w-80");
+    expect(panel.classList.contains("w-60")).toBe(true);
+    expect(panel.className).not.toContain("w-80");
+    expect(panel.className).toContain("left-2");
     expect(screen.getByRole("button", { name: m.Shell.logout })).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("group", { name: m.UserMenu.label })).toBeNull();

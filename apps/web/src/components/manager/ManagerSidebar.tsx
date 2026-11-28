@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { BrandHomeLink } from "@/components/BrandHomeLink";
 import { BrandIcon, BrandLogoDark } from "@/components/BrandIcon";
 import { formatPendingCount, isNavActive, type NavItem } from "@/lib/manager-nav";
 import { NAV_ICONS } from "@/lib/manager-nav-icons";
@@ -62,12 +63,14 @@ export function ManagerSidebar({ items, extraItems, tenantName, pending, menu }:
   return (
     <aside className="fixed inset-y-0 left-0 z-20 hidden flex-col border-r border-(--sidebar-border) bg-carbon pl-[env(safe-area-inset-left)] text-hielo md:flex md:w-(--sidebar-w-collapsed) lg:w-(--sidebar-w)">
       <div className="flex h-14 items-center justify-center lg:h-auto lg:flex-col lg:items-start lg:gap-2 lg:px-5 lg:pt-6 lg:pb-4">
-        <span className="lg:hidden">
-          <BrandIcon variant="dark" />
-        </span>
-        <span className="hidden lg:block">
-          <BrandLogoDark width={168} label={login("logoLabel")} />
-        </span>
+        <BrandHomeLink area="manager" className="focus-visible:outline-cian-claro">
+          <span className="lg:hidden">
+            <BrandIcon variant="dark" />
+          </span>
+          <span className="hidden lg:block">
+            <BrandLogoDark width={168} label={login("logoLabel")} />
+          </span>
+        </BrandHomeLink>
         {tenantName && (
           <span className="hidden max-w-full truncate text-body-sm text-hielo/80 lg:block">{tenantName}</span>
         )}

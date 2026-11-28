@@ -102,7 +102,7 @@ const figureLists = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("ul")).filter((ul) => ul.querySelector('a[href="/manager/work-orders"]') && ul.querySelectorAll("a").length === 4);
 
 describe("dashboard: cabecera", () => {
-  test("saludo en h1, empresa y fecha de hoy en Madrid en 16 px, y botón «+ Nueva OT»", async () => {
+  test("saludo en h1 y empresa y fecha de hoy en Madrid en 16 px, sin botón de alta", async () => {
     mockApi();
     await renderDashboard();
     const h1 = screen.getByRole("heading", { level: 1 });
@@ -111,10 +111,9 @@ describe("dashboard: cabecera", () => {
     const subtitle = screen.getByText("Climas Norte · 15/07/2026");
     hasClasses(subtitle, ["text-body", "text-ink-muted"]);
     expect(follows(h1, subtitle)).toBe(true);
-    const button = screen.getByRole("link", { name: "+ Nueva OT" });
-    expect(button.getAttribute("href")).toBe("/manager/work-orders/new");
-    hasClasses(button, ["touch-target", "bg-action", "shrink-0"]);
-    expect(button.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    // El alta de OT vive en el listado, no en el dashboard.
+    expect(screen.queryByRole("link", { name: /nueva ot/i })).toBeNull();
+    expect(document.querySelector('a[href="/manager/work-orders/new"]')).toBeNull();
   });
 
   test("sin nombre de empresa, solo la fecha (sin separador suelto)", async () => {
@@ -135,7 +134,7 @@ describe("dashboard: cuatro cifras", () => {
   const expected = [
     ["OT abiertas", "17", "/manager/work-orders", "text-ink"],
     ["En ejecución", "3", "/manager/work-orders?status=in_progress", "text-estado-info"],
-    ["Pendientes de aprobación", "2", "/manager/work-orders?status=pending_approval", "text-estado-aviso"],
+    ["Por aprobar", "2", "/manager/work-orders?status=pending_approval", "text-estado-aviso"],
     ["Sin asignar", "7", "/manager/work-orders?status=pending", "text-estado-alerta"],
   ] as const;
 
@@ -397,14 +396,14 @@ describe("dashboard en inglés", () => {
     mockApi({ items: [...SAMPLE, wo("n", "pending", { scheduled_date: null })] });
     await renderDashboard("en");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Hi, Ana Técnica");
-    expect(screen.getByRole("link", { name: "+ New work order" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /new work order/i })).toBeNull();
     for (const text of ["Needs your attention", "Planning: work orders not yet submitted", "Work orders by technician"]) {
       expect(screen.getByRole("heading", { level: 2, name: text })).toBeTruthy();
     }
     for (const text of ["Open work orders", "Pending approval", "Unassigned", "Overdue", "Today", "Upcoming", "No date: 1", "Technician unavailable"]) {
       expect(screen.getAllByText(text).length, text).toBeGreaterThan(0);
     }
-    expect(screen.getByRole("link", { name: new RegExp(`WO ${WO_NUMBER} · Hotel Mar · Ready to approve`) })).toBeTruthy();
+    expect(screen.getByRole("link", { name: new RegExp(`OT ${WO_NUMBER} · Hotel Mar · Ready to approve`) })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Overdue · scheduled for 14\/07\/2026/ })).toBeTruthy();
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
       "Technician",
@@ -419,7 +418,7 @@ describe("catálogos del dashboard", () => {
   const texts = (locale: "es" | "en") => {
     const d = catalogs[locale].Manager.dashboard;
     return [
-      d.greeting, d.newWorkOrder,
+      d.greeting,
       d.figures.open, d.figures.inProgress, d.figures.pendingApproval, d.figures.unassigned,
       d.attention.title, d.attention.ready, d.attention.overdue, d.attention.empty,
       d.planning.title, d.planning.overdue, d.planning.today, d.planning.upcoming, d.planning.undated, d.planning.empty,
@@ -431,8 +430,8 @@ describe("catálogos del dashboard", () => {
 
   test("textos exactos en español", () => {
     expect(texts("es")).toEqual([
-      "Hola, {name}", "+ Nueva OT",
-      "OT abiertas", "En ejecución", "Pendientes de aprobación", "Sin asignar",
+      "Hola, {name}",
+      "OT abiertas", "En ejecución", "Por aprobar", "Sin asignar",
       "Requiere tu atención", "Lista para aprobar", "Atrasada · programada el {date}", "Nada pendiente de revisar.",
       "Planificación de OT sin enviar", "Atrasadas", "Hoy", "Próximas", "Sin fecha: {count}", "No hay OT sin enviar con fecha.",
       "OT por técnico", "Técnico", "Asignadas", "En ejecución", "Enviadas", "No hay técnicos activos.",
@@ -442,7 +441,7 @@ describe("catálogos del dashboard", () => {
 
   test("textos exactos en inglés británico", () => {
     expect(texts("en")).toEqual([
-      "Hi, {name}", "+ New work order",
+      "Hi, {name}",
       "Open work orders", "In progress", "Pending approval", "Unassigned",
       "Needs your attention", "Ready to approve", "Overdue · scheduled for {date}", "Nothing waiting for review.",
       "Planning: work orders not yet submitted", "Overdue", "Today", "Upcoming", "No date: {count}",
@@ -450,6 +449,14 @@ describe("catálogos del dashboard", () => {
       "Work orders by technician", "Technician", "Assigned", "In progress", "Submitted", "No active technicians.",
       "There are too many work orders to calculate this section.", "This list may be incomplete. See all work orders.",
     ]);
+  });
+
+  test("sin la clave del botón de alta; el listado conserva la suya y los estados no cambian", () => {
+    for (const locale of ["es", "en"] as const) {
+      expect("newWorkOrder" in catalogs[locale].Manager.dashboard).toBe(false);
+      expect(catalogs[locale].WorkOrders.manager.newWorkOrder).toBeTruthy();
+    }
+    expect(catalogs.es.WorkOrders.status.pending_approval).toBe("Pendiente de aprobación");
   });
 
   test("no quedan las claves de la portada antigua", () => {

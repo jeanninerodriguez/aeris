@@ -28,9 +28,7 @@
   },
   "Header": {
     "language": {
-      "legend": "Language",
-      "es": "Spanish",
-      "en": "English"
+      "legend": "Language"
     },
     "theme": {
       "legend": "Theme",
@@ -104,6 +102,10 @@
       "manager": "Dashboard",
       "technician": "My work orders"
     },
+    "logoLink": {
+      "manager": "Go to the dashboard",
+      "technician": "Go to My work orders"
+    },
     "people": "People",
     "logout": "Log out",
     "loggingOut": "Logging out…",
@@ -131,7 +133,6 @@
     },
     "dashboard": {
       "greeting": "Hi, {name}",
-      "newWorkOrder": "+ New work order",
       "figures": {
         "open": "Open work orders",
         "inProgress": "In progress",
@@ -321,7 +322,7 @@
     "yes": "Yes",
     "no": "No",
     "moreEquipment": "+{count}",
-    "number": "WO {number}",
+    "number": "OT {number}",
     "manager": {
       "title": "Work orders",
       "filterLabel": "Filter by status",

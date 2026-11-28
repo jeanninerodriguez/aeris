@@ -37,18 +37,28 @@ beforeEach(() => {
 describe.each([["es"], ["en"]] as const)("ThemeSwitcher (%s)", (locale) => {
   const names = catalogs[locale].Header.theme;
 
-  test("tres opciones con icono + texto; sin cookie, «Sistema» está pulsada", async () => {
+  test("tres botones solo icono, con aria-label y tooltip; sin cookie, «Sistema» está pulsada", async () => {
     state.locale = locale;
     render(await ThemeSwitcher());
     expect(screen.getAllByRole("button")).toHaveLength(3);
     for (const value of ["system", "light", "dark"] as const) {
       const button = screen.getByRole("button", { name: names[value] }) as HTMLButtonElement;
       expect(button.value).toBe(value);
-      expect(button.textContent).toBe(names[value]);
+      expect(button.textContent).toBe("");
+      expect(button.getAttribute("aria-label")).toBe(names[value]);
+      expect(button.getAttribute("title")).toBe(names[value]);
       expect(button.className).toContain("touch-target");
       expect(button.querySelector("svg[aria-hidden='true']")).toBeTruthy();
       expect(button.getAttribute("aria-pressed")).toBe(String(value === "system"));
     }
+  });
+
+  test("la etiqueta «Tema» va en la misma fila y el grupo lleva su nombre", async () => {
+    state.locale = locale;
+    render(await ThemeSwitcher());
+    const group = screen.getByRole("group", { name: names.legend });
+    expect(group.classList.contains("flex")).toBe(true);
+    expect(group.querySelector("span[aria-hidden='true']")!.textContent).toBe(names.legend);
   });
 
   test("con un tema guardado, ese es el pulsado", async () => {
@@ -75,11 +85,11 @@ test("el login usa sus interruptores y el layout raíz aplica la cookie", () => 
   expect(read("app/layout.tsx")).toContain("getCurrentTheme");
 });
 
-test("el menú de usuario conserva sus selectores completos, sin las variantes del login", () => {
+test("el menú de usuario usa el interruptor de idioma del login y el selector de tres temas", () => {
   const slot = read("components/UserMenuSlot.tsx");
-  expect(slot).toContain("<LocaleSwitcher />");
+  expect(slot).toContain("<LocaleSwitch />");
   expect(slot).toContain("<ThemeSwitcher />");
-  for (const file of ["ThemeSwitcher", "LocaleSwitcher", "SegmentedControl"]) {
+  for (const file of ["ThemeSwitcher", "SegmentedControl"]) {
     expect(read(`components/${file}.tsx`), file).not.toContain("hideLegend");
   }
   expect(read("components/ThemeSwitcher.tsx")).not.toMatch(/variant/);

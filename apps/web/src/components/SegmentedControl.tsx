@@ -18,6 +18,8 @@ type SegmentedControlProps = {
   options: readonly SegmentedOption[];
   current: string;
   action: (formData: FormData) => void | Promise<void>;
+  // En línea: la etiqueta va en la misma fila que las opciones, que no se estiran.
+  inline?: boolean;
 };
 
 // Grupo de opciones excluyentes que se envía como formulario (sirve sin JavaScript). La opción
@@ -28,12 +30,22 @@ export function SegmentedControl({
   options,
   current,
   action,
+  inline = false,
 }: Readonly<SegmentedControlProps>) {
   return (
     <form action={action}>
-      <fieldset>
-        <legend className="mb-1 text-label font-semibold text-ink-muted">{legend}</legend>
-        <div className="flex w-full gap-1 rounded-md border border-line bg-surface p-1">
+      <fieldset className={inline ? "flex min-w-0 items-center justify-between gap-2" : undefined}>
+        {/* Un <legend> no se puede colocar en fila: en línea da el nombre al grupo oculto a la vista
+            y la etiqueta visible es una copia que los lectores de pantalla ignoran. */}
+        <legend className={inline ? "sr-only" : "mb-1 text-label font-semibold text-ink-muted"}>{legend}</legend>
+        {inline && (
+          <span aria-hidden="true" className="text-body-sm font-semibold text-ink-muted">
+            {legend}
+          </span>
+        )}
+        <div
+          className={`flex rounded-md border border-line bg-surface ${inline ? "shrink-0 gap-0.5 p-0.5" : "w-full gap-1 p-1"}`}
+        >
           {options.map((option) => {
             const active = option.value === current;
             const iconOnly = option.iconOnly && option.icon;
@@ -48,11 +60,11 @@ export function SegmentedControl({
                 aria-pressed={active}
                 aria-label={iconOnly ? accessibleName : undefined}
                 title={iconOnly ? accessibleName : undefined}
-                className={`touch-target flex flex-1 items-center justify-center gap-2 rounded-sm text-body-sm ${
-                  iconOnly ? "px-2" : "px-3"
-                } ${
+                className={`touch-target flex items-center justify-center gap-2 rounded-sm text-body-sm ${
+                  inline ? "" : "flex-1"
+                } ${iconOnly ? "px-2" : "px-3"} ${
                   active
-                    ? "bg-estado-info-fondo font-semibold text-estado-info"
+                    ? `bg-estado-info-fondo font-semibold text-estado-info ${iconOnly ? "ring-1 ring-estado-info ring-inset" : ""}`
                     : "font-medium text-ink hover:bg-surface-raised"
                 }`}
               >

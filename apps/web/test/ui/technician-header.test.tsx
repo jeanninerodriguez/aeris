@@ -42,10 +42,29 @@ describe.each([["es"], ["en"]] as const)("TechnicianHeader (%s)", (locale) => {
     expect(dark.getAttribute("src")).toContain("Aeris_icono_D_oscuro");
   });
 
+  test.each(["technician", "manager"] as const)(
+    "el logo es un enlace a la zona en la que está (%s), con 44 px y sin la empresa dentro",
+    (area) => {
+      renderIntl(<TechnicianHeader area={area} tenantName="Climas Norte" menu={menu} showManagerLink />, locale);
+      const header = screen.getByRole("banner");
+      const home = within(header).getByRole("link", { name: m.Shell.logoLink[area] });
+      expect(home.getAttribute("href")).toBe(`/${area}`);
+      expect(home.getAttribute("aria-label")).toBe(m.Shell.logoLink[area]);
+      expect(home.className).toContain("touch-target");
+      // Usa el foco global de 2 px: no se anula.
+      expect(home.className).not.toMatch(/outline-(none|hidden|0)/);
+      expect(home.querySelectorAll("img")).toHaveLength(2);
+      expect(home.contains(within(header).getByText("Climas Norte"))).toBe(false);
+    },
+  );
+
   test("sin enlace «Mis OT» ni «Cerrar sesión» suelto", () => {
     renderIntl(<TechnicianHeader area="technician" tenantName="Climas Norte" menu={menu} />, locale);
     const header = screen.getByRole("banner");
-    expect(within(header).queryAllByRole("link")).toHaveLength(0);
+    // Solo el enlace del logo, sin texto visible.
+    const links = within(header).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]!.textContent).toBe("");
     expect(within(header).queryByText(m.Technician.nav.myWorkOrders)).toBeNull();
     expect(within(header).queryByRole("button", { name: m.Shell.logout })).toBeNull();
     expect(header.outerHTML).not.toMatch(/orange|naranja|F97316/i);
@@ -59,16 +78,20 @@ describe.each([["es"], ["en"]] as const)("TechnicianHeader (%s)", (locale) => {
 
   test("en el área del gerente el enlace «Panel» sobra aunque tenga los dos roles", () => {
     renderIntl(<TechnicianHeader area="manager" tenantName="Climas Norte" menu={menu} showManagerLink />, locale);
-    expect(within(screen.getByRole("banner")).queryAllByRole("link")).toHaveLength(0);
+    const header = screen.getByRole("banner");
+    expect(within(header).getAllByRole("link")).toHaveLength(1);
+    expect(within(header).queryByText(m.Shell.areas.manager)).toBeNull();
   });
 
   test("gerente y técnico a la vez: un enlace al panel para no quedarse sin salida", () => {
     renderIntl(<TechnicianHeader area="technician" tenantName="Climas Norte" menu={menu} showManagerLink />, locale);
-    const links = within(screen.getByRole("banner")).getAllByRole("link");
-    expect(links).toHaveLength(1);
-    expect(links[0]!.getAttribute("href")).toBe("/manager");
-    expect(links[0]!.textContent).toBe(m.Shell.areas.manager);
-    expect(links[0]!.className).toContain("touch-target");
+    const header = screen.getByRole("banner");
+    expect(within(header).getAllByRole("link")).toHaveLength(2);
+    // El logo no sustituye al enlace «Panel»: manda la zona actual.
+    const panel = within(header).getByRole("link", { name: m.Shell.areas.manager });
+    expect(panel.getAttribute("href")).toBe("/manager");
+    expect(panel.textContent).toBe(m.Shell.areas.manager);
+    expect(panel.className).toContain("touch-target");
   });
 });
 
@@ -111,6 +134,11 @@ describe("estructura de las rutas", () => {
     expect(css).toMatch(/data-theme="dark"\]\s+\.brand-icon-light/);
     expect(css).toMatch(/prefers-color-scheme:\s*dark[\s\S]*:not\(\[data-theme="light"\]\)\s+\.brand-icon-dark/);
   });
+});
+
+test("textos del enlace del logo en es y en", () => {
+  expect(catalogs.es.Shell.logoLink).toEqual({ manager: "Ir al panel", technician: "Ir a Mis OT" });
+  expect(catalogs.en.Shell.logoLink).toEqual({ manager: "Go to the dashboard", technician: "Go to My work orders" });
 });
 
 test("el catálogo ya no tiene la etiqueta de la barra inferior, pero conserva «Mis OT» del detalle", () => {

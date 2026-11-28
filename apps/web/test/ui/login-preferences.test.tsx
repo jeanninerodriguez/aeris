@@ -241,7 +241,7 @@ describe.each(["es", "en"] as const)("accesibilidad y textos (%s)", (locale) => 
     expectAccessibleSwitch(button);
   });
 
-  test("el grupo tiene nombre, es discreto y centrado, y recibe el tema guardado", async () => {
+  test("el grupo tiene nombre, es discreto y centrado al pie de la tarjeta, y recibe el tema guardado", async () => {
     state.locale = locale;
     state.theme = "dark";
     const group = await LoginPreferences();
@@ -250,6 +250,9 @@ describe.each(["es", "en"] as const)("accesibilidad y textos (%s)", (locale) => 
     for (const token of ["justify-center", "flex-wrap", "text-body-sm", "text-ink-muted"]) {
       expect(group.props.className).toContain(token);
     }
+    // Va dentro de la tarjeta: ocupa su ancho, sin limitarlo por su cuenta.
+    expect(group.props.className).toContain("w-full");
+    expect(group.props.className).not.toContain("max-w-");
     const [theme, language] = group.props.children;
     expect(theme.type).toBe(ThemeSwitch);
     expect(theme.props).toEqual({ theme: "dark", label: texts().darkTheme });
