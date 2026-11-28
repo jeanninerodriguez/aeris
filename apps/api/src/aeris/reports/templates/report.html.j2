@@ -148,8 +148,8 @@
     <p class="muted note">{{ t.signature_note }}</p>
 
     <h2>{{ t.section_approval }}</h2>
-    <p>{{ t.approved_by }} <strong>{{ v.approval.name }}</strong></p>
     <dl>
+      <dt>{{ t.approved_by }}</dt><dd>{{ v.approval.name }}</dd>
       <dt>{{ t.label_approved_at }}</dt><dd>{{ v.approval.at }}</dd>
     </dl>
   </section>

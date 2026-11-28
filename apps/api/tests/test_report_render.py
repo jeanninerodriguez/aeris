@@ -197,12 +197,11 @@ def test_hash_is_in_the_footer_of_every_page() -> None:
 
 def test_approval_shows_who_and_when() -> None:
     text = pdf_text(render())
-    assert "Aprobado por Gema Gerente" in text
-    # Etiqueta y valor como el resto de campos: sin dos puntos en una misma frase.
-    assert "Fecha y hora de la aprobación 25/11/2026 09:05" in text
+    # Etiqueta y valor como el resto de campos (sin dos puntos): quién, encima de cuándo.
+    assert "Aprobado por Gema Gerente Fecha y hora de la aprobación 25/11/2026 09:05" in text
 
 
-def test_approval_date_has_small_label_and_bold_value_like_the_other_fields() -> None:
+def test_approval_fields_have_small_label_and_bold_value_like_the_other_fields() -> None:
     styles: dict[str, tuple[str, float]] = {}
 
     def visitor(text: str, cm: list, tm: list, font: dict, size: float) -> None:  # type: ignore[type-arg]
@@ -215,6 +214,8 @@ def test_approval_date_has_small_label_and_bold_value_like_the_other_fields() ->
     def style(fragment: str) -> tuple[str, float]:
         return next(v for k, v in styles.items() if fragment in k)
 
+    assert style("Aprobado por") == style("Fecha y hora de la firma")
+    assert style("Gema Gerente") == style("Presidenta de la comunidad")
     assert style("Fecha y hora de la aprobación") == style("Fecha y hora de la firma")
     assert style("25/11/2026 09:05") == style("Presidenta de la comunidad")
 
