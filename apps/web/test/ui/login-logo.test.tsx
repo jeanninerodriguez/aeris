@@ -27,8 +27,6 @@ vi.mock("next-intl/server", async () => {
 vi.mock("@/components/LoginPreferences", () => ({
   LoginPreferences: () => <div data-testid="preferences" />,
 }));
-// El selector segmentado de tema es el del menú de usuario: el login no debe usarlo.
-vi.mock("@/components/ThemeSwitcher", () => ({ ThemeSwitcher: () => <div data-testid="theme" /> }));
 
 import LoginPage from "@/app/login/page";
 
@@ -93,7 +91,6 @@ describe.each(["es", "en"] as const)("login: logo y textos (%s)", (locale) => {
     expect(card.classList.contains("login-card")).toBe(true);
     expect(card.firstElementChild!.querySelector("img")).toBeTruthy();
     expect(container.querySelectorAll("img")).toHaveLength(2);
-    expect(screen.queryByTestId("theme")).toBeNull();
   });
 
   test("ya no queda el texto provisional «HVAC» y el título es el del catálogo", async () => {

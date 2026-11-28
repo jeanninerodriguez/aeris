@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -264,6 +266,16 @@ describe.each(["es", "en"] as const)("accesibilidad y textos (%s)", (locale) => 
     const group = await LoginPreferences();
     expect(group.props.children[0].props.theme).toBe("system");
   });
+});
+
+test("el login usa sus interruptores y el layout raíz aplica la cookie", () => {
+  const read = (file: string) =>
+    readFileSync(path.resolve(import.meta.dirname, "../../src", file), "utf8");
+  expect(read("app/login/page.tsx")).toContain("<LoginPreferences");
+  const preferences = read("components/LoginPreferences.tsx");
+  expect(preferences).toContain("<ThemeSwitch ");
+  expect(preferences).toContain("<LocaleSwitch ");
+  expect(read("app/layout.tsx")).toContain("getCurrentTheme");
 });
 
 test("textos exactos de las preferencias en es y en", () => {

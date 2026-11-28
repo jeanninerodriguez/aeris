@@ -1,61 +1,68 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { LogoutButton } from "./LogoutButton";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import type { Theme } from "@/i18n/config";
+import type { Role } from "@/lib/access";
+import { UserMenuPanel } from "./user-menu/UserMenuPanel";
 
 type UserMenuProps = {
   name: string;
   tenantName: string | null;
-  roles: readonly ("admin" | "manager" | "technician")[];
+  roles: readonly Role[];
+  // Preferencia de tema guardada (la lee el servidor). El idioma sale de next-intl.
+  theme: Theme;
   // «header»: botón redondo (cabeceras). «sidebar»: fila con avatar, nombre y rol, al pie del menú
-  // lateral (oscuro en los dos temas); el panel se abre hacia arriba.
+  // lateral (oscuro en los dos temas); el menú se abre hacia arriba.
   variant?: "header" | "sidebar";
-  // Controles de preferencias (idioma y tema), pasados desde el servidor.
-  children: ReactNode;
 };
 
-// Botón de usuario (44 px) que abre un panel con nombre, empresa, preferencias y «Cerrar sesión».
-// Patrón de desplegable: aria-expanded, Esc cierra y devuelve el foco, clic fuera cierra.
-export function UserMenu({ name, tenantName, roles, variant = "header", children }: Readonly<UserMenuProps>) {
+// Botón de usuario (44 px) que abre el menú. Patrón de botón de menú: aria-haspopup y aria-expanded;
+// Enter, Espacio o las flechas lo abren; Esc y Tab lo cierran, igual que un clic fuera.
+export function UserMenu({ name, tenantName, roles, theme, variant = "header" }: Readonly<UserMenuProps>) {
   const t = useTranslations("UserMenu");
-  const [open, setOpen] = useState(false);
+  // null: cerrado. El valor indica qué fila recibe el foco al abrir.
+  const [open, setOpen] = useState<"first" | "last" | null>(null);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const isOpen = open !== null;
+
+  const close = useCallback(() => {
+    buttonRef.current?.focus();
+    setOpen(null);
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
     function onPointerDown(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      buttonRef.current?.focus();
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(null);
     }
     document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [isOpen]);
+
+  function onButtonKeyDown(event: KeyboardEvent) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    setOpen(event.key === "ArrowDown" ? "first" : "last");
+  }
 
   const initial = name.trim().charAt(0).toUpperCase();
   const roleText = roles.map((role) => t(`roles.${role}`)).join(" / ");
   const sidebar = variant === "sidebar";
-  const subtitle = [roleText, tenantName].filter(Boolean).join(" · ");
 
   return (
     <div ref={rootRef} className="relative">
       <button
         ref={buttonRef}
         type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? panelId : undefined}
         aria-label={t("open", { name })}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen((value) => (value === null ? "first" : null))}
+        onKeyDown={onButtonKeyDown}
         className={
           sidebar
             ? "touch-target flex w-full items-center gap-3 rounded-md px-2 py-1 text-left text-hielo hover:bg-hielo/10 focus-visible:outline-cian-claro"
@@ -79,32 +86,17 @@ export function UserMenu({ name, tenantName, roles, variant = "header", children
           <span aria-hidden="true">{initial}</span>
         )}
       </button>
-      {open && (
-        <div
+      {open !== null && (
+        <UserMenuPanel
           id={panelId}
-          role="group"
-          aria-label={t("label")}
-          className={`absolute z-30 flex w-60 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-lg border border-line bg-surface-raised p-3 text-body-sm text-ink shadow-lg ${
-            sidebar ? "bottom-full left-2 mb-2" : "top-full right-0 mt-2"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-pill bg-action text-body-sm font-semibold text-on-action"
-            >
-              {initial}
-            </span>
-            <div className="min-w-0">
-              <p className="text-body-sm font-semibold break-words">{name}</p>
-              {subtitle && <p className="text-body-sm text-ink-muted break-words">{subtitle}</p>}
-            </div>
-          </div>
-          <hr className="border-t border-line" />
-          <div className="flex flex-col gap-1">{children}</div>
-          <hr className="border-t border-line" />
-          <LogoutButton />
-        </div>
+          name={name}
+          tenantName={tenantName}
+          roles={roles}
+          theme={theme}
+          anchorClassName={sidebar ? "bottom-full left-2 mb-2" : "top-full right-0 mt-2"}
+          initialFocus={open}
+          onClose={close}
+        />
       )}
     </div>
   );

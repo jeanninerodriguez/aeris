@@ -94,6 +94,23 @@ export function WrenchIcon() {
   );
 }
 
+export function GlobeIcon() {
+  return (
+    <Icon>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M1.75 8h12.5M8 1.75c1.75 1.7 2.5 3.8 2.5 6.25S9.75 12.55 8 14.25C6.25 12.55 5.5 10.45 5.5 8S6.25 3.45 8 1.75Z" />
+    </Icon>
+  );
+}
+
+export function ChevronLeftIcon() {
+  return (
+    <Icon>
+      <path d="M10 3.5 5.5 8l4.5 4.5" />
+    </Icon>
+  );
+}
+
 export function ChevronRightIcon() {
   return (
     <Icon>

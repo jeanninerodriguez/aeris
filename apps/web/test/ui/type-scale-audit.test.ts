@@ -81,17 +81,19 @@ describe("tamaños mínimos del dashboard (px)", () => {
   });
 });
 
-// Menú de usuario compacto: todos sus textos a 14 px, con el token escrito en la línea.
+// Menú de usuario compacto: filas y nombre a 14 px; rol y empresa, líneas secundarias, a 12 px. Con
+// el token escrito en la línea.
+const PANEL = "components/user-menu/UserMenuPanel.tsx";
 const USER_MENU_CHECKS: ReadonlyArray<[string, string, string, number]> = [
-  ["panel (filas de preferencias)", "components/UserMenu.tsx", "absolute z-30", 14],
-  ["inicial del avatar", "components/UserMenu.tsx", "inline-flex size-10", 14],
-  ["nombre", "components/UserMenu.tsx", ">{name}</p>", 14],
-  ["rol y empresa", "components/UserMenu.tsx", ">{subtitle}</p>", 14],
-  ["cerrar sesión", "components/LogoutButton.tsx", "touch-target flex w-full", 14],
+  ["todas las filas", "components/user-menu/MenuRow.tsx", "const ROW", 14],
+  ["inicial del avatar", PANEL, "inline-flex size-10", 14],
+  ["nombre", PANEL, "data-user-name", 14],
+  ["rol y empresa", PANEL, "const HEADER_LINE", 12],
+  ["aviso de error", PANEL, "const ALERT", 14],
 ];
 
 describe("tamaños del menú de usuario (px)", () => {
-  test.each(USER_MENU_CHECKS)("%s = 14", (_name, file, anchor, expected) => {
+  test.each(USER_MENU_CHECKS)("%s: tamaño pedido", (_name, file, anchor, expected) => {
     expect(declaredSize(file, anchor)).toBe(expected);
   });
 });

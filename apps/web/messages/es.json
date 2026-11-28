@@ -40,6 +40,13 @@
   "UserMenu": {
     "open": "Abrir menú de {name}",
     "label": "Menú de usuario",
+    "back": "{section}: volver al menú",
+    "rowValue": "{label}: {value}",
+    "languages": {
+      "es": "Español",
+      "en": "English"
+    },
+    "preferenceFailed": "No se ha podido guardar el cambio. Revisa la conexión e inténtalo de nuevo.",
     "roles": {
       "admin": "Administrador",
       "manager": "Gerente",
