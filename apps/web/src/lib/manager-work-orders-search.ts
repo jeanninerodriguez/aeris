@@ -1,5 +1,6 @@
 import { isUuid } from "./api-request.ts";
 import type { WorkOrderFilter } from "./manager-work-orders.ts";
+import { CONTROL_CHARS, isSearchableText } from "./search-text.ts";
 
 // Búsqueda y filtro por técnico de la lista de OT del gerente. Puro: sin Next ni DOM.
 
@@ -20,8 +21,6 @@ export const NO_FILTERS: ListFilters = { searchText: "", search: { kind: "empty"
 
 const NUMBER_PREFIX = /^(?:ot-?|#)/i;
 const NUMBER_SHAPE = /^[0-9a-f]{1,8}$/i;
-// La API los rechaza (NUL) o los recorta de otra forma que el navegador (daría 422).
-const CONTROL_CHARS = /\p{Cc}/u;
 
 // Un número de OT lleva al menos un dígito: «CAFE» es un cliente. El prefijo «OT», «OT-» o «#» solo
 // se quita para leer el número; el nombre del cliente se busca entero («Otero» no es «ero»).
@@ -32,9 +31,7 @@ export function parseSearch(text: string): Search {
   const rest = value.replace(NUMBER_PREFIX, "").trim();
   if (rest === "") return { kind: "invalid" };
   if (NUMBER_SHAPE.test(rest) && /\d/.test(rest)) return { kind: "number", value: rest.toUpperCase() };
-  // La API cuenta caracteres, no unidades UTF-16.
-  const length = [...value].length;
-  return length >= 2 && length <= 100 ? { kind: "customer", value } : { kind: "invalid" };
+  return isSearchableText(value) ? { kind: "customer", value } : { kind: "invalid" };
 }
 
 type RawFilters = { buscar?: string | string[]; tecnico?: string | string[] };

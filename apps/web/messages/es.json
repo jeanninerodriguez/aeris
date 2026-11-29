@@ -215,6 +215,19 @@
     "new": "Nuevo cliente",
     "newTitle": "Nuevo cliente",
     "empty": "Todavía no hay clientes. Crea el primero.",
+    "search": {
+      "label": "Buscar por nombre o NIF",
+      "submit": "Buscar",
+      "invalid": "Escribe entre 2 y 100 caracteres del nombre o del NIF."
+    },
+    "typeFilter": {
+      "label": "Filtrar por tipo",
+      "button": "Tipo: {name}",
+      "all": "Todos"
+    },
+    "clearFilters": "Quitar filtros",
+    "emptyFiltered": "No hay clientes con estos filtros",
+    "results": "{count, plural, =0 {0 clientes encontrados} one {# cliente encontrado} other {# clientes encontrados}}",
     "fields": {
       "type": "Tipo de cliente",
       "name": "Nombre",

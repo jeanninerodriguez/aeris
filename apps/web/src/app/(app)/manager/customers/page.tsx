@@ -1,46 +1,24 @@
-import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
-import { Pagination } from "@/components/forms/Pagination";
-import { AddButtonLink } from "@/components/manager/AddButtonLink";
-import { ItemCard } from "@/components/manager/ItemCard";
-import { PageHeader } from "@/components/manager/PageHeader";
+import { CustomersView } from "@/components/manager/CustomersView";
 import { getCustomerPage } from "@/lib/api-server";
-import { clampPage, pageCount, parsePage } from "@/lib/pagination";
+import { customerListUrl, readCustomerFilters, toCustomerApiFilters } from "@/lib/manager-customers-search";
+import { clampPage, parsePage } from "@/lib/pagination";
 
 export const dynamic = "force-dynamic";
 
+type Params = { page?: string | string[]; buscar?: string | string[]; tipo?: string | string[] };
+
 export default async function CustomersPage({
   searchParams,
-}: Readonly<{ searchParams: Promise<{ page?: string | string[] }> }>) {
-  const t = await getTranslations("Customers");
-  const requested = parsePage((await searchParams).page);
-  const data = await getCustomerPage(requested);
+}: Readonly<{ searchParams: Promise<Params> }>) {
+  const params = await searchParams;
+  const requested = parsePage(params.page);
+  const filters = readCustomerFilters(params);
+  const data = await getCustomerPage(requested, toCustomerApiFilters(filters));
 
-  // Una página pasada de la última (por ejemplo tras borrar datos) lleva a la última.
+  // Una página pasada de la última lleva a la última, conservando los filtros.
   const page = clampPage(requested, data.total);
-  if (page !== requested) redirect(`/manager/customers?page=${page}`);
+  if (page !== requested) redirect(customerListUrl(filters, page));
 
-  return (
-    <main className="mx-auto max-w-3xl px-4 py-8 md:px-8">
-      <PageHeader
-        title={t("title")}
-        action={<AddButtonLink href="/manager/customers/new" label={t("new")} />}
-      />
-      {data.items.length === 0 ? (
-        <p className="mt-6 text-ink-muted">{t("empty")}</p>
-      ) : (
-        <ul className="mt-6 space-y-3">
-          {data.items.map((customer) => (
-            <ItemCard
-              key={customer.id}
-              href={`/manager/customers/${customer.id}`}
-              title={customer.name}
-              lines={[t(`type.${customer.type}`), customer.tax_id, customer.contact_email]}
-            />
-          ))}
-        </ul>
-      )}
-      <Pagination basePath="/manager/customers" page={page} pageCount={pageCount(data.total)} />
-    </main>
-  );
+  return <CustomersView items={data.items} total={data.total} filters={filters} page={page} />;
 }

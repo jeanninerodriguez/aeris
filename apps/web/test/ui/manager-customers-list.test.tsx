@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
 }));
 // La página usa getTranslations (servidor): aquí se resuelve con los catálogos reales.
 const locale = vi.hoisted(() => ({ current: "es" as "es" | "en" }));

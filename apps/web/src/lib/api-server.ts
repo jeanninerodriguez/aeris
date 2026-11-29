@@ -17,6 +17,7 @@ import type { WorkOrderListItem } from "@aeris/api-client/model";
 import { LOGIN_PATH } from "./access";
 import { errorOf } from "./create-response";
 import { actionForStatus, callWithUuid, requestInit } from "./api-request";
+import type { CustomerApiFilters } from "./manager-customers-search";
 import { DASHBOARD_STATUSES, type DashboardData, type DashboardStatus } from "./manager-dashboard";
 import { ALL_STATUSES, type PageSegment, type WorkOrderTotals } from "./manager-work-orders";
 import type { ApiFilters } from "./manager-work-orders-search";
@@ -43,10 +44,10 @@ function fail(status: number): never {
   throw new Error(`api_error_${status}`);
 }
 
-export async function getCustomerPage(page: number) {
+export async function getCustomerPage(page: number, filters: CustomerApiFilters = {}) {
   const init = await authedInit();
   const res = await listCustomersApiV1CustomersGet(
-    { limit: PAGE_SIZE, offset: offsetFor(page) },
+    { ...filters, limit: PAGE_SIZE, offset: offsetFor(page) },
     init,
   );
   if (res.status !== 200) return fail(res.status);

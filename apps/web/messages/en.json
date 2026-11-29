@@ -215,6 +215,19 @@
     "new": "New customer",
     "newTitle": "New customer",
     "empty": "There are no customers yet. Create the first one.",
+    "search": {
+      "label": "Search by name or tax ID",
+      "submit": "Search",
+      "invalid": "Enter 2 to 100 characters of the name or tax ID."
+    },
+    "typeFilter": {
+      "label": "Filter by type",
+      "button": "Type: {name}",
+      "all": "All"
+    },
+    "clearFilters": "Clear filters",
+    "emptyFiltered": "No customers match these filters",
+    "results": "{count, plural, one {# customer found} other {# customers found}}",
     "fields": {
       "type": "Customer type",
       "name": "Name",
