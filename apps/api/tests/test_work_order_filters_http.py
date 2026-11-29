@@ -1,7 +1,5 @@
 """GET /api/v1/work-orders: filtros `number`, `customer` y `technician_id`."""
 
-import io
-import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -12,10 +10,10 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import Engine, text
 
 from aeris import validation
-from aeris.logging import JsonFormatter
 from aeris.reports.model import report_number
 from tests.conftest import TENANT_A, TENANT_B
 from tests.crud_helpers import insert_customer, insert_equipment, insert_installation
+from tests.log_helpers import capture_api_logs
 from tests.test_auth_http import error_of
 from tests.wo_helpers import (
     ADMIN,
@@ -469,30 +467,13 @@ def test_filters_require_a_session(api: TestClient) -> None:
 # ---- Logs y OpenAPI
 
 
-class _ApiLogsOnly(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        # httpx es el cliente del test (registra su propia URL); no forma parte de la API.
-        return not record.name.startswith(("httpx", "httpcore"))
-
-
 def test_searched_name_does_not_reach_the_api_logs(api: TestClient, tadmin: Engine) -> None:
     insert_work_order(tadmin, site_for(tadmin, "Reconocible Apellidez"))
     sign_in_as(api, tadmin, MANAGER)
-    stream = io.StringIO()
-    handler = logging.StreamHandler(stream)
-    handler.setFormatter(JsonFormatter())
-    handler.addFilter(_ApiLogsOnly())
-    root = logging.getLogger()
-    level = root.level
-    root.addHandler(handler)
-    root.setLevel(logging.DEBUG)
-    try:
+    with capture_api_logs() as stream:
         assert api.get(PATH, params={"customer": "Apellidez"}).status_code == 200
         assert api.get(PATH, params={"customer": "Apellidez\x00"}).status_code == 422
         assert api.get(PATH, params={"customer": "Apellidez" * 20}).status_code == 422
-    finally:
-        root.removeHandler(handler)
-        root.setLevel(level)
     logs = stream.getvalue()
     assert '"path": "/api/v1/work-orders"' in logs  # el log de acceso sí se ha capturado
     assert "apellidez" not in logs.lower()

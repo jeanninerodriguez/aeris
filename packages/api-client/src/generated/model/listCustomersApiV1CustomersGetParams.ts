@@ -4,8 +4,17 @@
  * Aeris API
  * OpenAPI spec version: 0.1.0
  */
+import type { ListCustomersApiV1CustomersGetType } from './listCustomersApiV1CustomersGetType';
 
 export type ListCustomersApiV1CustomersGetParams = {
+/**
+ * Texto contenido en el nombre o el NIF del cliente, sin distinguir mayúsculas (las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \ se buscan como texto
+ */
+q?: string | null;
+/**
+ * Solo los clientes de este tipo
+ */
+type?: ListCustomersApiV1CustomersGetType;
 /**
  * @minimum 1
  * @maximum 100

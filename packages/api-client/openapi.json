@@ -2268,9 +2268,51 @@
     },
     "/api/v1/customers": {
       "get": {
-        "description": "Clientes de la empresa de la sesión, por nombre (sin distinguir mayúsculas).",
+        "description": "Clientes de la empresa de la sesión, por nombre (sin distinguir mayúsculas).\n\nLos filtros son opcionales y se combinan con AND; `total` cuenta los clientes que los cumplen.",
         "operationId": "list_customers_api_v1_customers_get",
         "parameters": [
+          {
+            "description": "Texto contenido en el nombre o el NIF del cliente, sin distinguir mayúsculas (las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \\ se buscan como texto",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Texto contenido en el nombre o el NIF del cliente, sin distinguir mayúsculas (las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \\ se buscan como texto",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Solo los clientes de este tipo",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "company",
+                    "individual"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Solo los clientes de este tipo",
+              "title": "Type"
+            }
+          },
           {
             "in": "query",
             "name": "limit",

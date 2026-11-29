@@ -60,6 +60,8 @@ export const getListCustomersApiV1CustomersGetUrl = (params?: ListCustomersApiV1
 
 /**
  * Clientes de la empresa de la sesión, por nombre (sin distinguir mayúsculas).
+ *
+ * Los filtros son opcionales y se combinan con AND; `total` cuenta los clientes que los cumplen.
  * @summary Listar clientes
  */
 export const listCustomersApiV1CustomersGet = async (params?: ListCustomersApiV1CustomersGetParams, options?: RequestInit): Promise<listCustomersApiV1CustomersGetResponse> => {

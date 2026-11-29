@@ -10,8 +10,9 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, model_validator
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, or_, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.sql.elements import ColumnElement
 
 from aeris.auth.deps import require_roles
 from aeris.errors import ApiError, ErrorResponse
@@ -19,6 +20,7 @@ from aeris.models import Customer, Installation
 from aeris.pagination import Pagination
 from aeris.tenancy import TenantSession, get_tenant_id
 from aeris.validation import (
+    CustomerSearch,
     Optional12,
     Optional30,
     Optional100,
@@ -92,11 +94,44 @@ class CustomerPage(BaseModel):
 
 
 @customers_router.get("", response_model=CustomerPage, summary="Listar clientes")
-def list_customers(session: TenantSession, page: Pagination) -> CustomerPage:
-    """Clientes de la empresa de la sesión, por nombre (sin distinguir mayúsculas)."""
-    total = session.execute(select(func.count()).select_from(Customer)).scalar_one()
+def list_customers(
+    session: TenantSession,
+    page: Pagination,
+    q: Annotated[
+        CustomerSearch | None,
+        Query(
+            description=(
+                "Texto contenido en el nombre o el NIF del cliente, sin distinguir mayúsculas "
+                "(las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; "
+                "%, _ y \\ se buscan como texto"
+            ),
+        ),
+    ] = None,
+    customer_type: Annotated[
+        Literal["company", "individual"] | None,
+        Query(alias="type", description="Solo los clientes de este tipo"),
+    ] = None,
+) -> CustomerPage:
+    """Clientes de la empresa de la sesión, por nombre (sin distinguir mayúsculas).
+
+    Los filtros son opcionales y se combinan con AND; `total` cuenta los clientes que los cumplen.
+    """
+    # RLS limita a la empresa de la sesión; los filtros solo pueden restringir más.
+    filters: list[ColumnElement[bool]] = []
+    if q is not None:
+        # autoescape: %, _ y \ son texto. Un tax_id NULL nunca coincide.
+        filters.append(
+            or_(
+                Customer.name.icontains(q, autoescape=True),
+                Customer.tax_id.icontains(q, autoescape=True),
+            )
+        )
+    if customer_type is not None:
+        filters.append(Customer.type == customer_type)
+    total = session.execute(select(func.count()).select_from(Customer).where(*filters)).scalar_one()
     rows = session.scalars(
         select(Customer)
+        .where(*filters)
         .order_by(func.lower(Customer.name), Customer.id)
         .limit(page.limit)
         .offset(page.offset)

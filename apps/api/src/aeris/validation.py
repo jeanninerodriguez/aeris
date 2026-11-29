@@ -69,7 +69,8 @@ Optional2000 = Annotated[str | None, AfterValidator(_optional(2000))]
 Optional5000 = Annotated[str | None, AfterValidator(_optional(5000))]
 TaxId = Annotated[str | None, AfterValidator(_optional(32, tax_id=True))]
 
-# Texto de búsqueda: recortado ANTES de contar, de 2 a 100 caracteres.
+# Texto de búsqueda de clientes (listados de clientes y de OT): recortado ANTES de contar, de 2 a
+# 100 caracteres.
 CustomerSearch = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=2, max_length=100),

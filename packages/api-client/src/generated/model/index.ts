@@ -44,6 +44,7 @@ export * from './installationPage';
 export * from './installationSummary';
 export * from './itemLabel';
 export * from './listCustomersApiV1CustomersGetParams';
+export * from './listCustomersApiV1CustomersGetType';
 export * from './listEquipmentApiV1EquipmentGetParams';
 export * from './listInstallationsApiV1InstallationsGetParams';
 export * from './listWorkOrdersApiV1WorkOrdersGetParams';

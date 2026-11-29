@@ -9,8 +9,13 @@ import * as zod from 'zod';
 
 /**
  * Clientes de la empresa de la sesión, por nombre (sin distinguir mayúsculas).
+ *
+ * Los filtros son opcionales y se combinan con AND; `total` cuenta los clientes que los cumplen.
  * @summary Listar clientes
  */
+export const listCustomersApiV1CustomersGetQueryQOneMin = 2;
+export const listCustomersApiV1CustomersGetQueryQOneMax = 100;
+
 export const listCustomersApiV1CustomersGetQueryLimitDefault = 50;
 export const listCustomersApiV1CustomersGetQueryLimitMax = 100;
 
@@ -21,6 +26,8 @@ export const listCustomersApiV1CustomersGetQueryOffsetMax = 1000000;
 
 
 export const ListCustomersApiV1CustomersGetQueryParams = zod.object({
+  "q": zod.union([zod.string().min(listCustomersApiV1CustomersGetQueryQOneMin).max(listCustomersApiV1CustomersGetQueryQOneMax),zod.null()]).optional().describe('Texto contenido en el nombre o el NIF del cliente, sin distinguir mayúsculas (las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \\ se buscan como texto'),
+  "type": zod.union([zod.enum(['company', 'individual']),zod.null()]).optional().describe('Solo los clientes de este tipo'),
   "limit": zod.int().min(1).max(listCustomersApiV1CustomersGetQueryLimitMax).default(listCustomersApiV1CustomersGetQueryLimitDefault),
   "offset": zod.int().min(listCustomersApiV1CustomersGetQueryOffsetMin).max(listCustomersApiV1CustomersGetQueryOffsetMax).default(listCustomersApiV1CustomersGetQueryOffsetDefault)
 })
