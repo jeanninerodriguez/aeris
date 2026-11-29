@@ -174,7 +174,6 @@
   },
   "Common": {
     "notProvided": "Sin indicar",
-    "backToPanel": "Volver al panel",
     "backToCustomers": "Volver a clientes",
     "backToWorkOrders": "Back to work orders",
     "backToCustomer": "Volver al cliente",
@@ -212,26 +211,26 @@
     "back": "Volver"
   },
   "Customers": {
-    "title": "Clientes",
-    "new": "Nuevo cliente",
-    "newTitle": "Nuevo cliente",
-    "empty": "Todavía no hay clientes. Crea el primero.",
+    "title": "Customers",
+    "new": "New customer",
+    "newTitle": "New customer",
+    "empty": "There are no customers yet. Create the first one.",
     "fields": {
-      "type": "Tipo de cliente",
-      "name": "Nombre",
-      "tax_id": "NIF",
-      "contact_name": "Persona de contacto",
-      "contact_phone": "Teléfono de contacto",
-      "contact_email": "Correo de contacto",
-      "report_language": "Idioma del informe"
+      "type": "Customer type",
+      "name": "Name",
+      "tax_id": "Tax ID",
+      "contact_name": "Contact person",
+      "contact_phone": "Contact phone",
+      "contact_email": "Contact email",
+      "report_language": "Report language"
     },
     "type": {
-      "company": "Empresa",
-      "individual": "Particular"
+      "company": "Company",
+      "individual": "Individual"
     },
     "language": {
-      "es": "Español",
-      "en": "Inglés"
+      "es": "Spanish",
+      "en": "English"
     }
   },
   "Installations": {
@@ -334,6 +333,11 @@
       "title": "Work orders",
       "filterLabel": "Filter by status",
       "filterAll": "All",
+      "filterOpen": "Open",
+      "toApprove": "Pending approval",
+      "filterButton": "Status: {label} ({count})",
+      "filterOption": "{label} ({count})",
+      "noDate": "No date",
       "empty": "There are no work orders to show.",
       "fields": {
         "customer": "Customer",

@@ -1,10 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { MeResponse, TechnicianOut } from "@aeris/api-client/model";
 import { server } from "./server";
 import { catalogs, renderIntl } from "./helpers/intl";
-import { NUMBERED_ID, WO_ID, WO_NUMBER, makeDetail, makeItem, makeSession } from "./helpers/fixtures";
+import { NUMBERED_ID, WO_ID, WO_NUMBER, makeDetail, makeSession } from "./helpers/fixtures";
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -25,7 +25,6 @@ import ManagerLayout from "@/app/(app)/manager/layout";
 import { ManagerShell } from "@/components/manager/ManagerShell";
 import ManagerHome from "@/app/(app)/manager/page";
 import ManagerWorkOrderPage from "@/app/(app)/manager/work-orders/[id]/page";
-import ManagerWorkOrdersPage from "@/app/(app)/manager/work-orders/page";
 import { resolveTechnician } from "@/lib/manager-work-orders";
 
 const es = catalogs.es;
@@ -37,38 +36,11 @@ beforeEach(() => {
   vi.stubEnv("API_URL", "http://api.test");
 });
 
-type ListCall = { status: string | null; limit: string | null; offset: string | null };
-
-function mockApi(options: {
-  items?: ReturnType<typeof makeItem>[];
-  total?: number;
-  technicians?: TechnicianOut[];
-  techniciansStatus?: number;
-}) {
-  const calls: ListCall[] = [];
-  const items = options.items ?? [];
+function mockApi() {
   server.use(
-    http.get(`${API}/work-orders`, ({ request }) => {
-      const url = new URL(request.url);
-      calls.push({
-        status: url.searchParams.get("status"),
-        limit: url.searchParams.get("limit"),
-        offset: url.searchParams.get("offset"),
-      });
-      return HttpResponse.json({ items, limit: 50, offset: 0, total: options.total ?? items.length });
-    }),
-    http.get(`${API}/technicians`, () =>
-      options.techniciansStatus
-        ? HttpResponse.json({}, { status: options.techniciansStatus })
-        : HttpResponse.json(options.technicians ?? [ANA]),
-    ),
+    http.get(`${API}/work-orders`, () => HttpResponse.json({ items: [], limit: 50, offset: 0, total: 0 })),
+    http.get(`${API}/technicians`, () => HttpResponse.json([ANA])),
   );
-  return calls;
-}
-
-async function renderList(searchParams: { page?: string; status?: string } = {}) {
-  const element = await ManagerWorkOrdersPage({ searchParams: Promise.resolve(searchParams) });
-  return renderIntl(element);
 }
 
 function meReturns(roles: MeResponse["roles"]) {
@@ -80,143 +52,6 @@ describe("resolveTechnician", () => {
     expect(resolveTechnician(null, [ANA])).toEqual({ kind: "none" });
     expect(resolveTechnician(GONE_ID, [ANA])).toEqual({ kind: "unavailable" });
     expect(resolveTechnician(ANA.id, [ANA])).toEqual({ kind: "found", name: "Ana Técnica" });
-  });
-});
-
-describe("listado de OT del gerente", () => {
-  test("cada tarjeta muestra cliente, estado, técnico y fecha, y enlaza al detalle", async () => {
-    mockApi({
-      items: [
-        makeItem({
-          id: "wo-1",
-          status: "assigned",
-          customer_name: "Hotel Mar",
-          assigned_technician_id: ANA.id,
-          scheduled_date: "2026-07-14",
-        }),
-      ],
-    });
-    await renderList();
-    const link = screen.getByRole("link", { name: /Hotel Mar/ });
-    expect(link.getAttribute("href")).toBe("/manager/work-orders/wo-1");
-    expect(within(link).getByText(es.WorkOrders.status.assigned)).toBeTruthy();
-    expect(within(link).getByText(/Ana Técnica/)).toBeTruthy();
-    const date = within(link).getByText("14/07/2026");
-    expect(date.className).toContain("tabular-nums");
-  });
-
-  test("el número de OT va arriba de la tarjeta: 14 px, ink-muted y cifras tabulares", async () => {
-    mockApi({ items: [makeItem({ id: NUMBERED_ID, customer_name: "Hotel Mar" })] });
-    await renderList();
-    const link = screen.getByRole("link", { name: /Hotel Mar/ });
-    const number = within(link).getByText(`OT ${WO_NUMBER}`);
-    expect(link.firstElementChild).toBe(number);
-    for (const token of ["text-body-sm", "text-ink-muted", "tabular-nums"]) {
-      expect(number.classList.contains(token), token).toBe(true);
-    }
-  });
-
-  test("dos OT del mismo cliente se distinguen por su número", async () => {
-    mockApi({
-      items: [
-        makeItem({ id: NUMBERED_ID }),
-        makeItem({ id: "0a1b2c3d-0000-4000-8000-000000000000" }),
-      ],
-    });
-    await renderList();
-    expect(screen.getByRole("link", { name: new RegExp(`OT ${WO_NUMBER}`) })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /OT 0A1B2C3D/ })).toBeTruthy();
-  });
-
-  test("en inglés la tarjeta también dice «OT»", async () => {
-    mockApi({ items: [makeItem({ id: NUMBERED_ID })] });
-    renderIntl(await ManagerWorkOrdersPage({ searchParams: Promise.resolve({}) }), "en");
-    expect(screen.getByText(`OT ${WO_NUMBER}`)).toBeTruthy();
-    expect(screen.queryByText(/\bWO\b/)).toBeNull();
-  });
-
-  test("técnico que no está en /technicians (desactivado) → «Técnico no disponible»", async () => {
-    mockApi({ items: [makeItem({ id: "wo-1", assigned_technician_id: GONE_ID })] });
-    await renderList();
-    expect(screen.getByText(/Técnico no disponible/)).toBeTruthy();
-    expect(screen.queryByText(/Sin asignar/)).toBeNull();
-  });
-
-  test("sin técnico → «Sin asignar»", async () => {
-    mockApi({ items: [makeItem({ id: "wo-1", status: "pending", assigned_technician_id: null })] });
-    await renderList();
-    expect(screen.getByText(/Sin asignar/)).toBeTruthy();
-    expect(screen.queryByText(/Técnico no disponible/)).toBeNull();
-  });
-
-  test("sin OT → mensaje de vacío", async () => {
-    mockApi({ items: [] });
-    await renderList();
-    expect(screen.getByText(es.WorkOrders.manager.empty)).toBeTruthy();
-  });
-
-  test("filtro por estado: llega a la API y el enlace activo lo marca", async () => {
-    const calls = mockApi({ items: [makeItem()] });
-    await renderList({ status: "assigned" });
-    expect(calls).toEqual([{ status: "assigned", limit: "50", offset: "0" }]);
-    const active = screen.getByRole("link", { name: es.WorkOrders.status.assigned, current: "page" });
-    expect(active.getAttribute("href")).toBe("/manager/work-orders?status=assigned");
-    expect(screen.getByRole("link", { name: es.WorkOrders.manager.filterAll }).getAttribute("href")).toBe(
-      "/manager/work-orders",
-    );
-    expect(
-      screen.getByRole("link", { name: es.WorkOrders.status.completed }).getAttribute("href"),
-    ).toBe("/manager/work-orders?status=completed");
-  });
-
-  test("hay un enlace de filtro por cada estado del contrato, más «Todas»", async () => {
-    mockApi({ items: [makeItem()] });
-    await renderList();
-    const links = within(screen.getByRole("navigation", { name: es.WorkOrders.manager.filterLabel })).getAllByRole(
-      "link",
-    );
-    expect(links).toHaveLength(Object.keys(es.WorkOrders.status).length + 1);
-  });
-
-  test("?status= desconocido se ignora y no llega a la API", async () => {
-    const calls = mockApi({ items: [makeItem()] });
-    await renderList({ status: "zzz" });
-    expect(calls).toEqual([{ status: null, limit: "50", offset: "0" }]);
-    expect(
-      screen.getByRole("link", { name: es.WorkOrders.manager.filterAll, current: "page" }),
-    ).toBeTruthy();
-  });
-
-  test("?page= basura (texto, 0, negativo, vacío) es la página 1: offset 0 y limit 50", async () => {
-    for (const page of ["abc", "0", "-3", ""]) {
-      const calls = mockApi({ items: [makeItem()] });
-      await renderList({ page });
-      expect(calls).toEqual([{ status: null, limit: "50", offset: "0" }]);
-    }
-  });
-
-  test("la paginación conserva el filtro de estado", async () => {
-    mockApi({ items: [makeItem()], total: 120 });
-    await renderList({ status: "assigned", page: "2" });
-    const pager = screen.getByRole("navigation", { name: es.Pagination.label });
-    expect(within(pager).getByRole("link", { name: es.Pagination.previous }).getAttribute("href")).toBe(
-      "/manager/work-orders?status=assigned",
-    );
-    expect(within(pager).getByRole("link", { name: es.Pagination.next }).getAttribute("href")).toBe(
-      "/manager/work-orders?status=assigned&page=3",
-    );
-  });
-
-  test("una página pasada de la última lleva a la última, conservando el filtro", async () => {
-    mockApi({ items: [], total: 120 });
-    await expect(renderList({ status: "assigned", page: "9" })).rejects.toThrow(
-      "REDIRECT:/manager/work-orders?status=assigned&page=3",
-    );
-  });
-
-  test("si /technicians falla, la página lanza (error habitual) y no inventa «no disponible»", async () => {
-    mockApi({ items: [makeItem({ assigned_technician_id: ANA.id })], techniciansStatus: 500 });
-    await expect(renderList()).rejects.toThrow("api_error_500");
   });
 });
 
@@ -361,7 +196,7 @@ describe("acceso: solo gerente y administrador", () => {
   test("gerente y administrador ven el dashboard, con acceso a las órdenes de trabajo", async () => {
     for (const roles of [["manager"], ["admin"]] as MeResponse["roles"][]) {
       meReturns(roles);
-      mockApi({ items: [] });
+      mockApi();
       const { unmount } = renderIntl(await ManagerHome());
       const links = screen.getAllByRole("link", { name: new RegExp(es.Manager.dashboard.figures.open) });
       expect(links[0]?.getAttribute("href")).toBe("/manager/work-orders");

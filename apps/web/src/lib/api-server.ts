@@ -13,11 +13,12 @@ import {
   listTechniciansApiV1TechniciansGet,
   listWorkOrdersApiV1WorkOrdersGet,
 } from "@aeris/api-client/fetch";
-import type { ListWorkOrdersApiV1WorkOrdersGetStatus, WorkOrderListItem } from "@aeris/api-client/model";
+import type { WorkOrderListItem } from "@aeris/api-client/model";
 import { LOGIN_PATH } from "./access";
 import { errorOf } from "./create-response";
 import { actionForStatus, callWithUuid, requestInit } from "./api-request";
 import { DASHBOARD_STATUSES, type DashboardData, type DashboardStatus } from "./manager-dashboard";
+import { ALL_STATUSES, type PageSegment, type WorkOrderTotals } from "./manager-work-orders";
 import { offsetFor, PAGE_SIZE } from "./pagination";
 import { SESSION_COOKIE } from "./session";
 
@@ -149,20 +150,32 @@ export async function getDashboardWorkOrders(): Promise<DashboardData> {
   };
 }
 
-// Listado de OT del gerente (S3-B). Página fija de PAGE_SIZE (50). Una página que no sea un entero
-// ≥ 1 se trata como la 1: nunca se manda un offset negativo. Sin estado, no se manda `status`.
-export async function getWorkOrderPage(
-  page: number,
-  status: ListWorkOrdersApiV1WorkOrdersGetStatus | null,
-) {
+// Listado de OT del gerente. La API filtra por un solo estado y no cuenta por grupos: los
+// contadores salen del `total` de cada estado (una petición de una fila por cada uno). Si falla
+// uno, lanza: nunca se pinta un contador falso.
+export async function getWorkOrderTotals(): Promise<WorkOrderTotals> {
   const init = await authedInit();
-  const safePage = Number.isSafeInteger(page) && page >= 1 ? page : 1;
-  const res = await listWorkOrdersApiV1WorkOrdersGet(
-    { limit: PAGE_SIZE, offset: offsetFor(safePage), ...(status === null ? {} : { status }) },
-    init,
+  const entries = await Promise.all(
+    ALL_STATUSES.map(async (status) => {
+      const res = await listWorkOrdersApiV1WorkOrdersGet({ status, limit: 1 }, init);
+      if (res.status !== 200) return fail(res.status);
+      return [status, res.data.total] as const;
+    }),
   );
-  if (res.status !== 200) return fail(res.status);
-  return res.data;
+  return Object.fromEntries(entries) as WorkOrderTotals;
+}
+
+// Las filas de una página, tramo a tramo y en el orden pedido (ver pageSegments).
+export async function getWorkOrderRows(segments: readonly PageSegment[]): Promise<WorkOrderListItem[]> {
+  const init = await authedInit();
+  const pages = await Promise.all(
+    segments.map(async (segment) => {
+      const res = await listWorkOrdersApiV1WorkOrdersGet(segment, init);
+      if (res.status !== 200) return fail(res.status);
+      return res.data.items;
+    }),
+  );
+  return pages.flat();
 }
 
 // Nº de OT pendientes de aprobación (contador del menú del gerente; reutilizable en el dashboard).

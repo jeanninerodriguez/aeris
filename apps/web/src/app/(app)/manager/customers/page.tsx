@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Pagination } from "@/components/forms/Pagination";
-import { ButtonLink } from "@/components/Button";
+import { AddButtonLink } from "@/components/manager/AddButtonLink";
 import { ItemCard } from "@/components/manager/ItemCard";
 import { PageHeader } from "@/components/manager/PageHeader";
 import { getCustomerPage } from "@/lib/api-server";
@@ -13,7 +13,6 @@ export default async function CustomersPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<{ page?: string | string[] }> }>) {
   const t = await getTranslations("Customers");
-  const common = await getTranslations("Common");
   const requested = parsePage((await searchParams).page);
   const data = await getCustomerPage(requested);
 
@@ -25,9 +24,7 @@ export default async function CustomersPage({
     <main className="mx-auto max-w-3xl px-4 py-8 md:px-8">
       <PageHeader
         title={t("title")}
-        backHref="/manager"
-        backLabel={common("backToPanel")}
-        action={<ButtonLink href="/manager/customers/new">{t("new")}</ButtonLink>}
+        action={<AddButtonLink href="/manager/customers/new" label={t("new")} />}
       />
       {data.items.length === 0 ? (
         <p className="mt-6 text-ink-muted">{t("empty")}</p>

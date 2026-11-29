@@ -174,7 +174,6 @@
   },
   "Common": {
     "notProvided": "Sin indicar",
-    "backToPanel": "Volver al panel",
     "backToCustomers": "Volver a clientes",
     "backToWorkOrders": "Volver a órdenes de trabajo",
     "backToCustomer": "Volver al cliente",
@@ -334,6 +333,11 @@
       "title": "Órdenes de trabajo",
       "filterLabel": "Filtrar por estado",
       "filterAll": "Todas",
+      "filterOpen": "Abiertas",
+      "toApprove": "Por aprobar",
+      "filterButton": "Estado: {label} ({count})",
+      "filterOption": "{label} ({count})",
+      "noDate": "Sin fecha",
       "empty": "No hay órdenes de trabajo para mostrar.",
       "fields": {
         "customer": "Cliente",

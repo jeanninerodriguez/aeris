@@ -119,6 +119,22 @@ export function ChevronRightIcon() {
   );
 }
 
+export function ChevronDownIcon() {
+  return (
+    <Icon>
+      <path d="M3.5 6 8 10.5 12.5 6" />
+    </Icon>
+  );
+}
+
+export function PlusIcon() {
+  return (
+    <Icon size={20}>
+      <path d="M8 3v10M3 8h10" />
+    </Icon>
+  );
+}
+
 export function WarningIcon() {
   return (
     <Icon>

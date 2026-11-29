@@ -5,9 +5,9 @@ import type { DashboardFigures } from "@/lib/manager-dashboard";
 // Clases completas para que Tailwind las detecte.
 const FIGURES = [
   { key: "open", href: "/manager/work-orders", color: "text-ink" },
-  { key: "inProgress", href: "/manager/work-orders?status=in_progress", color: "text-estado-info" },
-  { key: "pendingApproval", href: "/manager/work-orders?status=pending_approval", color: "text-estado-aviso" },
-  { key: "unassigned", href: "/manager/work-orders?status=pending", color: "text-estado-alerta" },
+  { key: "inProgress", href: "/manager/work-orders?estado=en-ejecucion", color: "text-estado-info" },
+  { key: "pendingApproval", href: "/manager/work-orders?estado=pendientes-aprobacion", color: "text-estado-aviso" },
+  { key: "unassigned", href: "/manager/work-orders?estado=pendientes", color: "text-estado-alerta" },
 ] as const;
 
 // Las cuatro cifras, cada una enlace al listado filtrado. `className` fija la rejilla y cuándo se ve.

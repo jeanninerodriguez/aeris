@@ -35,7 +35,8 @@ const CHECKS: ReadonlyArray<[string, string, string, number]> = [
   ["instalación de la tarjeta", "components/technician/WorkOrderCard.tsx", "{installation}", 14],
   ["equipo de la tarjeta", "components/technician/WorkOrderCard.tsx", "equipmentLine(item)", 14],
   ["fecha de la tarjeta", "components/technician/WorkOrderCard.tsx", "{dateText}", 14],
-  ["instalación (tarjeta del gerente)", "components/manager/ManagerWorkOrdersView.tsx", "{installation}", 14],
+  ["población (tarjeta del gerente)", "components/manager/ManagerWorkOrdersView.tsx", "data-city", 14],
+  ["fecha (tarjeta del gerente)", "components/manager/ManagerWorkOrdersView.tsx", "data-date", 14],
   ["número de OT", "components/WorkOrderNumber.tsx", "<span", 14],
 ];
 

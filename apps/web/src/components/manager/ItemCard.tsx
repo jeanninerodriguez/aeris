@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CARD_CLASS, CARD_LINK_CLASS } from "./card-styles";
 
 type ItemCardProps = {
   href?: string;
@@ -23,14 +24,11 @@ export function ItemCard({ href, title, lines }: Readonly<ItemCardProps>) {
   return (
     <li>
       {href ? (
-        <Link
-          href={href}
-          className="touch-target block rounded-lg border border-line bg-surface-raised p-4 hover:border-border-control"
-        >
+        <Link href={href} className={CARD_LINK_CLASS}>
           {body}
         </Link>
       ) : (
-        <div className="rounded-lg border border-line bg-surface-raised p-4">{body}</div>
+        <div className={CARD_CLASS}>{body}</div>
       )}
     </li>
   );

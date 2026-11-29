@@ -18,9 +18,9 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { getTechnicians, getWorkOrderPage } from "@/lib/api-server";
+import { getTechnicians, getWorkOrderRows, getWorkOrderTotals } from "@/lib/api-server";
 import { parseStatusFilter } from "@/lib/manager-work-orders";
-import { PAGE_SIZE, parsePage } from "@/lib/pagination";
+import { PAGE_SIZE } from "@/lib/pagination";
 
 const LIST_URL = "http://api.test/api/v1/work-orders";
 const TECHNICIANS_URL = "http://api.test/api/v1/technicians";
@@ -49,61 +49,46 @@ function mockList(total = 2) {
   return calls;
 }
 
-describe("getWorkOrderPage", () => {
-  test("pide una página de 50 con el estado y la cookie de sesión", async () => {
-    const calls = mockList();
-    const page = await getWorkOrderPage(1, "assigned");
-    expect(calls).toEqual([
-      { status: "assigned", limit: "50", offset: "0", cookie: "aeris_session=tok-123" },
-    ]);
-    expect(page.items.map((i) => i.id)).toEqual(["wo-a", "wo-b"]);
-    expect(page.total).toBe(2);
-  });
-
-  test("sin estado no manda el parámetro status", async () => {
-    const calls = mockList();
-    await getWorkOrderPage(1, null);
-    expect(calls[0]?.status).toBeNull();
-  });
-
-  test("la página 3 pide offset 100", async () => {
-    const calls = mockList();
-    await getWorkOrderPage(3, null);
-    expect(calls[0]).toMatchObject({ limit: "50", offset: "100" });
-  });
-
-  test("?page= que no es un entero ≥ 1 nunca produce offset negativo ni limit distinto de 50", async () => {
-    const calls = mockList();
-    const junk: Array<string | string[] | undefined> = [
-      "abc",
-      "0",
-      "-3",
-      "-0",
-      "",
-      " ",
-      "2.5",
-      "1e3",
-      "NaN",
-      "9".repeat(30),
-      ["1", "2"],
-      undefined,
-    ];
-    for (const raw of junk) await getWorkOrderPage(parsePage(raw), null);
-    expect(calls).toHaveLength(junk.length);
-    for (const call of calls) {
-      expect(call.limit).toBe("50");
-      expect(Number(call.offset)).toBeGreaterThanOrEqual(0);
-      expect(Number.isInteger(Number(call.offset))).toBe(true);
-      expect(Number(call.offset)).toBeLessThanOrEqual(1_000_000);
-    }
-    // Todo lo que no es un entero válido cae en la página 1.
-    expect(calls[0]?.offset).toBe("0");
-    expect(calls.filter((c) => c.offset !== "0").map((c) => c.offset)).toEqual([]);
+describe("getWorkOrderTotals", () => {
+  test("una petición de una fila por estado del contrato, con la cookie de sesión", async () => {
+    const calls = mockList(7);
+    const totals = await getWorkOrderTotals();
+    const contract = Object.values(ListWorkOrdersApiV1WorkOrdersGetStatus).sort();
+    expect(calls.map((c) => c.status).sort()).toEqual(contract);
+    for (const call of calls) expect(call).toMatchObject({ limit: "1", cookie: "aeris_session=tok-123" });
+    expect(Object.keys(totals).sort()).toEqual(contract);
+    expect(Object.values(totals)).toEqual(contract.map(() => 7));
   });
 
   test("un fallo de la API lanza (página de error), no devuelve datos", async () => {
     server.use(http.get(LIST_URL, () => HttpResponse.json({}, { status: 500 })));
-    await expect(getWorkOrderPage(1, null)).rejects.toThrow("api_error_500");
+    await expect(getWorkOrderTotals()).rejects.toThrow("api_error_500");
+  });
+});
+
+describe("getWorkOrderRows", () => {
+  test("pide cada tramo con su estado, offset, limit y la cookie, y los une en orden", async () => {
+    const calls = mockList();
+    const rows = await getWorkOrderRows([
+      { status: "assigned", offset: 20, limit: 20 },
+      { status: "completed", offset: 0, limit: 30 },
+    ]);
+    expect(calls).toEqual([
+      { status: "assigned", limit: "20", offset: "20", cookie: "aeris_session=tok-123" },
+      { status: "completed", limit: "30", offset: "0", cookie: "aeris_session=tok-123" },
+    ]);
+    expect(rows.map((i) => i.id)).toEqual(["wo-a", "wo-b", "wo-a", "wo-b"]);
+  });
+
+  test("sin tramos no pide nada", async () => {
+    const calls = mockList();
+    expect(await getWorkOrderRows([])).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  test("un fallo de la API lanza", async () => {
+    server.use(http.get(LIST_URL, () => HttpResponse.json({}, { status: 500 })));
+    await expect(getWorkOrderRows([{ status: "assigned", offset: 0, limit: 50 }])).rejects.toThrow("api_error_500");
   });
 });
 

@@ -133,9 +133,9 @@ describe("dashboard: cuatro cifras", () => {
   const totals = { pending: 7, assigned: 5, in_progress: 3, pending_approval: 2 };
   const expected = [
     ["OT abiertas", "17", "/manager/work-orders", "text-ink"],
-    ["En ejecución", "3", "/manager/work-orders?status=in_progress", "text-estado-info"],
-    ["Por aprobar", "2", "/manager/work-orders?status=pending_approval", "text-estado-aviso"],
-    ["Sin asignar", "7", "/manager/work-orders?status=pending", "text-estado-alerta"],
+    ["En ejecución", "3", "/manager/work-orders?estado=en-ejecucion", "text-estado-info"],
+    ["Por aprobar", "2", "/manager/work-orders?estado=pendientes-aprobacion", "text-estado-aviso"],
+    ["Sin asignar", "7", "/manager/work-orders?estado=pendientes", "text-estado-alerta"],
   ] as const;
 
   test("salen de total, con etiqueta, color y enlace, en las dos posiciones", async () => {
