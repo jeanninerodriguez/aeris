@@ -19,6 +19,7 @@ import { errorOf } from "./create-response";
 import { actionForStatus, callWithUuid, requestInit } from "./api-request";
 import { DASHBOARD_STATUSES, type DashboardData, type DashboardStatus } from "./manager-dashboard";
 import { ALL_STATUSES, type PageSegment, type WorkOrderTotals } from "./manager-work-orders";
+import type { ApiFilters } from "./manager-work-orders-search";
 import { offsetFor, PAGE_SIZE } from "./pagination";
 import { SESSION_COOKIE } from "./session";
 
@@ -153,11 +154,11 @@ export async function getDashboardWorkOrders(): Promise<DashboardData> {
 // Listado de OT del gerente. La API filtra por un solo estado y no cuenta por grupos: los
 // contadores salen del `total` de cada estado (una petición de una fila por cada uno). Si falla
 // uno, lanza: nunca se pinta un contador falso.
-export async function getWorkOrderTotals(): Promise<WorkOrderTotals> {
+export async function getWorkOrderTotals(filters: ApiFilters = {}): Promise<WorkOrderTotals> {
   const init = await authedInit();
   const entries = await Promise.all(
     ALL_STATUSES.map(async (status) => {
-      const res = await listWorkOrdersApiV1WorkOrdersGet({ status, limit: 1 }, init);
+      const res = await listWorkOrdersApiV1WorkOrdersGet({ ...filters, status, limit: 1 }, init);
       if (res.status !== 200) return fail(res.status);
       return [status, res.data.total] as const;
     }),
@@ -166,11 +167,14 @@ export async function getWorkOrderTotals(): Promise<WorkOrderTotals> {
 }
 
 // Las filas de una página, tramo a tramo y en el orden pedido (ver pageSegments).
-export async function getWorkOrderRows(segments: readonly PageSegment[]): Promise<WorkOrderListItem[]> {
+export async function getWorkOrderRows(
+  segments: readonly PageSegment[],
+  filters: ApiFilters = {},
+): Promise<WorkOrderListItem[]> {
   const init = await authedInit();
   const pages = await Promise.all(
     segments.map(async (segment) => {
-      const res = await listWorkOrdersApiV1WorkOrdersGet(segment, init);
+      const res = await listWorkOrdersApiV1WorkOrdersGet({ ...filters, ...segment }, init);
       if (res.status !== 200) return fail(res.status);
       return res.data.items;
     }),

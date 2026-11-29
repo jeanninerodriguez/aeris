@@ -4,7 +4,7 @@ import type { DashboardFigures } from "@/lib/manager-dashboard";
 
 // Clases completas para que Tailwind las detecte.
 const FIGURES = [
-  { key: "open", href: "/manager/work-orders", color: "text-ink" },
+  { key: "open", href: "/manager/work-orders?estado=abiertas", color: "text-ink" },
   { key: "inProgress", href: "/manager/work-orders?estado=en-ejecucion", color: "text-estado-info" },
   { key: "pendingApproval", href: "/manager/work-orders?estado=pendientes-aprobacion", color: "text-estado-aviso" },
   { key: "unassigned", href: "/manager/work-orders?estado=pendientes", color: "text-estado-alerta" },

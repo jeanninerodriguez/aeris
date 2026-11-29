@@ -31,9 +31,9 @@ export const WORK_ORDER_FILTERS = [
 ] as const satisfies readonly { slug: string; statuses: readonly WorkOrderStatusFilter[] }[];
 
 export type WorkOrderFilter = (typeof WORK_ORDER_FILTERS)[number]["slug"];
-export const DEFAULT_FILTER: WorkOrderFilter = "abiertas";
+export const DEFAULT_FILTER: WorkOrderFilter = "todas";
 
-// ?estado= → un filtro. Cualquier otra cosa (ausente, desconocido, repetido) es «Abiertas».
+// ?estado= → un filtro. Cualquier otra cosa (ausente, desconocido, repetido) es «Todas».
 export function parseFilter(raw: string | string[] | undefined): WorkOrderFilter {
   return WORK_ORDER_FILTERS.find((filter) => filter.slug === raw)?.slug ?? DEFAULT_FILTER;
 }

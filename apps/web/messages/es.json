@@ -339,6 +339,19 @@
       "filterOption": "{label} ({count})",
       "noDate": "Sin fecha",
       "empty": "No hay órdenes de trabajo para mostrar.",
+      "search": {
+        "label": "Buscar por Nº de OT o cliente",
+        "submit": "Buscar",
+        "invalid": "Escribe un Nº de OT o entre 2 y 100 caracteres del cliente."
+      },
+      "technicianFilter": {
+        "label": "Filtrar por técnico",
+        "button": "Técnico: {name}",
+        "all": "Todos"
+      },
+      "clearFilters": "Quitar filtros",
+      "emptyFiltered": "No hay OT con estos filtros",
+      "results": "{count, plural, =0 {0 OT encontradas} one {# OT encontrada} other {# OT encontradas}}",
       "fields": {
         "customer": "Cliente",
         "technician": "Técnico"

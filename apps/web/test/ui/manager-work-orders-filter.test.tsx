@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { WorkOrderListItem } from "@aeris/api-client/model";
 import { server } from "./server";
 import { catalogs, renderIntl } from "./helpers/intl";
-import { NUMBERED_ID, WO_NUMBER, makeItem } from "./helpers/fixtures";
+import { NUMBERED_ID, USER_ID, WO_NUMBER, makeItem } from "./helpers/fixtures";
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -19,6 +19,7 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 import ManagerWorkOrdersPage from "@/app/(app)/manager/work-orders/page";
@@ -27,6 +28,7 @@ import { OPEN_STATUSES, pageSegments, parseFilter, WORK_ORDER_FILTERS } from "@/
 
 const es = catalogs.es;
 const LIST_URL = "http://api.test/api/v1/work-orders";
+const TECHNICIANS_URL = "http://api.test/api/v1/technicians";
 
 type Status = WorkOrderListItem["status"];
 type Totals = Record<Status, number>;
@@ -34,6 +36,7 @@ type Params = { estado?: string | string[]; status?: string | string[]; page?: s
 
 beforeEach(() => {
   vi.stubEnv("API_URL", "http://api.test");
+  server.use(http.get(TECHNICIANS_URL, () => HttpResponse.json([{ id: USER_ID, name: "Ana Técnica" }])));
 });
 
 const totalsOf = (over: Partial<Totals> = {}): Totals => ({
@@ -114,7 +117,7 @@ describe("lectura del filtro desde la URL", () => {
     for (const [slug] of SLUGS) expect(parseFilter(slug)).toBe(slug);
   });
 
-  test("ausente, desconocido, vacío, repetido o con trampa → «abiertas»", () => {
+  test("ausente, desconocido, vacío, repetido o con trampa → «todas»", () => {
     const junk: Array<string | string[] | undefined> = [
       undefined,
       "",
@@ -127,7 +130,7 @@ describe("lectura del filtro desde la URL", () => {
       "constructor",
       "toString",
     ];
-    for (const raw of junk) expect(parseFilter(raw)).toBe("abiertas");
+    for (const raw of junk) expect(parseFilter(raw)).toBe("todas");
   });
 
   test.each(SLUGS.filter(([, status]) => status !== null))(
@@ -159,33 +162,43 @@ describe("lectura del filtro desde la URL", () => {
     expect(cardHrefs(container)).toEqual(["cancelled-0"]);
   });
 
-  test("un ?status= no válido no redirige: se ve «Abiertas»", async () => {
+  test("un ?status= no válido no redirige: se ve «Todas»", async () => {
     mockList(ONE_OF_EACH);
     await renderList({ status: "zzz" });
-    expect(trigger().textContent).toContain(es.WorkOrders.manager.filterOpen);
+    expect(trigger().textContent).toContain(es.WorkOrders.manager.filterAll);
   });
 });
 
-describe("filtro por defecto: Abiertas", () => {
-  test("sin parámetro marca «Abiertas» y no muestra finalizadas ni canceladas", async () => {
-    // Dos por estado: así la petición de filas (limit 2) se distingue de la del contador (limit 1).
-    const calls = mockList(
-      (["completed", "pending", "cancelled", "assigned", "pending_approval", "in_progress"] as const).flatMap(
-        (status) => many(status, 2),
-      ),
-    );
+describe("filtro por defecto: Todas", () => {
+  // Dos por estado: así la petición de filas (limit 2) se distingue de la del contador (limit 1).
+  const TWO_OF_EACH = (["completed", "pending", "cancelled", "assigned", "pending_approval", "in_progress"] as const)
+    .flatMap((status) => many(status, 2));
+  const twice = (statuses: readonly Status[]) => statuses.flatMap((status) => [`${status}-0`, `${status}-1`]);
+
+  test("sin parámetro marca «Todas» y las pinta por bloques, primero las abiertas", async () => {
+    const calls = mockList(TWO_OF_EACH);
     const { container } = await renderList();
+    expect(trigger().textContent).toBe(triggerText(es.WorkOrders.manager.filterAll, 12));
+    expect(activeOption().getAttribute("href")).toBe("/manager/work-orders?estado=todas");
+    expect(cardHrefs(container)).toEqual(twice([...OPEN_STATUSES, "completed", "cancelled"]));
+    expect(calls.filter((c) => c.limit > 1)).toHaveLength(6);
+  });
+
+  test("?estado=abiertas sigue filtrando: sin finalizadas ni canceladas", async () => {
+    const calls = mockList(TWO_OF_EACH);
+    const { container } = await renderList({ estado: "abiertas" });
     expect(trigger().textContent).toBe(triggerText(es.WorkOrders.manager.filterOpen, 8));
     expect(activeOption().getAttribute("href")).toBe("/manager/work-orders?estado=abiertas");
-    expect(cardHrefs(container)).toEqual(
-      OPEN_STATUSES.flatMap((status) => [`${status}-0`, `${status}-1`]),
-    );
+    expect(cardHrefs(container)).toEqual(twice(OPEN_STATUSES));
     expect(calls.filter((c) => c.limit > 1).map((c) => c.status).sort()).toEqual([...OPEN_STATUSES].sort());
   });
 
-  test("sin OT abiertas → mensaje de vacío aunque haya finalizadas", async () => {
+  test("solo finalizadas: sin parámetro se ven; en «Abiertas», mensaje de vacío", async () => {
     mockList(many("completed", 2));
-    await renderList();
+    const { container, unmount } = await renderList();
+    expect(cardHrefs(container)).toEqual(["completed-0", "completed-1"]);
+    unmount();
+    await renderList({ estado: "abiertas" });
     expect(screen.getByText(es.WorkOrders.manager.empty)).toBeTruthy();
   });
 });
@@ -219,7 +232,7 @@ describe("desplegable de estado y contadores", () => {
   test("cerrado: una sola línea con el estado elegido y su contador; las opciones no se ven", async () => {
     mockList(ITEMS);
     await renderList();
-    expect(trigger().textContent).toBe("Estado: Abiertas (10)");
+    expect(trigger().textContent).toBe("Estado: Todas (135)");
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
     expect(filterNav().queryAllByRole("link")).toHaveLength(0);
   });
@@ -325,7 +338,7 @@ describe("desplegable de estado y contadores", () => {
     mockList(ITEMS);
     renderIntl(await ManagerWorkOrdersPage({ searchParams: Promise.resolve({}) }), "en");
     const en = catalogs.en as unknown as typeof es;
-    expect(filterNav(en).getByRole("button").textContent).toBe("Status: Open (10)");
+    expect(filterNav(en).getByRole("button").textContent).toBe("Status: All (135)");
     expect(rendered(en)).toEqual(expected(en.WorkOrders));
   });
 
@@ -488,12 +501,12 @@ describe("tarjeta de OT", () => {
     expect(within(link).getByText("14/07/2026").className).toContain("tabular-nums");
   });
 
-  test("no muestra la instalación ni el técnico, y no pide /technicians", async () => {
-    // Sin manejador de /technicians: pedirlo haría fallar el test (onUnhandledFrame: error).
+  test("no muestra la instalación ni el técnico", async () => {
     mockList([makeItem()]);
     await renderList();
     expect(screen.queryByText(/Hotel Mar Centro/)).toBeNull();
-    expect(screen.queryByText(/Sin asignar|Técnico no disponible/)).toBeNull();
+    // «Ana Técnica» solo está en el filtro, no en la tarjeta.
+    expect(card().textContent).not.toMatch(/Ana Técnica|Sin asignar|Técnico no disponible/);
   });
 
   test.each([

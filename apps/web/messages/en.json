@@ -339,6 +339,19 @@
       "filterOption": "{label} ({count})",
       "noDate": "No date",
       "empty": "There are no work orders to show.",
+      "search": {
+        "label": "Search by work order number or customer",
+        "submit": "Search",
+        "invalid": "Enter a work order number, or 2 to 100 characters of the customer name."
+      },
+      "technicianFilter": {
+        "label": "Filter by technician",
+        "button": "Technician: {name}",
+        "all": "All"
+      },
+      "clearFilters": "Clear filters",
+      "emptyFiltered": "No work orders match these filters",
+      "results": "{count, plural, one {# work order found} other {# work orders found}}",
       "fields": {
         "customer": "Customer",
         "technician": "Technician"

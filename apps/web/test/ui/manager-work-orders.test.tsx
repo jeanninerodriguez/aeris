@@ -199,7 +199,7 @@ describe("acceso: solo gerente y administrador", () => {
       mockApi();
       const { unmount } = renderIntl(await ManagerHome());
       const links = screen.getAllByRole("link", { name: new RegExp(es.Manager.dashboard.figures.open) });
-      expect(links[0]?.getAttribute("href")).toBe("/manager/work-orders");
+      expect(links[0]?.getAttribute("href")).toBe("/manager/work-orders?estado=abiertas");
       unmount();
     }
   });

@@ -1,22 +1,27 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { WorkOrderListItem } from "@aeris/api-client/model";
+import type { TechnicianOut, WorkOrderListItem } from "@aeris/api-client/model";
 import { Pagination } from "@/components/forms/Pagination";
 import { AddButtonLink } from "@/components/manager/AddButtonLink";
 import { CARD_LINK_CLASS } from "@/components/manager/card-styles";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { TechnicianFilterMenu } from "@/components/manager/TechnicianFilterMenu";
+import { WorkOrderSearchForm } from "@/components/manager/WorkOrderSearchForm";
 import { WorkOrderStatusMenu } from "@/components/manager/WorkOrderStatusMenu";
 import { StatusBadge } from "@/components/StatusBadge";
 import { WorkOrderNumber } from "@/components/WorkOrderNumber";
 import { formatDate } from "@/lib/format-date";
 import { filterCount, listStatusKey, type WorkOrderFilter, type WorkOrderTotals } from "@/lib/manager-work-orders";
+import { hasFilters, LIST_PATH, listQuery, listUrl, NO_FILTERS, type ListFilters } from "@/lib/manager-work-orders-search";
 import { statusTone } from "@/lib/my-work-orders";
 import { pageCount } from "@/lib/pagination";
 
 type Props = {
   items: readonly WorkOrderListItem[];
   totals: WorkOrderTotals;
+  technicians: readonly TechnicianOut[];
   filter: WorkOrderFilter;
+  filters: ListFilters;
   page: number;
 };
 
@@ -41,18 +46,49 @@ function WorkOrderRow({ workOrder }: Readonly<{ workOrder: WorkOrderListItem }>)
   );
 }
 
-// Listado de las OT de la empresa (gerente y admin), filtrado por estado.
-export function ManagerWorkOrdersView({ items, totals, filter, page }: Readonly<Props>) {
+function ClearFiltersLink({ filter }: Readonly<{ filter: WorkOrderFilter }>) {
   const t = useTranslations("WorkOrders.manager");
+  return (
+    <Link
+      href={listUrl(filter, NO_FILTERS)}
+      className="touch-target inline-flex shrink-0 items-center self-start whitespace-nowrap text-body-sm text-link underline"
+    >
+      {t("clearFilters")}
+    </Link>
+  );
+}
+
+// Listado de las OT de la empresa (gerente y admin), filtrado por estado, búsqueda y técnico.
+export function ManagerWorkOrdersView({ items, totals, technicians, filter, filters, page }: Readonly<Props>) {
+  const t = useTranslations("WorkOrders.manager");
+  const filtered = hasFilters(filters);
+  const total = filterCount(filter, totals);
+  const emptyFiltered = filtered && items.length === 0;
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 md:px-8">
       <PageHeader
         title={t("title")}
         action={<AddButtonLink href="/manager/work-orders/new" label={t("newWorkOrder")} />}
       />
-      <WorkOrderStatusMenu active={filter} totals={totals} />
+      {/* Desde 1024 px cabe en una fila: el cuadro cede ancho y los nombres largos se recortan. */}
+      <div className="mt-4 flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:gap-2 lg:flex-nowrap">
+        <WorkOrderSearchForm estado={filter} filters={filters} />
+        <WorkOrderStatusMenu active={filter} totals={totals} filters={filters} />
+        <TechnicianFilterMenu technicians={technicians} estado={filter} filters={filters} />
+        {/* Sin resultados, el enlace va junto al mensaje de vacío. */}
+        {filtered && !emptyFiltered && <ClearFiltersLink filter={filter} />}
+      </div>
+      {/* Siempre presente: al filtrar, el lector de pantalla anuncia cuántas hay. */}
+      <p role="status" className="sr-only">
+        {filtered ? t("results", { count: total }) : ""}
+      </p>
       {items.length === 0 ? (
-        <p className="mt-6 text-ink-muted">{t("empty")}</p>
+        <div className="mt-6 flex flex-col gap-2">
+          <p className="text-ink-muted">
+            {t(emptyFiltered ? "emptyFiltered" : "empty")}
+          </p>
+          {emptyFiltered && <ClearFiltersLink filter={filter} />}
+        </div>
       ) : (
         <ul className="mt-6 space-y-3">
           {items.map((workOrder) => (
@@ -61,10 +97,10 @@ export function ManagerWorkOrdersView({ items, totals, filter, page }: Readonly<
         </ul>
       )}
       <Pagination
-        basePath="/manager/work-orders"
+        basePath={LIST_PATH}
         page={page}
-        pageCount={pageCount(filterCount(filter, totals))}
-        query={{ estado: filter }}
+        pageCount={pageCount(total)}
+        query={listQuery(filter, filters)}
       />
     </main>
   );

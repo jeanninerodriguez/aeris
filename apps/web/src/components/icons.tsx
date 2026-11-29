@@ -127,6 +127,15 @@ export function ChevronDownIcon() {
   );
 }
 
+export function SearchIcon() {
+  return (
+    <Icon size={20}>
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="m10.25 10.25 3.5 3.5" />
+    </Icon>
+  );
+}
+
 export function PlusIcon() {
   return (
     <Icon size={20}>

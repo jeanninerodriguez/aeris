@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import ManagerHome, * as pageModule from "@/app/(app)/manager/page";
+import { parseFilter } from "@/lib/manager-work-orders";
 
 const API = "http://api.test/api/v1";
 const es = catalogs.es;
@@ -99,7 +100,7 @@ const follows = (first: Node, second: Node) =>
   Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 const section = (name: string) => screen.getByRole("heading", { level: 2, name }).closest("section")!;
 const figureLists = (container: HTMLElement) =>
-  Array.from(container.querySelectorAll("ul")).filter((ul) => ul.querySelector('a[href="/manager/work-orders"]') && ul.querySelectorAll("a").length === 4);
+  Array.from(container.querySelectorAll("ul")).filter((ul) => ul.querySelector('a[href="/manager/work-orders?estado=abiertas"]') && ul.querySelectorAll("a").length === 4);
 
 describe("dashboard: cabecera", () => {
   test("saludo en h1 y empresa y fecha de hoy en Madrid en 16 px, sin botón de alta", async () => {
@@ -129,10 +130,35 @@ describe("dashboard: cabecera", () => {
   });
 });
 
+describe("dashboard: los enlaces al listado conservan su filtro", () => {
+  // Lo que el listado entiende de un enlace, con su misma lectura de ?estado=.
+  const filterOf = (link: Element) => {
+    const url = new URL(link.getAttribute("href")!, "http://web.test");
+    expect(url.pathname).toBe("/manager/work-orders");
+    return parseFilter(url.searchParams.get("estado") ?? undefined);
+  };
+
+  test("cada cifra abre su filtro; «OT abiertas» lo pide explícito", async () => {
+    mockApi({ items: SAMPLE });
+    const { container } = await renderDashboard();
+    for (const list of figureLists(container)) {
+      const links = within(list).getAllByRole("link");
+      expect(links.map(filterOf)).toEqual(["abiertas", "en-ejecucion", "pendientes-aprobacion", "pendientes"]);
+      for (const link of links) expect(link.getAttribute("href")).toContain("?estado=");
+    }
+  });
+
+  test("el aviso «Consulta todas las OT» abre «Todas»", async () => {
+    mockApi({ items: SAMPLE, totals: { pending: 5000 } });
+    await renderDashboard();
+    expect(filterOf(screen.getByRole("link", { name: es.Manager.dashboard.attention.incomplete }))).toBe("todas");
+  });
+});
+
 describe("dashboard: cuatro cifras", () => {
   const totals = { pending: 7, assigned: 5, in_progress: 3, pending_approval: 2 };
   const expected = [
-    ["OT abiertas", "17", "/manager/work-orders", "text-ink"],
+    ["OT abiertas", "17", "/manager/work-orders?estado=abiertas", "text-ink"],
     ["En ejecución", "3", "/manager/work-orders?estado=en-ejecucion", "text-estado-info"],
     ["Por aprobar", "2", "/manager/work-orders?estado=pendientes-aprobacion", "text-estado-aviso"],
     ["Sin asignar", "7", "/manager/work-orders?estado=pendientes", "text-estado-alerta"],
