@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import userEvent from "@testing-library/user-event";
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { PhotoOut } from "@aeris/api-client/model";
 import { server } from "./server";
@@ -206,15 +206,19 @@ describe("PhotosSection · subida", () => {
   });
 
   test("subidas en serie: mientras sube, el botón queda desactivado", async () => {
+    // La respuesta la libera el test: «subiendo» dura lo necesario, vaya como vaya el equipo.
+    let respond!: () => void;
+    const gate = new Promise<void>((resolve) => (respond = resolve));
     server.use(
       http.post(PHOTOS_URL, async () => {
-        await delay(50);
+        await gate;
         return HttpResponse.json(makePhoto(1), { status: 201 });
       }),
     );
     renderSection();
     await pick();
     await waitFor(() => expect(input().disabled).toBe(true));
+    respond();
     await waitFor(() => expect(input().disabled).toBe(false));
     expect(screen.getAllByRole("img")).toHaveLength(1);
   });
@@ -236,8 +240,9 @@ describe("PhotosSection · subida", () => {
     uploadReturns(201, makePhoto(10));
     renderSection({ initialPhotos: photos(9) });
     await pick();
-    await waitFor(() => expect(input().disabled).toBe(true));
-    expect(counter()).toBe("10 de 3 mínimas · máximo 10");
+    // El botón ya se desactiva al empezar a subir: el final de la subida lo marca el contador.
+    await waitFor(() => expect(counter()).toBe("10 de 3 mínimas · máximo 10"));
+    expect(input().disabled).toBe(true);
   });
 });
 
@@ -325,8 +330,9 @@ describe("PhotosSection · errores de la API (MSW)", () => {
     await screen.findByText(es.Photos.errors.storage_unavailable);
     uploadReturns(201, makePhoto(1));
     await pick(cameraFile("IMG_3.jpg"));
-    await waitFor(() => expect(screen.queryByText(es.Photos.errors.storage_unavailable)).toBeNull());
-    expect(screen.getAllByRole("img")).toHaveLength(1);
+    // El error se borra al empezar la subida: el final lo marca la foto en la galería.
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(1));
+    expect(screen.queryByText(es.Photos.errors.storage_unavailable)).toBeNull();
   });
 });
 
