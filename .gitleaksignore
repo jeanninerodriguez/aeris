@@ -1,0 +1,2 @@
+# Falso positivo: constante ficticia del test de privacidad de logs (test_log_privacy.py).
+e374bdb4f7312fbd9f208593d4c2e5014daf75f3:apps/api/tests/test_log_privacy.py:generic-api-key:30
