@@ -154,10 +154,10 @@ describe("número de OT en la app del técnico", () => {
   test("catálogos: la sigla es «OT {number}» en los dos idiomas", () => {
     expect((es.WorkOrders as Record<string, unknown>).number).toBe("OT {number}");
     expect((catalogs.en.WorkOrders as Record<string, unknown>).number).toBe("OT {number}");
-    // Ningún texto visible usa la sigla «WO»; los nombres completos siguen traducidos.
+    // Ningún texto visible usa la sigla «WO»; en inglés también se dice «OT».
     for (const catalog of [es, catalogs.en]) expect(JSON.stringify(catalog)).not.toMatch(/\bWO\b/);
-    expect(catalogs.en.WorkOrders.manager.title).toBe("Work orders");
-    expect(catalogs.en.WorkOrders.manager.newWorkOrder).toBe("New work order");
+    expect(catalogs.en.WorkOrders.manager.title).toBe("OTs");
+    expect(catalogs.en.WorkOrders.manager.newWorkOrder).toBe("New OT");
   });
 
   test.each([

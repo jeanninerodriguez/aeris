@@ -568,9 +568,9 @@ describe("quitar filtros y estado vacío", () => {
     mockApi();
     await renderList({ buscar: "zzzz" }, "en");
     const en = catalogs.en.WorkOrders.manager;
-    expect(en.emptyFiltered).toBe("No work orders match these filters");
+    expect(en.emptyFiltered).toBe("No OTs match these filters");
     expect(screen.getByText(en.emptyFiltered)).toBeTruthy();
-    expect(screen.getByRole("searchbox", { name: "Search by work order number or customer" })).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Search by OT number or customer" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Search" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Technician: All" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Clear filters" })).toBeTruthy();

@@ -74,12 +74,12 @@
   },
   "Login": {
     "title": "Sign in",
-    "tagline": "Sign in to see your work orders.",
+    "tagline": "Sign in to see your OTs.",
     "logoLabel": "Aeris HVAC",
     "email": "Email address",
     "password": "Password",
     "submit": "Sign in",
-    "submitting": "Logging in…",
+    "submitting": "Signing in…",
     "fieldErrors": {
       "email": {
         "required": "Enter your email address.",
@@ -93,8 +93,8 @@
     "errors": {
       "invalid_credentials": "The email address or password is not correct.",
       "invalid_credentials_help": "If you can’t sign in, contact your company administrator.",
-      "server_error": "We could not log you in right now. Try again in a few minutes.",
-      "offline": "No connection. You need a signal to sign in; try again when it is back."
+      "server_error": "We could not sign you in right now. Try again in a few minutes.",
+      "offline": "No connection. You need a signal to sign in; try again when it comes back."
     },
     "footer": "© Aeris · Oviedo",
     "preferences": {
@@ -107,17 +107,17 @@
     "navLabel": "Sections",
     "areas": {
       "manager": "Dashboard",
-      "technician": "My work orders"
+      "technician": "My OTs"
     },
     "logoLink": {
       "manager": "Go to the dashboard",
-      "technician": "Go to My work orders"
+      "technician": "Go to My OTs"
     },
     "people": "People",
-    "logout": "Log out",
-    "loggingOut": "Logging out…",
-    "logoutFailed": "We could not log you out. Try again.",
-    "logoutOffline": "No connection. You need a signal to log out; try again when it is back."
+    "logout": "Sign out",
+    "loggingOut": "Signing out…",
+    "logoutFailed": "We could not sign you out. Try again.",
+    "logoutOffline": "No connection. You need a signal to sign out; try again when it comes back."
   },
   "ErrorPage": {
     "title": "Something went wrong",
@@ -133,15 +133,15 @@
     "nav": {
       "label": "Dashboard sections",
       "dashboard": "Dashboard",
-      "workOrders": "Work orders",
+      "workOrders": "OTs",
       "customers": "Customers",
-      "myWorkOrders": "My work orders",
-      "pending": "{count} pending approval"
+      "myWorkOrders": "My OTs",
+      "pending": "{count, plural, one {# pending approval} other {# pending approval}}"
     },
     "dashboard": {
       "greeting": "Hi, {name}",
       "figures": {
-        "open": "Open work orders",
+        "open": "Open OTs",
         "inProgress": "In progress",
         "pendingApproval": "Pending approval",
         "unassigned": "Unassigned"
@@ -151,64 +151,64 @@
         "ready": "Ready to approve",
         "overdue": "Overdue · scheduled for {date}",
         "empty": "Nothing waiting for review.",
-        "incomplete": "This list may be incomplete. See all work orders."
+        "incomplete": "This list may be incomplete. See all OTs."
       },
       "planning": {
-        "title": "Planning: work orders not yet submitted",
+        "title": "Planning: OTs not yet submitted",
         "overdue": "Overdue",
         "today": "Today",
         "upcoming": "Upcoming",
         "undated": "No date: {count}",
-        "empty": "No dated work orders waiting to be submitted."
+        "empty": "No dated OTs waiting to be submitted."
       },
       "technicians": {
-        "title": "Work orders by technician",
+        "title": "OTs by technician",
         "technician": "Technician",
         "assigned": "Assigned",
         "inProgress": "In progress",
         "submitted": "Submitted",
         "empty": "No active technicians."
       },
-      "tooMany": "There are too many work orders to calculate this section."
+      "tooMany": "There are too many OTs to calculate this section."
     }
   },
   "Common": {
-    "notProvided": "Sin indicar",
-    "backToCustomers": "Volver a clientes",
-    "backToWorkOrders": "Back to work orders",
-    "backToCustomer": "Volver al cliente",
-    "backToInstallation": "Volver a la instalación",
-    "showingFirst": "Se muestran los primeros {count}."
+    "notProvided": "Not provided",
+    "backToCustomers": "Back to customers",
+    "backToWorkOrders": "Back to OTs",
+    "backToCustomer": "Back to customer",
+    "backToInstallation": "Back to installation",
+    "showingFirst": "Showing the first {count}."
   },
   "Pagination": {
-    "label": "Paginación",
-    "previous": "Anterior",
-    "next": "Siguiente",
-    "status": "Página {page} de {total}"
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "status": "Page {page} of {total}"
   },
   "Forms": {
-    "optional": "opcional",
-    "choose": "Elige una opción",
-    "save": "Guardar",
-    "saving": "Guardando…",
-    "cancel": "Cancelar",
+    "optional": "optional",
+    "choose": "Choose an option",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
     "fieldErrors": {
-      "required": "Rellena este campo.",
-      "invalid": "Revisa este campo.",
-      "email_invalid": "Revisa el correo: parece incompleto.",
-      "periodicity_invalid": "Escribe un número entero de meses, entre 1 y 1200.",
-      "tax_id_exists": "Ya existe un cliente con ese NIF. Revisa el número o busca al cliente en la lista."
+      "required": "Fill in this field.",
+      "invalid": "Check this field.",
+      "email_invalid": "Check the email address: it looks incomplete.",
+      "periodicity_invalid": "Enter a whole number of months, between 1 and 1200.",
+      "tax_id_exists": "There is already a customer with this tax ID. Check the number or find the customer in the list."
     }
   },
   "Errors": {
-    "forbidden": "No tienes permiso para hacer esto.",
-    "not_found": "No encontramos lo que buscas. Puede que ya no exista o que no tengas acceso.",
-    "server_error": "No hemos podido guardar los datos. Inténtalo de nuevo en unos minutos.",
-    "offline": "Sin conexión. Para guardar necesitas señal; vuelve a intentarlo cuando la recuperes.",
-    "session": "Tu sesión ha caducado. Entra de nuevo para continuar.",
-    "validation": "Revisa los datos e inténtalo de nuevo.",
-    "signIn": "Iniciar sesión",
-    "back": "Volver"
+    "forbidden": "You don’t have permission to do this.",
+    "not_found": "We can’t find what you’re looking for. It may no longer exist, or you may not have access.",
+    "server_error": "We couldn’t save the details. Please try again in a few minutes.",
+    "offline": "No connection. You need a signal to save; try again when it comes back.",
+    "session": "Your session has expired. Sign in again to continue.",
+    "validation": "Check the details and try again.",
+    "signIn": "Sign in",
+    "back": "Back"
   },
   "Customers": {
     "title": "Customers",
@@ -227,7 +227,7 @@
     },
     "clearFilters": "Clear filters",
     "emptyFiltered": "No customers match these filters",
-    "results": "{count, plural, one {# customer found} other {# customers found}}",
+    "results": "{count, plural, =0 {0 customers found} one {# customer found} other {# customers found}}",
     "fields": {
       "type": "Customer type",
       "name": "Name",
@@ -247,66 +247,66 @@
     }
   },
   "Installations": {
-    "title": "Instalaciones",
-    "new": "Nueva instalación",
-    "newTitle": "Nueva instalación",
-    "forCustomer": "Cliente: {name}",
-    "empty": "Este cliente aún no tiene instalaciones.",
+    "title": "Installations",
+    "new": "New installation",
+    "newTitle": "New installation",
+    "forCustomer": "Customer: {name}",
+    "empty": "This customer has no installations yet.",
     "fields": {
-      "name": "Nombre de la instalación",
-      "address_line": "Dirección",
-      "postal_code": "Código postal",
-      "city": "Población",
-      "province": "Provincia",
-      "building_use": "Uso del edificio",
-      "contact_name": "Persona de contacto",
-      "contact_phone": "Teléfono de contacto",
-      "access_notes": "Notas de acceso",
-      "contract_text": "Texto del contrato"
+      "name": "Installation name",
+      "address_line": "Address",
+      "postal_code": "Postcode",
+      "city": "Town or city",
+      "province": "Province",
+      "building_use": "Building use",
+      "contact_name": "Contact person",
+      "contact_phone": "Contact phone",
+      "access_notes": "Access notes",
+      "contract_text": "Contract text"
     },
     "buildingUse": {
-      "residential": "Vivienda",
-      "commercial": "Comercial",
+      "residential": "Residential",
+      "commercial": "Commercial",
       "industrial": "Industrial",
-      "other": "Otro"
+      "other": "Other"
     }
   },
   "Equipment": {
-    "title": "Equipos",
-    "new": "Nuevo equipo",
-    "newTitle": "Nuevo equipo",
-    "forInstallation": "Instalación: {name}",
-    "empty": "Esta instalación aún no tiene equipos.",
-    "periodicity": "{months, plural, one {Revisión cada mes} other {Revisión cada # meses}}",
-    "periodicityHint": "En meses. Si lo dejas vacío, se usan 6 meses.",
+    "title": "Equipment",
+    "new": "New equipment",
+    "newTitle": "New equipment",
+    "forInstallation": "Installation: {name}",
+    "empty": "This installation has no equipment yet.",
+    "periodicity": "{months, plural, one {Service every month} other {Service every # months}}",
+    "periodicityHint": "In months. If you leave it blank, 6 months is used.",
     "fields": {
-      "typology": "Tipología",
-      "brand": "Marca",
-      "model": "Modelo",
-      "serial_number": "Número de serie",
-      "location": "Ubicación",
-      "periodicity_months": "Revisión cada (meses)"
+      "typology": "Equipment type",
+      "brand": "Make",
+      "model": "Model",
+      "serial_number": "Serial number",
+      "location": "Location",
+      "periodicity_months": "Service every (months)"
     },
     "typology": {
-      "wall_split": "Split de pared",
+      "wall_split": "Wall-mounted split",
       "cassette": "Cassette",
-      "ducted": "Conductos",
-      "multisplit_vrv": "Multisplit / VRV",
-      "fancoil": "Fancoil",
-      "chiller": "Enfriadora",
-      "ahu": "Climatizadora (UTA)",
-      "rooftop": "Rooftop",
-      "other": "Otro"
+      "ducted": "Ducted",
+      "multisplit_vrv": "Multi-split / VRV",
+      "fancoil": "Fan coil unit",
+      "chiller": "Chiller",
+      "ahu": "Air handling unit (AHU)",
+      "rooftop": "Rooftop unit",
+      "other": "Other"
     }
   },
   "Technician": {
-    "title": "My work orders",
+    "title": "My OTs",
     "nav": {
-      "myWorkOrders": "My work orders"
+      "myWorkOrders": "My OTs"
     },
-    "loading": "Loading your work orders…",
-    "empty": "You have no pending work orders. When one is assigned to you, it will appear here.",
-    "truncated": "You have a lot of work orders and we can’t show them all. What you see is only part of them; ask your manager if one is missing.",
+    "loading": "Loading your OTs…",
+    "empty": "You have no pending OTs. When one is assigned to you, it will appear here.",
+    "truncated": "You have a lot of OTs and we can’t show them all. What you see is only part of them; ask your manager if one is missing.",
     "overdueMark": "Overdue",
     "dateLabels": {
       "today": "Today",
@@ -343,7 +343,7 @@
     "moreEquipment": "+{count}",
     "number": "OT {number}",
     "manager": {
-      "title": "Work orders",
+      "title": "OTs",
       "filterLabel": "Filter by status",
       "filterAll": "All",
       "filterOpen": "Open",
@@ -351,11 +351,11 @@
       "filterButton": "Status: {label} ({count})",
       "filterOption": "{label} ({count})",
       "noDate": "No date",
-      "empty": "There are no work orders to show.",
+      "empty": "There are no OTs to show.",
       "search": {
-        "label": "Search by work order number or customer",
+        "label": "Search by OT number or customer",
         "submit": "Search",
-        "invalid": "Enter a work order number, or 2 to 100 characters of the customer name."
+        "invalid": "Enter an OT number, or 2 to 100 characters of the customer name."
       },
       "technicianFilter": {
         "label": "Filter by technician",
@@ -363,13 +363,13 @@
         "all": "All"
       },
       "clearFilters": "Clear filters",
-      "emptyFiltered": "No work orders match these filters",
-      "results": "{count, plural, one {# work order found} other {# work orders found}}",
+      "emptyFiltered": "No OTs match these filters",
+      "results": "{count, plural, =0 {0 OTs found} one {# OT found} other {# OTs found}}",
       "fields": {
         "customer": "Customer",
         "technician": "Technician"
       },
-      "newWorkOrder": "New work order",
+      "newWorkOrder": "New OT",
       "technician": {
         "none": "Unassigned",
         "unavailable": "Technician unavailable"
@@ -379,26 +379,26 @@
       "installation": "Installation",
       "address": "Address",
       "equipment": "Equipment",
-      "type": "Work order type",
+      "type": "OT type",
       "scheduledDate": "Scheduled date",
       "refrigerant": "Refrigerant",
       "reason": "Reason",
       "description": "Description"
     },
     "create": {
-      "title": "New work order",
+      "title": "New OT",
       "customerStep": "Customer",
       "installationStep": "Installation",
       "continue": "Continue",
       "changeCustomer": "Change customer",
       "changeInstallation": "Change installation",
-      "noCustomers": "There are no customers yet. Create one before the work order.",
-      "noInstallations": "This customer has no installations. Create one before the work order.",
-      "noEquipment": "This installation has no equipment. Add some before creating the work order.",
+      "noCustomers": "There are no customers yet. Create one before the OT.",
+      "noInstallations": "This customer has no installations. Create one before the OT.",
+      "noEquipment": "This installation has no equipment. Add some before creating the OT.",
       "truncated": "There are more customers than shown. If you can’t find yours, open their page.",
-      "submit": "Create work order",
+      "submit": "Create OT",
       "fields": {
-        "type": "Work order type",
+        "type": "OT type",
         "equipment": "Equipment",
         "refrigerant": "Does it involve refrigerant?",
         "checklist": "Does it include a checklist?",
@@ -420,11 +420,11 @@
       "submitting": "Assigning…",
       "refresh": "Reload",
       "errors": {
-        "forbidden": "You don’t have permission to assign this work order.",
-        "not_found": "This work order or technician no longer exists, or you don’t have access.",
-        "conflict": "The work order has changed; reload.",
+        "forbidden": "You don’t have permission to assign this OT.",
+        "not_found": "This OT or technician no longer exists, or you don’t have access.",
+        "conflict": "The OT has changed; reload.",
         "unauthorized": "Your session has expired. Sign in again to continue.",
-        "server_error": "We couldn’t assign the work order. Please try again in a few minutes.",
+        "server_error": "We couldn’t assign the OT. Please try again in a few minutes.",
         "offline": "No connection. You need a signal to assign; try again when it comes back.",
         "invalid_technician": "That technician isn’t available. Choose another.",
         "validation": "Check the details and try again."
@@ -435,11 +435,11 @@
         "label": "Download report",
         "downloading": "Downloading…",
         "errors": {
-          "not_found": "This work order has no report available.",
-          "integrity": "The report can't be downloaded: the saved file failed the check. Retrying won't fix it: note the work order number and contact the Aeris team.",
+          "not_found": "This OT has no report available.",
+          "integrity": "The report can't be downloaded: the saved file failed the check. Retrying won't fix it: note the OT number and contact the Aeris team.",
           "unavailable": "We can't download the report right now. Try again in a few minutes.",
           "failed": "We couldn't download the report. Try again.",
-          "offline": "You're offline. You need a connection to download the report."
+          "offline": "No connection. You need a signal to download the report."
         }
       }
     },
@@ -466,16 +466,16 @@
         }
       },
       "success": {
-        "approved": "Work order approved.",
+        "approved": "OT approved.",
         "fix_requested": "Corrections requested. The technician can fix what you chose."
       },
       "errors": {
-        "conflict": "The work order has changed. Showing its current status.",
-        "signature_integrity_error": "This work order can't be approved: the client's signature failed the check. No report was generated. Retrying won't fix it: note the work order number and contact the Aeris team.",
-        "report_generation_failed": "The report couldn't be generated, so the work order is still pending approval. Wait a few minutes and approve it again. If it fails again, note the work order number and contact the Aeris team.",
-        "storage_unavailable": "We can't read the photos or save the report. The work order is still pending approval. Try again in a few minutes.",
-        "report_busy": "Other reports are being generated right now. The work order is still pending approval. Try again in a moment.",
-        "approve_timeout": "Approval is taking longer than usual. We're reloading the work order: check its status before trying again."
+        "conflict": "The OT has changed. Showing its current status.",
+        "signature_integrity_error": "This OT can't be approved: the customer's signature failed the check. No report was generated. Retrying won't fix it: note the OT number and contact the Aeris team.",
+        "report_generation_failed": "The report couldn't be generated, so the OT is still pending approval. Wait a few minutes and approve it again. If it fails again, note the OT number and contact the Aeris team.",
+        "storage_unavailable": "We can't read the photos or save the report. The OT is still pending approval. Try again in a few minutes.",
+        "report_busy": "Other reports are being generated right now. The OT is still pending approval. Try again in a moment.",
+        "approve_timeout": "Approval is taking longer than usual. We're reloading the OT: check its status before trying again."
       }
     },
     "start": {
@@ -483,33 +483,33 @@
       "starting": "Starting…",
       "refresh": "Refresh",
       "errors": {
-        "forbidden": "This work order is not assigned to you, or you don’t have permission to start it.",
-        "not_found": "This work order no longer exists or you don’t have access to it.",
-        "conflict": "This work order is no longer waiting to be started. Refresh to see its current state.",
+        "forbidden": "This OT is not assigned to you, or you don’t have permission to start it.",
+        "not_found": "This OT no longer exists or you don’t have access to it.",
+        "conflict": "This OT is no longer waiting to be started. Refresh to see its current status.",
         "unauthorized": "Your session has expired. Sign in again to continue.",
         "server_error": "We couldn’t start the work. Please try again in a few minutes.",
         "offline": "No connection. You need a signal to start the work; try again when it comes back."
       }
     },
     "submit": {
-      "label": "Send for approval",
-      "submitting": "Sending…",
-      "success": "Sent for approval",
-      "unsaved": "Save the checklist before sending",
-      "missingTitle": "Before sending, complete what is missing:",
+      "label": "Submit for approval",
+      "submitting": "Submitting…",
+      "success": "Submitted for approval",
+      "unsaved": "Save the checklist before submitting",
+      "missingTitle": "Before submitting, complete what is missing:",
       "unknownItem": "A checklist item is not completed.",
       "errors": {
-        "conflict": "The work order is no longer in progress.",
-        "server_error": "We couldn’t send the work order for approval. Please try again in a few minutes.",
-        "offline": "No connection. You need a signal to send for approval; try again when it comes back.",
-        "signature_missing": "The client’s acceptance is missing."
+        "conflict": "The OT is no longer in progress.",
+        "server_error": "We couldn’t submit the OT for approval. Please try again in a few minutes.",
+        "offline": "No connection. You need a signal to submit for approval; try again when it comes back.",
+        "signature_missing": "The customer’s acceptance is missing."
       }
     }
   },
   "Checklist": {
     "title": "Checklist",
     "intro": "Mark each item and save whenever you like: you can complete it bit by bit.",
-    "readOnlyHint": "It can only be edited while the work order is in progress.",
+    "readOnlyHint": "It can only be edited while the OT is in progress.",
     "results": {
       "ok": "OK",
       "incident": "Issue",
@@ -533,21 +533,21 @@
       "out_of_range_speed": "Enter a value between 0 and 100."
     },
     "errors": {
-      "forbidden": "This work order is not assigned to you, or you don’t have permission to change its checklist.",
-      "not_found": "This work order no longer exists or you don’t have access to it.",
-      "conflict": "The work order is no longer in progress.",
+      "forbidden": "This OT is not assigned to you, or you don’t have permission to change its checklist.",
+      "not_found": "This OT no longer exists or you don’t have access to it.",
+      "conflict": "The OT is no longer in progress.",
       "unauthorized": "Your session has expired. Sign in again to continue.",
       "server_error": "We couldn’t save the checklist. Please try again in a few minutes.",
       "offline": "No connection. You need a signal to save the checklist; try again when it comes back.",
       "validation": "Check the answers and measurements and try again.",
-      "checklist_locked": "The client’s acceptance is already saved: the checklist can’t be changed."
+      "checklist_locked": "The customer’s acceptance is already saved: the checklist can’t be changed."
     },
-    "signedHint": "The client’s acceptance is already saved, so the checklist is read-only."
+    "signedHint": "The customer’s acceptance is already saved, so the checklist is read-only."
   },
   "Signature": {
-    "title": "Client’s acceptance of the work",
-    "hint": "Ask the client to sign with a finger in the box, and enter their name and position.",
-    "canvasLabel": "Box for the client’s signature",
+    "title": "Customer’s acceptance of the work",
+    "hint": "Ask the customer to sign with a finger in the box, and enter their name and position.",
+    "canvasLabel": "Box for the customer’s signature",
     "clear": "Clear",
     "nameLabel": "Signer’s name",
     "roleLabel": "Signer’s position",
@@ -561,7 +561,7 @@
     "fingerprint": "SHA-256 fingerprint",
     "fingerprintHint": "The fingerprint identifies the content of the report at the moment of acceptance.",
     "errors": {
-      "conflict": "The work order has changed. Here is its current state.",
+      "conflict": "The OT has changed. Here is its current status.",
       "server_error": "We couldn’t save the acceptance. Please try again in a few minutes.",
       "offline": "No connection. You need a signal to save the acceptance; try again when it comes back.",
       "too_large": "The signature is too large. Press Clear and sign again with a simpler stroke.",
@@ -569,12 +569,12 @@
       "invalid_image": "The signature isn’t valid. Press Clear and sign again.",
       "validation": "Check the signature, name and position and try again.",
       "checklist_incomplete": "Before collecting the acceptance, complete the checklist and measurements.",
-      "summary_failed": "This work order already has its acceptance saved. Refresh the screen to see it."
+      "summary_failed": "This OT already has its acceptance saved. Refresh the screen to see it."
     }
   },
   "Photos": {
     "title": "Photos",
-    "hint": "Take photos of the work with your phone's camera. You need at least {min} before sending the order for approval.",
+    "hint": "Take photos of the work with your phone's camera. You need at least {min} before submitting the OT for approval.",
     "add": "Take photo",
     "adding": "Uploading photo…",
     "saved": "Photo saved.",
@@ -589,14 +589,14 @@
     "errors": {
       "photos_missing": "Photos missing: you have {count} of the {required} minimum.",
       "limit_reached": "You already have the maximum number of photos. Delete one to add another.",
-      "locked": "The order has already been signed: photos can no longer be changed.",
-      "not_editable": "The order is no longer in progress. We are showing its current status.",
+      "locked": "The OT has already been signed: photos can no longer be changed.",
+      "not_editable": "The OT is no longer in progress. We are showing its current status.",
       "too_large": "The photo is too large. Take another one and try again.",
       "invalid_image": "We could not use that photo. Take another one and try again.",
       "hash_mismatch": "The photo was damaged while sending. Please try again.",
       "storage_unavailable": "We cannot save photos right now. Please try again in a few minutes.",
       "server_error": "We could not save the change to the photos. Please try again in a few minutes.",
-      "offline": "No connection. Photos need a signal to upload; try again when you are back online.",
+      "offline": "No connection. Photos need a signal to upload; try again when it comes back.",
       "insecure": "The camera needs a secure connection (HTTPS)",
       "decode_failed": "We could not read the photo. Take another one and try again."
     },
@@ -609,7 +609,7 @@
   "ReportSummary": {
     "title": "Report summary",
     "noChecklist": "No checklist",
-    "noSignature": "No client acceptance",
+    "noSignature": "No customer acceptance",
     "healthLabel": "Report status",
     "cardChecklist": "Checklist",
     "checklistCount": "{ok}/{total} OK",
@@ -621,9 +621,9 @@
     "acceptanceMissing": "No acceptance",
     "noIncidents": "No issues",
     "incidentsTitle": "Issues",
-    "noObservation": "No note",
-    "checklistPoints": "Checklist points",
-    "viewPoints": "{count, plural, one {View # point} other {View all # points}}",
+    "noObservation": "No observation",
+    "checklistPoints": "Checklist items",
+    "viewPoints": "{count, plural, one {View # item} other {View all # items}}",
     "deltaTitle": "Temperature difference (ΔT)",
     "deltaHint": "Return minus supply air.",
     "deltaMissing": "A measurement is missing"

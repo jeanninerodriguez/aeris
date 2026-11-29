@@ -102,7 +102,7 @@ describe.each(["es", "en"] as const)("login: logo y textos (%s)", (locale) => {
 
 test("subtítulo exacto en es y en", () => {
   expect(catalogs.es.Login.tagline).toBe("Entra para ver tus órdenes de trabajo.");
-  expect(catalogs.en.Login.tagline).toBe("Sign in to see your work orders.");
+  expect(catalogs.en.Login.tagline).toBe("Sign in to see your OTs.");
 });
 
 test("en inglés el acceso se llama «Sign in» y no queda «Log in» en Login", () => {

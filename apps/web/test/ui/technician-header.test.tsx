@@ -138,7 +138,7 @@ describe("estructura de las rutas", () => {
 
 test("textos del enlace del logo en es y en", () => {
   expect(catalogs.es.Shell.logoLink).toEqual({ manager: "Ir al panel", technician: "Ir a Mis OT" });
-  expect(catalogs.en.Shell.logoLink).toEqual({ manager: "Go to the dashboard", technician: "Go to My work orders" });
+  expect(catalogs.en.Shell.logoLink).toEqual({ manager: "Go to the dashboard", technician: "Go to My OTs" });
 });
 
 test("el catálogo ya no tiene la etiqueta de la barra inferior, pero conserva «Mis OT» del detalle", () => {

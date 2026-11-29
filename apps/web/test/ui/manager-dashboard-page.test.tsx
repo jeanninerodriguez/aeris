@@ -422,11 +422,11 @@ describe("dashboard en inglés", () => {
     mockApi({ items: [...SAMPLE, wo("n", "pending", { scheduled_date: null })] });
     await renderDashboard("en");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Hi, Ana Técnica");
-    expect(screen.queryByRole("link", { name: /new work order/i })).toBeNull();
-    for (const text of ["Needs your attention", "Planning: work orders not yet submitted", "Work orders by technician"]) {
+    expect(screen.queryByRole("link", { name: /new ot\b/i })).toBeNull();
+    for (const text of ["Needs your attention", "Planning: OTs not yet submitted", "OTs by technician"]) {
       expect(screen.getByRole("heading", { level: 2, name: text })).toBeTruthy();
     }
-    for (const text of ["Open work orders", "Pending approval", "Unassigned", "Overdue", "Today", "Upcoming", "No date: 1", "Technician unavailable"]) {
+    for (const text of ["Open OTs", "Pending approval", "Unassigned", "Overdue", "Today", "Upcoming", "No date: 1", "Technician unavailable"]) {
       expect(screen.getAllByText(text).length, text).toBeGreaterThan(0);
     }
     expect(screen.getByRole("link", { name: new RegExp(`OT ${WO_NUMBER} · Hotel Mar · Ready to approve`) })).toBeTruthy();
@@ -468,12 +468,12 @@ describe("catálogos del dashboard", () => {
   test("textos exactos en inglés británico", () => {
     expect(texts("en")).toEqual([
       "Hi, {name}",
-      "Open work orders", "In progress", "Pending approval", "Unassigned",
+      "Open OTs", "In progress", "Pending approval", "Unassigned",
       "Needs your attention", "Ready to approve", "Overdue · scheduled for {date}", "Nothing waiting for review.",
-      "Planning: work orders not yet submitted", "Overdue", "Today", "Upcoming", "No date: {count}",
-      "No dated work orders waiting to be submitted.",
-      "Work orders by technician", "Technician", "Assigned", "In progress", "Submitted", "No active technicians.",
-      "There are too many work orders to calculate this section.", "This list may be incomplete. See all work orders.",
+      "Planning: OTs not yet submitted", "Overdue", "Today", "Upcoming", "No date: {count}",
+      "No dated OTs waiting to be submitted.",
+      "OTs by technician", "Technician", "Assigned", "In progress", "Submitted", "No active technicians.",
+      "There are too many OTs to calculate this section.", "This list may be incomplete. See all OTs.",
     ]);
   });
 

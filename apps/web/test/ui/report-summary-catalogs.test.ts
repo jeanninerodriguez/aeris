@@ -60,8 +60,8 @@ const NEW_TRANSLATED = {
   acceptanceMissing: ["Sin conformidad", "No acceptance"],
   noIncidents: ["Sin incidencias", "No issues"],
   incidentsTitle: ["Incidencias", "Issues"],
-  noObservation: ["Sin observación", "No note"],
-  checklistPoints: ["Puntos del checklist", "Checklist points"],
+  noObservation: ["Sin observación", "No observation"],
+  checklistPoints: ["Puntos del checklist", "Checklist items"],
   deltaTitle: ["Salto térmico (ΔT)", "Temperature difference (ΔT)"],
   deltaHint: ["Retorno menos inyección.", "Return minus supply air."],
   deltaMissing: ["Falta una medición", "A measurement is missing"],
@@ -94,7 +94,7 @@ describe("catálogo ReportSummary: panel de salud (S7-B2)", () => {
       expect(ns(l)?.viewPoints).toMatch(/\{count, plural,/);
     }
     expect(ns("es")?.viewPoints).toContain("Ver los # puntos");
-    expect(ns("en")?.viewPoints).toContain("View all # points");
+    expect(ns("en")?.viewPoints).toContain("View all # items");
     expect(ns("es")?.viewPoints).not.toBe(ns("en")?.viewPoints);
   });
 
