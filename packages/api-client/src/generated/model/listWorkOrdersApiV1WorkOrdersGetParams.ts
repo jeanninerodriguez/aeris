@@ -12,6 +12,18 @@ export type ListWorkOrdersApiV1WorkOrdersGetParams = {
  */
 status?: ListWorkOrdersApiV1WorkOrdersGetStatus;
 /**
+ * Principio del número de OT (los 8 primeros caracteres del id): de 1 a 8 caracteres hexadecimales, sin distinguir mayúsculas
+ */
+number?: string | null;
+/**
+ * Texto contenido en el nombre del cliente, sin distinguir mayúsculas (las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \ se buscan como texto
+ */
+customer?: string | null;
+/**
+ * Solo las asignadas a este técnico. Si no existe en la empresa, la lista sale vacía
+ */
+technician_id?: string | null;
+/**
  * @minimum 1
  * @maximum 100
  */

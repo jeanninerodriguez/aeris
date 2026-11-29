@@ -3,10 +3,17 @@
 Los mensajes de error nunca incluyen el valor recibido (los datos pueden ser personales).
 """
 
+import uuid
 from collections.abc import Callable
 from typing import Annotated
 
-from pydantic import AfterValidator, StringConstraints
+from pydantic import (
+    AfterValidator,
+    StringConstraints,
+    ValidationError,
+    ValidatorFunctionWrapHandler,
+    WrapValidator,
+)
 
 
 def _no_nul(value: str) -> str:
@@ -61,3 +68,23 @@ Optional254 = Annotated[str | None, AfterValidator(_optional(254))]
 Optional2000 = Annotated[str | None, AfterValidator(_optional(2000))]
 Optional5000 = Annotated[str | None, AfterValidator(_optional(5000))]
 TaxId = Annotated[str | None, AfterValidator(_optional(32, tax_id=True))]
+
+# Texto de búsqueda: recortado ANTES de contar, de 2 a 100 caracteres.
+CustomerSearch = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=2, max_length=100),
+    AfterValidator(_no_nul),
+]
+
+
+def _quiet_uuid(value: object, handler: ValidatorFunctionWrapHandler) -> uuid.UUID:
+    # El mensaje de Pydantic para un UUID no válido cita caracteres de la entrada.
+    try:
+        result: uuid.UUID = handler(value)
+    except ValidationError:
+        raise ValueError("identificador no valido") from None
+    return result
+
+
+# UUID de un filtro: mismo formato que uuid.UUID, con mensaje de error fijo.
+FilterUUID = Annotated[uuid.UUID, WrapValidator(_quiet_uuid)]

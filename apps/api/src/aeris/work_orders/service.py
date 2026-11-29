@@ -43,13 +43,50 @@ def load_work_order(
     return work_order
 
 
+def _number_filter(prefix: str) -> Any:
+    """OT cuyo número (ver report_number) empieza por `prefix`, ya validado como hexadecimal.
+
+    Es un rango sobre el id: no lo convierte a texto.
+    """
+    return WorkOrder.id.between(
+        uuid.UUID(hex=prefix.ljust(32, "0")), uuid.UUID(hex=prefix.ljust(32, "f"))
+    )
+
+
+def _customer_filter(term: str) -> Any:
+    """OT en instalaciones de clientes cuyo nombre contiene `term` (comodines como texto)."""
+    installations = (
+        select(Installation.id)
+        .join(Customer, Customer.id == Installation.customer_id)
+        .where(Customer.name.icontains(term, autoescape=True))
+        # El listado ya une estas tablas: la subconsulta no debe correlacionarse con ellas.
+        .correlate(None)
+    )
+    return WorkOrder.installation_id.in_(installations)
+
+
 def list_work_orders(
-    session: Session, user: CurrentUser, *, status: str | None, limit: int, offset: int
+    session: Session,
+    user: CurrentUser,
+    *,
+    status: str | None,
+    number: str | None,
+    customer: str | None,
+    technician_id: uuid.UUID | None,
+    limit: int,
+    offset: int,
 ) -> WorkOrderPage:
     """Página de OT con cliente, instalación y equipos reducidos: 2 sentencias (datos y total)."""
+    # La visibilidad va siempre; los filtros del cliente solo pueden restringirla (AND).
     filters = visibility_filters(user)
     if status is not None:
         filters.append(WorkOrder.status == status)
+    if number is not None:
+        filters.append(_number_filter(number))
+    if customer is not None:
+        filters.append(_customer_filter(customer))
+    if technician_id is not None:
+        filters.append(WorkOrder.assigned_technician_id == technician_id)
     total = session.execute(
         select(func.count()).select_from(WorkOrder).where(*filters)
     ).scalar_one()

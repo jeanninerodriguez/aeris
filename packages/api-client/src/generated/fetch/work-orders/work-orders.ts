@@ -63,6 +63,8 @@ export const getListWorkOrdersApiV1WorkOrdersGetUrl = (params?: ListWorkOrdersAp
 
 /**
  * Admin y gerente ven las de la empresa; el técnico, solo las suyas. Más recientes primero.
+ *
+ * Los filtros son opcionales y se combinan con AND; `total` cuenta las OT que los cumplen.
  * @summary Listar órdenes de trabajo
  */
 export const listWorkOrdersApiV1WorkOrdersGet = async (params?: ListWorkOrdersApiV1WorkOrdersGetParams, options?: RequestInit): Promise<listWorkOrdersApiV1WorkOrdersGetResponse> => {

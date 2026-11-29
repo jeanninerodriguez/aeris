@@ -18,6 +18,7 @@ from aeris.evidence.storage import Storage, get_storage
 from aeris.pagination import Pagination
 from aeris.reports import service as reports
 from aeris.tenancy import TenantSession
+from aeris.validation import CustomerSearch, FilterUUID
 from aeris.work_orders import service
 from aeris.work_orders.schemas import (
     AssignBody,
@@ -94,10 +95,48 @@ def list_work_orders(
     page: Pagination,
     user: AnyUser,
     status: Annotated[WorkOrderStatus | None, Query(description="Solo este estado")] = None,
+    number: Annotated[
+        str | None,
+        Query(
+            pattern=r"^[0-9a-fA-F]{1,8}$",
+            description=(
+                "Principio del número de OT (los 8 primeros caracteres del id): de 1 a 8 "
+                "caracteres hexadecimales, sin distinguir mayúsculas"
+            ),
+        ),
+    ] = None,
+    customer: Annotated[
+        CustomerSearch | None,
+        Query(
+            description=(
+                "Texto contenido en el nombre del cliente, sin distinguir mayúsculas (las tildes "
+                "sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \\ "
+                "se buscan como texto"
+            ),
+        ),
+    ] = None,
+    technician_id: Annotated[
+        FilterUUID | None,
+        Query(
+            description=(
+                "Solo las asignadas a este técnico. Si no existe en la empresa, la lista sale vacía"
+            ),
+        ),
+    ] = None,
 ) -> WorkOrderPage:
-    """Admin y gerente ven las de la empresa; el técnico, solo las suyas. Más recientes primero."""
+    """Admin y gerente ven las de la empresa; el técnico, solo las suyas. Más recientes primero.
+
+    Los filtros son opcionales y se combinan con AND; `total` cuenta las OT que los cumplen.
+    """
     return service.list_work_orders(
-        session, user, status=status, limit=page.limit, offset=page.offset
+        session,
+        user,
+        status=status,
+        number=number,
+        customer=customer,
+        technician_id=technician_id,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 

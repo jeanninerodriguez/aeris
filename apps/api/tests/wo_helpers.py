@@ -58,10 +58,11 @@ def insert_work_order(
     technician: str | None = None,
     equipment: list[str] | None = None,
     created_at: datetime | None = None,
+    wo_id: str | None = None,
     **extra: Any,
 ) -> str:
     """Inserta una OT directamente (como propietario) en el estado indicado."""
-    wo_id = str(uuid.uuid4())
+    wo_id = wo_id or str(uuid.uuid4())
     values = {
         "i": wo_id,
         "t": site.tenant,

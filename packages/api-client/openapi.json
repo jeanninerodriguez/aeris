@@ -3043,7 +3043,7 @@
     },
     "/api/v1/work-orders": {
       "get": {
-        "description": "Admin y gerente ven las de la empresa; el técnico, solo las suyas. Más recientes primero.",
+        "description": "Admin y gerente ven las de la empresa; el técnico, solo las suyas. Más recientes primero.\n\nLos filtros son opcionales y se combinan con AND; `total` cuenta las OT que los cumplen.",
         "operationId": "list_work_orders_api_v1_work_orders_get",
         "parameters": [
           {
@@ -3070,6 +3070,64 @@
               ],
               "description": "Solo este estado",
               "title": "Status"
+            }
+          },
+          {
+            "description": "Principio del número de OT (los 8 primeros caracteres del id): de 1 a 8 caracteres hexadecimales, sin distinguir mayúsculas",
+            "in": "query",
+            "name": "number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9a-fA-F]{1,8}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Principio del número de OT (los 8 primeros caracteres del id): de 1 a 8 caracteres hexadecimales, sin distinguir mayúsculas",
+              "title": "Number"
+            }
+          },
+          {
+            "description": "Texto contenido en el nombre del cliente, sin distinguir mayúsculas (las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \\ se buscan como texto",
+            "in": "query",
+            "name": "customer",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Texto contenido en el nombre del cliente, sin distinguir mayúsculas (las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \\ se buscan como texto",
+              "title": "Customer"
+            }
+          },
+          {
+            "description": "Solo las asignadas a este técnico. Si no existe en la empresa, la lista sale vacía",
+            "in": "query",
+            "name": "technician_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Solo las asignadas a este técnico. Si no existe en la empresa, la lista sale vacía",
+              "title": "Technician Id"
             }
           },
           {

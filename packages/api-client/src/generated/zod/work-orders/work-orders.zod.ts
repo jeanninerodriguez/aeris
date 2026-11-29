@@ -9,8 +9,14 @@ import * as zod from 'zod';
 
 /**
  * Admin y gerente ven las de la empresa; el técnico, solo las suyas. Más recientes primero.
+ *
+ * Los filtros son opcionales y se combinan con AND; `total` cuenta las OT que los cumplen.
  * @summary Listar órdenes de trabajo
  */
+export const listWorkOrdersApiV1WorkOrdersGetQueryNumberOneRegExp = new RegExp('^[0-9a-fA-F]{1,8}$');
+export const listWorkOrdersApiV1WorkOrdersGetQueryCustomerOneMin = 2;
+export const listWorkOrdersApiV1WorkOrdersGetQueryCustomerOneMax = 100;
+
 export const listWorkOrdersApiV1WorkOrdersGetQueryLimitDefault = 50;
 export const listWorkOrdersApiV1WorkOrdersGetQueryLimitMax = 100;
 
@@ -22,6 +28,9 @@ export const listWorkOrdersApiV1WorkOrdersGetQueryOffsetMax = 1000000;
 
 export const ListWorkOrdersApiV1WorkOrdersGetQueryParams = zod.object({
   "status": zod.union([zod.enum(['pending', 'assigned', 'in_progress', 'pending_approval', 'completed', 'cancelled']),zod.null()]).optional().describe('Solo este estado'),
+  "number": zod.union([zod.string().regex(listWorkOrdersApiV1WorkOrdersGetQueryNumberOneRegExp),zod.null()]).optional().describe('Principio del número de OT (los 8 primeros caracteres del id): de 1 a 8 caracteres hexadecimales, sin distinguir mayúsculas'),
+  "customer": zod.union([zod.string().min(listWorkOrdersApiV1WorkOrdersGetQueryCustomerOneMin).max(listWorkOrdersApiV1WorkOrdersGetQueryCustomerOneMax),zod.null()]).optional().describe('Texto contenido en el nombre del cliente, sin distinguir mayúsculas (las tildes sí se distinguen). De 2 a 100 caracteres tras recortar los espacios; %, _ y \\ se buscan como texto'),
+  "technician_id": zod.union([zod.uuid(),zod.null()]).optional().describe('Solo las asignadas a este técnico. Si no existe en la empresa, la lista sale vacía'),
   "limit": zod.int().min(1).max(listWorkOrdersApiV1WorkOrdersGetQueryLimitMax).default(listWorkOrdersApiV1WorkOrdersGetQueryLimitDefault),
   "offset": zod.int().min(listWorkOrdersApiV1WorkOrdersGetQueryOffsetMin).max(listWorkOrdersApiV1WorkOrdersGetQueryOffsetMax).default(listWorkOrdersApiV1WorkOrdersGetQueryOffsetDefault)
 })
