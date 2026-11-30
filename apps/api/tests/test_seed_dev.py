@@ -6,10 +6,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import URL, Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 import seed_dev  # scripts/ está en sys.path por conftest
+from aeris import config
 from aeris.auth import passwords
 from aeris.config import Settings
 from tests.conftest import Cluster, MigratedDb, new_database
@@ -380,3 +381,157 @@ def test_demo_data_fixed_ids_and_tenant_isolation(
     # Los datos de B no se ven desde A.
     assert client.get("/api/v1/customers/00000000-0000-4000-8000-0000000001b1").status_code == 404
     assert client.get("/api/v1/equipment/00000000-0000-4000-8000-0000000003b1").status_code == 404
+
+
+# ------------------------------------------------------------ protección (seed_guard), sin BD
+
+URL_SECRET = "clave-url-ficticia-secreta"
+BAD_PASSWORDS = ["cambia-esto", "  CAMBIA-ESTO ", "", "   ", " " * 12]
+
+
+def fake_url(host: str) -> URL:
+    return URL.create(
+        "postgresql+psycopg",
+        username="rol_ficticio",
+        password=URL_SECRET,
+        host=host,
+        port=1,
+        database="bd_ficticia",
+    )
+
+
+@pytest.fixture
+def engine_calls(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Impide conectar: create_engine anota la llamada y falla; la configuración real no se lee."""
+    calls: list[Any] = []
+
+    def no_engine(url: Any, **_: Any) -> Engine:
+        calls.append(url)
+        raise AssertionError("create_engine no debe llamarse")
+
+    def no_settings() -> Settings:
+        raise AssertionError("get_settings no debe llamarse")
+
+    monkeypatch.setattr(seed_dev, "create_engine", no_engine)
+    monkeypatch.setattr(config, "get_settings", no_settings)
+    monkeypatch.delenv("PGHOSTADDR", raising=False)
+    monkeypatch.delenv("PGSERVICE", raising=False)
+    return calls
+
+
+def assert_rejected(
+    env: dict[str, str] | None,
+    url: URL | None,
+    args: list[str],
+    engine_calls: list[Any],
+    capsys: pytest.CaptureFixture[str],
+) -> str:
+    with pytest.raises(SystemExit) as exc:
+        seed_dev.main(env, url=url, argv=args)
+    assert exc.value.code not in (0, None)
+    assert engine_calls == []
+    assert exc.value.__cause__ is None
+    assert exc.value.__suppress_context__ or exc.value.__context__ is None
+    captured = capsys.readouterr()
+    message = str(exc.value.code)
+    dump = captured.out + captured.err + message
+    for forbidden in (URL_SECRET, "rol_ficticio", "postgresql", "://", *NEW.values()):
+        assert forbidden not in dump
+    assert "cambia-esto" not in dump.casefold()
+    return message
+
+
+@pytest.mark.parametrize("args", [[], ["--reset"]])
+@pytest.mark.parametrize("host", ["db.example.com", "127.0.0.2", "localhost,db.example.com", ""])
+def test_guard_rejects_a_non_local_host(
+    host: str, args: list[str], engine_calls: list[Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    message = assert_rejected(ENV_NEW, fake_url(host), args, engine_calls, capsys)
+    assert "POSTGRES_HOST" in message
+
+
+@pytest.mark.parametrize("args", [[], ["--reset"]])
+@pytest.mark.parametrize("value", BAD_PASSWORDS)
+@pytest.mark.parametrize("var", sorted(NEW))
+def test_guard_rejects_an_invalid_password(
+    var: str,
+    value: str,
+    args: list[str],
+    engine_calls: list[Any],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    env = {**ENV_NEW, var: value}
+    message = assert_rejected(env, fake_url("127.0.0.1"), args, engine_calls, capsys)
+    assert var in message
+    assert "mínimo" not in message  # el marcador y el vacío se avisan antes que la longitud
+
+
+@pytest.mark.parametrize("args", [[], ["--reset"]])
+@pytest.mark.parametrize("name", ["PGHOSTADDR", "PGSERVICE"])
+def test_guard_reads_the_real_process_environment(
+    name: str,
+    args: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    engine_calls: list[Any],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv(name, "10.0.0.5")
+    message = assert_rejected(ENV_NEW, fake_url("127.0.0.1"), args, engine_calls, capsys)
+    assert name in message
+    assert "10.0.0.5" not in message
+
+
+def settings_for(host: str, admin_password: str) -> Settings:
+    return Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        aeris_env="local",
+        postgres_host=host,
+        postgres_port=1,
+        postgres_db="bd_ficticia",
+        aeris_owner_user="rol_ficticio",
+        aeris_owner_password=URL_SECRET,
+        seed_password_admin=admin_password,
+        seed_password_manager=NEW["SEED_PASSWORD_MANAGER"],
+        seed_password_technician=NEW["SEED_PASSWORD_TECHNICIAN"],
+    )
+
+
+@pytest.mark.parametrize("args", [[], ["--reset"]])
+@pytest.mark.parametrize(
+    ("host", "admin_password", "named"),
+    [
+        ("db.example.com", NEW["SEED_PASSWORD_ADMIN"], "POSTGRES_HOST"),
+        ("127.0.0.1", "cambia-esto", "SEED_PASSWORD_ADMIN"),
+    ],
+)
+def test_guard_applies_to_the_configuration_path(
+    host: str,
+    admin_password: str,
+    named: str,
+    args: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    engine_calls: list[Any],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    settings = settings_for(host, admin_password)
+    monkeypatch.setattr(config, "get_settings", lambda: settings)
+    assert named in assert_rejected(None, None, args, engine_calls, capsys)
+
+
+@pytest.mark.parametrize("args", [[], ["--reset"]])
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "::1", "postgres"])
+def test_guard_lets_valid_data_through(
+    host: str, args: list[str], monkeypatch: pytest.MonkeyPatch, engine_calls: list[Any]
+) -> None:
+    seeded: list[tuple[URL, dict[str, str], bool]] = []
+
+    def fake_seed(
+        url: URL, passwords: dict[str, str], *, reset: bool = False
+    ) -> seed_dev.SeedResult:
+        seeded.append((url, dict(passwords), reset))
+        return seed_dev.SeedResult()
+
+    monkeypatch.setattr(seed_dev, "seed", fake_seed)
+    seed_dev.main(ENV_NEW, url=fake_url(host), argv=args)
+    assert seeded == [(fake_url(host), NEW, bool(args))]
+    assert engine_calls == []

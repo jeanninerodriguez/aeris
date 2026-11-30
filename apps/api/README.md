@@ -81,12 +81,28 @@ uv run python scripts/seed_dev.py --reset   # además restablece contraseña, bl
                                             # de los usuarios @demo-a.test y @demo-b.test
 ```
 
+Antes de conectar, las dos semillas (esta y la de demo) pasan la misma comprobación
+(`scripts/seed_guard.py`). No hay variable ni parámetro para saltársela. Si algo falla, el script
+termina con error sin conectar, y el mensaje nombra la variable, nunca su valor:
+
+- `POSTGRES_HOST` es exactamente `localhost`, `127.0.0.1`, `::1` o `postgres` (el servicio del
+  Compose). No vale vacío, otra dirección de loopback como `127.0.0.2` ni una lista de hosts.
+- La URL de conexión no lleva parámetros de consulta y el entorno no define `PGHOSTADDR` ni
+  `PGSERVICE` (basta con que existan, aunque estén vacías).
+- Ninguna contraseña está vacía, formada solo por espacios o con el valor de ejemplo de
+  `.env.example` (sin distinguir mayúsculas ni contar los espacios de alrededor). Se aplica a las
+  tres `SEED_PASSWORD_*`.
+
 ## Datos de demo de V0
 
 ```bash
 cd apps/api
 uv run --env-file ../../.env python scripts/seed_demo.py
 ```
+
+Restricciones: las de `scripts/seed_guard.py` (apartado anterior) sobre `POSTGRES_HOST`, la URL, el
+entorno y las dos contraseñas `AERIS_DEMO_*`. Además, `S3_ENDPOINT_URL` debe apuntar a loopback
+(`localhost`, `::1` o una dirección `127.x`).
 
 Requisitos: PostgreSQL y Garage en marcha (con `infra/scripts/init-storage.sh` ya ejecutado),
 migraciones al día y `AERIS_ENV=local`. No hace falta arrancar la API. Pon al menos 3 JPG distintas

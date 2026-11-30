@@ -1,8 +1,12 @@
 """Datos ficticios de desarrollo: dos empresas con usuarios de cada rol. Idempotente.
 
-Solo para local. Se niega a ejecutarse si AERIS_ENV no vale exactamente «local». Se conecta como
-aeris_owner (AERIS_OWNER_*) y fija app.tenant_id de cada empresa que crea, porque las políticas
-RLS también cubren a aeris_owner (que no tiene BYPASSRLS).
+Solo para local. Se niega a ejecutarse si AERIS_ENV no vale exactamente «local». Antes de conectar,
+seed_guard.py exige además que el host de PostgreSQL (POSTGRES_HOST) sea localhost, 127.0.0.1, ::1
+o postgres; que la URL no lleve parámetros y que el entorno no tenga PGHOSTADDR ni PGSERVICE; y que
+ninguna contraseña esté vacía, en blanco o con el valor de ejemplo de .env.example. No hay forma de
+saltarse estas comprobaciones. Se conecta como aeris_owner (AERIS_OWNER_*) y fija app.tenant_id de
+cada empresa que crea, porque las políticas RLS también cubren a aeris_owner (que no tiene
+BYPASSRLS).
 
     cd apps/api
     AERIS_ENV=local SEED_PASSWORD_ADMIN=... SEED_PASSWORD_MANAGER=... \\
@@ -17,6 +21,7 @@ de fallos, bloqueo y sesiones vivas (revocadas). No cambia active, roles, nombre
 """
 
 import argparse
+import os
 import sys
 import uuid
 from collections.abc import Mapping, Sequence
@@ -24,6 +29,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import URL, Connection, create_engine, text
 
+import seed_guard
 from aeris.auth.passwords import MIN_PASSWORD_LENGTH, hash_password
 
 PASSWORD_VARS = ("SEED_PASSWORD_ADMIN", "SEED_PASSWORD_MANAGER", "SEED_PASSWORD_TECHNICIAN")
@@ -68,17 +74,26 @@ def demo_id(kind: int, suffix: str) -> uuid.UUID:
     return uuid.UUID(f"00000000-0000-4000-8000-{kind:010d}{suffix}")
 
 
-def check_environment(env: Mapping[str, str]) -> dict[str, str]:
-    """Valida entorno y contraseñas; devuelve las contraseñas por nombre de variable."""
+def check_environment(
+    env: Mapping[str, str], url: URL | None, process_env: Mapping[str, str]
+) -> tuple[URL, dict[str, str]]:
+    """Valida entorno, destino y contraseñas; devuelve la URL y las contraseñas por variable."""
     if env.get("AERIS_ENV") != "local":
         raise SystemExit("Este script solo se ejecuta con AERIS_ENV=local.")
     missing = [v for v in PASSWORD_VARS if not env.get(v)]
     if missing:
         raise SystemExit(f"Faltan variables de entorno: {', '.join(missing)}.")
+    if url is None:
+        raise SystemExit("Falta la conexión de la base de datos.")
+    passwords = {v: env[v] for v in PASSWORD_VARS}
+    try:
+        seed_guard.check_seed_targets([url], passwords, process_env)
+    except seed_guard.SeedGuardError as exc:
+        raise SystemExit(str(exc)) from None
     short = [v for v in PASSWORD_VARS if len(env[v]) < MIN_PASSWORD_LENGTH]
     if short:
         raise SystemExit(f"{', '.join(short)}: mínimo {MIN_PASSWORD_LENGTH} caracteres.")
-    return {v: env[v] for v in PASSWORD_VARS}
+    return url, passwords
 
 
 @dataclass
@@ -227,9 +242,7 @@ def main(
             "SEED_PASSWORD_TECHNICIAN": settings.seed_password_technician.get_secret_value(),
         }
         url = settings.migrations_database_url
-    passwords = check_environment(env)
-    if url is None:
-        raise SystemExit("Falta la conexión de la base de datos.")
+    url, passwords = check_environment(env, url, os.environ)
     result = seed(url, passwords, reset=args.reset)
     print(
         f"Creados: {result.created}. Ya existían sin cambios: {result.unchanged}. "

@@ -15,6 +15,11 @@ tecnico@demo-oviedo.test; la N > 1 es DEMO-OVIEDO-000N, con gerente@ y tecnico@d
 El nombre de la empresa, las contraseñas y el resto de los datos no cambian. También se lee solo
 del entorno del proceso.
 
+Antes de conectar, seed_guard.py exige que el host de PostgreSQL (POSTGRES_HOST) sea localhost,
+127.0.0.1, ::1 o postgres; que las URL no lleven parámetros y que el entorno no tenga PGHOSTADDR ni
+PGSERVICE; y que ninguna de las dos contraseñas esté vacía, en blanco o con el valor de ejemplo de
+.env.example. No hay forma de saltarse estas comprobaciones. S3_ENDPOINT_URL debe ser de loopback.
+
 Requisitos: PostgreSQL y Garage en marcha y migraciones al día. No hace falta arrancar la API.
 
 Qué crea: la empresa «Climatización Demo Oviedo», un gerente y un técnico, 1 cliente,
@@ -57,6 +62,7 @@ from PIL import Image, ImageDraw, ImageOps
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+import seed_guard
 from aeris.auth.passwords import MIN_PASSWORD_LENGTH, hash_password
 from aeris.checklists.templates import ChecklistTemplate, current_template
 from aeris.config import Settings, get_settings
@@ -262,8 +268,6 @@ def check_environment(settings: Settings, env: Mapping[str, str]) -> dict[str, s
     """Valida entorno, destinos y contraseñas; devuelve las contraseñas por nombre de variable."""
     if settings.aeris_env != "local":
         raise DemoError("Este script solo se ejecuta con AERIS_ENV=local.")
-    if not is_loopback_host(settings.postgres_host):
-        raise DemoError("POSTGRES_HOST debe ser local (127.0.0.1, ::1 o localhost).")
     if not settings.s3_endpoint_url or not settings.s3_bucket:
         raise DemoError("Faltan S3_ENDPOINT_URL o S3_BUCKET.")
     if not is_loopback_host(urlsplit(settings.s3_endpoint_url).hostname or ""):
@@ -278,6 +282,14 @@ def check_environment(settings: Settings, env: Mapping[str, str]) -> dict[str, s
             f"Faltan variables de entorno: {', '.join(missing)}. Ejecuta con "
             "`uv run --env-file ../../.env python scripts/seed_demo.py` o expórtalas."
         )
+    passwords = {name: env[name] for name in PASSWORD_VARS}
+    try:
+        # os.environ y no `env`: es el entorno que lee libpq.
+        seed_guard.check_seed_targets(
+            [settings.migrations_database_url, settings.database_url], passwords, os.environ
+        )
+    except seed_guard.SeedGuardError as exc:
+        raise DemoError(str(exc)) from None
     wrong = [
         name
         for name in PASSWORD_VARS
@@ -287,7 +299,7 @@ def check_environment(settings: Settings, env: Mapping[str, str]) -> dict[str, s
         raise DemoError(
             f"{', '.join(wrong)}: entre {MIN_PASSWORD_LENGTH} y {MAX_PASSWORD_LENGTH} caracteres."
         )
-    return {name: env[name] for name in PASSWORD_VARS}
+    return passwords
 
 
 def check_start_time(now: datetime) -> None:
