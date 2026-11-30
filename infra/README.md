@@ -29,6 +29,9 @@ infra/scripts/init-storage.sh   # layout, bucket aeris-dev privado, clave de des
 docker compose --env-file .env -f infra/docker-compose.yml ps   # los servicios «healthy»
 ```
 
+Antes del `up`, sustituye en tu `.env` cada `cambia-esto` por un valor propio; los comentarios de
+[`.env.example`](../.env.example) explican cómo generarlos.
+
 `init-storage.sh` es idempotente: se puede ejecutar cuantas veces haga falta. Hay que lanzarlo una
 vez tras crear los volúmenes (primer arranque o tras `down -v`).
 
@@ -54,8 +57,10 @@ docker compose --env-file .env -f infra/docker-compose.yml down -v    # borra ta
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml exec postgres psql -U aeris_dev -d aeris
 # o, con psql instalado en tu máquina:
-PGPASSWORD=dev-only-change-me psql -h 127.0.0.1 -p 5432 -U aeris_dev -d aeris
+psql -h 127.0.0.1 -p 5432 -U aeris_dev -d aeris   # pide la contraseña
 ```
+
+La contraseña es la `POSTGRES_PASSWORD` de tu `.env` (ver [`.env.example`](../.env.example)).
 
 `aeris_dev` es el superusuario de arranque del contenedor (`POSTGRES_USER`). **Solo sirve para
 aprovisionar los roles**: un superusuario se salta RLS, así que ni la API ni Alembic lo usan.
@@ -69,8 +74,9 @@ aprovisionar los roles**: un superusuario se salta RLS, así que ni la API ni Al
 | `aeris_app` | la API; no es propietario de nada | sin superusuario ni BYPASSRLS |
 | `aeris_auth` | propietario de `login_lookup` y del resto de funciones de autenticación; sin login | sin BYPASSRLS |
 
-Las contraseñas (`AERIS_OWNER_PASSWORD`, `AERIS_APP_PASSWORD`) están en `.env` (ficticias en
-`.env.example`). Tras arrancar PostgreSQL, desde `apps/api`:
+Las contraseñas (`AERIS_OWNER_PASSWORD`, `AERIS_APP_PASSWORD`) las defines en tu `.env`;
+[`.env.example`](../.env.example) solo indica las variables. Tras arrancar PostgreSQL, desde
+`apps/api`:
 
 ```bash
 uv run python scripts/provision_roles.py   # idempotente; repítelo tras un `down -v` y en una BD ya provisionada
@@ -150,7 +156,8 @@ Para abrirla en un móvil (solo datos ficticios), un túnel rápido de Cloudflar
 
 - Endpoint `http://127.0.0.1:3900`, región `garage`, estilo de ruta (`path`), firma SigV4.
 - Bucket `aeris-dev`, privado: solo se accede con URLs firmadas o con la clave de desarrollo.
-- Credenciales y origen CORS (`http://localhost:3000`) en `.env` (`S3_*`). Son ficticios.
+- Credenciales y origen CORS (`http://localhost:3000`) en `.env` (`S3_*`). Las credenciales las
+  generas tú siguiendo [`.env.example`](../.env.example); son solo para local.
 - CORS: Garage compara las cabeceras sin ignorar mayúsculas; las reglas usan minúsculas
   (`content-type`, `x-amz-*`), que es como las envía el navegador.
 
