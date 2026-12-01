@@ -1,7 +1,7 @@
 # ADR 0004 · Autenticación
 
-- **Estado:** Propuesta (con decisiones abiertas marcadas [PARA CONFIRMAR EN E1] y las ya tomadas por
-  la fundadora marcadas [DECIDIDO 8/11/2026] o [DECIDIDO 10/11/2026])
+- **Estado:** Aceptado el 01/12/2026 en lo que usa V0: la sesión opaca única (puntos 1 y 2) y las
+  decisiones marcadas [DECIDIDO]. Las marcadas [PARA CONFIRMAR EN E1] siguen abiertas para E1.
 - **Fecha:** 2026-11-08 (completado el 2026-11-09: puntos 7 y 8, sección de pruebas y etiquetas «Decidido»;
   actualizado el 2026-11-10 con la sesión opaca única, puntos 1 y 2)
 

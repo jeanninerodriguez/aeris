@@ -10,6 +10,17 @@
 > Version V0 works on a local machine with made-up data. It needs a connection and is not in
 > production. Development is currently paused. The rest of this page is in Spanish.\
 > Product design and development: [Jeannine Rodríguez García](https://www.linkedin.com/in/jeanninerodriguez). Field validation: an experienced HVAC technician. © 2026 Jeannine Rodríguez García. All rights reserved.
+>
+> **How I worked with AI**
+>
+> - I built it with Claude Code and three subagents: `frontend-dev`, `backend-dev` and
+>   `db-security`.
+> - I direct, review, decide, make the commits and test by hand on devices.
+> - In code with logic, tests come first.
+> - There is a weekly read-only security review.
+> - Field validation is with an experienced HVAC technician.
+>
+> More detail in the [case study](docs/portafolio/case-study.md).
 
 ## Qué es Aeris
 
@@ -91,9 +102,18 @@ Capturas en inglés: `docs/portafolio/capturas/en-*.png`.
 
 ### Móvil del técnico
 
-| Mis OT | Checklist | Firma |
-|---|---|---|
-| ![Mis OT en el móvil](docs/portafolio/capturas/08-movil-mis-ot.png) | ![Checklist en el móvil](docs/portafolio/capturas/09-movil-checklist.png) | ![Firma en el móvil](docs/portafolio/capturas/10-movil-firma.png) |
+<table>
+  <tr>
+    <th width="33%">Mis OT</th>
+    <th width="33%">Checklist</th>
+    <th width="33%">Firma</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/portafolio/capturas/08-movil-mis-ot.png" alt="Mis OT en el móvil"></td>
+    <td valign="top"><img src="docs/portafolio/capturas/09-movil-checklist.png" alt="Checklist en el móvil"></td>
+    <td valign="top"><img src="docs/portafolio/capturas/10-movil-firma.png" alt="Firma en el móvil"></td>
+  </tr>
+</table>
 
 ## Stack y arquitectura
 
@@ -275,7 +295,13 @@ Es el plan original: sus fechas no reflejan el estado actual.
 
 ## Cómo trabajé con IA
 
-(pendiente)
+- Desarrollé con Claude Code y tres subagentes: `frontend-dev`, `backend-dev` y `db-security`.
+- Yo dirijo, reviso, decido, hago los commits y pruebo a mano en dispositivos.
+- En el código con lógica, los tests van primero.
+- Cada semana hay una revisión de seguridad en solo lectura.
+- La validación de campo es con un técnico de climatización con experiencia.
+
+Más detalle en el [caso de estudio](docs/portafolio/caso-de-estudio.md).
 
 ## Autoría
 
