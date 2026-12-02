@@ -85,7 +85,8 @@ refresh).
 **Why:** roles and user status are read on every request, so deactivating a user or changing a role
 takes effect immediately. It also removes the token signing key and its rotation. According to the
 field technician, a daily session fits the working day.
-**Status:** this part is decided; the ADR as a whole is still a proposal with open points.
+**Status:** the ADR is partly accepted. What V0 uses is accepted; the points marked
+[PARA CONFIRMAR EN E1] ("to be confirmed in E1") are still open.
 
 ### 3. The PDF is created on approval ([ADR 0011](../adr/0011-informe-pdf-al-aprobar.md))
 
@@ -143,3 +144,116 @@ an external security audit.
 4. Background PDF creation.
 
 This is the planned order if development resumes, with no dates.
+
+## Beyond the code
+
+Aeris was also a cross-disciplinary project. Besides the application, I planned and built its
+simulated launch for the course "Applied AI for business" (in Spanish, «IA aplicada a la empresa»)
+run by Ingeus. It taught me to plan my time across very different areas, several of them new to me:
+web, email marketing, automation, chatbot and social media.
+
+**This is a simulation.** No real companies signed up and there are no acquisition metrics, and I
+do not present Aeris as a product on sale.
+
+### The plan
+
+Launch of a "Founding Group" of 7 places, with a funnel in three phases: attract (2–15 Nov), warm up
+(16–26 Nov) and sell (27 Nov–3 Dec).
+
+### Commercial website (Lovable)
+
+Published on 8 Nov with Lovable, with double opt-in through MailerLite:
+[aerisapp.lovable.app/es](https://aerisapp.lovable.app/es) (in Spanish). The screenshot shows the
+site during the simulated launch, with an opening date of 30 Nov, which has already passed.
+
+<img src="capturas/negocio/web-squeeze.png" width="420"
+alt="Aeris commercial website on Lovable during the simulated launch">
+
+### Emails (MailerLite)
+
+An automated welcome sequence, with waits between messages and branches by group (early birds,
+general list and late sign-ups), plus the warm-up and sales emails. There are four automations in
+total. The analytics are blurred on purpose. The emails are in Spanish.
+
+<table>
+  <tr>
+    <td valign="top" width="40%"><img src="capturas/negocio/email-mailerlite-flujo-bienvenida.png"
+      alt="Welcome sequence in MailerLite"></td>
+    <td valign="top" width="60%"><img src="capturas/negocio/email-mailerlite-automatizaciones.png"
+      alt="The four MailerLite automations"></td>
+  </tr>
+</table>
+
+### Automation (Make)
+
+A Make scenario saves every "I want my place" request that arrives in Gmail as a row in Google
+Sheets. I tested it and it was active.
+
+<img src="capturas/negocio/automatizacion-make-solicitudes.png" width="560"
+alt="Make scenario: from Gmail to a Google Sheets row">
+
+### Chatbot (Tidio and Lyro)
+
+The chatbot on the website is Tidio's, with Lyro, its AI agent. A flow invites people reading the
+page to ask questions. Lyro answers from a knowledge base of 27 sources (questions and answers
+loaded by hand and by CSV, plus website pages) and from behaviour instructions: who it is, how it
+speaks and what it passes on to the team's email. I tested it in a conversation with the course
+teacher: it answered about the free trial and GDPR, and handed over to a person when needed. The
+chatbot works in Spanish.
+
+<table>
+  <tr>
+    <td valign="top" width="25%"><img src="capturas/negocio/chatbot-tidio-web.png"
+      alt="Tidio chatbot open on the website"></td>
+    <td valign="top" width="75%"><img src="capturas/negocio/chatbot-tidio-flujo.png"
+      alt="Tidio flow that invites page readers to ask questions"></td>
+  </tr>
+  <tr>
+    <td valign="top" colspan="2"><img src="capturas/negocio/chatbot-lyro-orientacion.png"
+      width="640" alt="Lyro behaviour instructions"></td>
+  </tr>
+  <tr>
+    <td valign="top" colspan="2"><img src="capturas/negocio/chatbot-lyro-fuentes.png"
+      width="640" alt="Lyro knowledge base"></td>
+  </tr>
+</table>
+
+Test conversation with the course teacher. The email shown is the website's public contact.
+
+<img src="capturas/negocio/chatbot-lyro-conversacion.png" width="360"
+alt="Test conversation with Lyro: free trial, GDPR and handover to a person">
+
+### Social media
+
+- **Instagram** (@aeris.hvac.app, private account, so no link): 11 feed posts (reels and carousels)
+  between 11 Nov and 25 Nov, and 15 stories (polls, question boxes and countdowns). I used pixel art
+  for field situations and real prototype screenshots for the product.
+- **LinkedIn:** pieces prepared for LinkedIn (carousels, an article and posts). They were created and
+  tested but not published, because it is a fictional project.
+
+<table>
+  <tr>
+    <td valign="top" width="30%"><img src="capturas/negocio/redes-instagram-feed.png"
+      alt="Aeris Instagram feed"></td>
+    <td valign="top" width="30%"><img src="capturas/negocio/redes-linkedin-carrusel.png"
+      alt="Cover of a carousel prepared for LinkedIn"></td>
+    <td valign="top" width="40%"><img src="capturas/negocio/redes-linkedin-articulo.png"
+      alt="Cover of an article prepared for LinkedIn"></td>
+  </tr>
+</table>
+
+### What was achieved from the plan
+
+| Area | Done |
+|---|---|
+| Website | Published on 8 Nov on Lovable, with double opt-in through MailerLite |
+| Emails | Automated welcome sequence and warm-up and sales emails in MailerLite |
+| Automation | Make: from Gmail requests to Google Sheets, tested and active |
+| Chatbot | Tidio with Lyro, trained with a bank of questions and answers for the launch |
+| Instagram | 11 feed posts and 15 stories, from 11 Nov to 25 Nov |
+| LinkedIn | Pieces prepared, not published |
+
+By 25 Nov, 10 of the 20 tasks in the launch plan were done. Final result (26 Nov–3 Dec):
+**[TO BE COMPLETED]**.
+
+There are no real acquisition metrics, because it was a simulation.

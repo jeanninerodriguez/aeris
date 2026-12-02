@@ -84,7 +84,8 @@ refresco).
 **Por qué:** los roles y el estado del usuario se leen en cada petición, así que una baja o un
 cambio de rol tiene efecto inmediato. Además, desaparecen la clave de firma de los tokens y su
 rotación. Una sesión diaria encaja con la jornada, según el técnico de campo.
-**Estado:** esta parte está decidida; el ADR completo sigue como propuesta, con puntos abiertos.
+**Estado:** el ADR está aceptado en parte. Lo que usa V0 está aceptado; los puntos marcados
+[PARA CONFIRMAR EN E1] siguen abiertos.
 
 ### 3. El PDF se genera al aprobar ([ADR 0011](../adr/0011-informe-pdf-al-aprobar.md))
 
@@ -141,3 +142,117 @@ cifras no equivalen a una auditoría de seguridad externa.
 4. Generación del PDF en segundo plano.
 
 Es el orden previsto si se retoma el desarrollo, sin fechas.
+
+## Más allá del código
+
+Aeris fue también un proyecto transversal. Además de la aplicación, planifiqué y monté su
+lanzamiento simulado para el curso «IA aplicada a la empresa» de Ingeus. Me enseñó a planificar mi
+tiempo entre áreas muy distintas, varias nuevas para mí: web, email marketing, automatización,
+chatbot y redes sociales.
+
+**Es una simulación.** No hay empresas reales apuntadas ni métricas de captación, y no presento
+Aeris como un producto a la venta.
+
+### El plan
+
+Lanzamiento de un «Grupo Fundador» de 7 plazas, con un embudo en tres fases: captar (2–15/11),
+calentar (16–26/11) y vender (27/11–3/12).
+
+### Web comercial (Lovable)
+
+Publicada el 08/11 con Lovable, con doble opt-in en MailerLite:
+[aerisapp.lovable.app/es](https://aerisapp.lovable.app/es). La captura es la web durante el
+lanzamiento simulado: muestra la fecha de apertura del 30/11, que ya pasó.
+
+<img src="capturas/negocio/web-squeeze.png" width="420"
+alt="Web comercial de Aeris en Lovable durante el lanzamiento simulado">
+
+### Emails (MailerLite)
+
+Una secuencia de bienvenida automatizada, con esperas entre mensajes y ramas según el grupo (early
+birds, lista general y altas tardías), y los emails de calentamiento y venta. En total hay cuatro
+automatizaciones. Las analíticas están difuminadas a propósito.
+
+<table>
+  <tr>
+    <td valign="top" width="40%"><img src="capturas/negocio/email-mailerlite-flujo-bienvenida.png"
+      alt="Secuencia de bienvenida en MailerLite"></td>
+    <td valign="top" width="60%"><img src="capturas/negocio/email-mailerlite-automatizaciones.png"
+      alt="Las cuatro automatizaciones de MailerLite"></td>
+  </tr>
+</table>
+
+### Automatización (Make)
+
+Un escenario de Make guarda en una fila de Google Sheets cada solicitud «Quiero mi plaza» que llega
+a Gmail. Lo probé y estuvo activo.
+
+<img src="capturas/negocio/automatizacion-make-solicitudes.png" width="560"
+alt="Escenario de Make: de Gmail a una fila de Google Sheets">
+
+### Chatbot (Tidio y Lyro)
+
+El chatbot de la web es de Tidio, con Lyro, su agente con IA. Un flujo invita a quien lee la página
+a preguntar. Lyro responde con una base de conocimiento de 27 fuentes (preguntas y respuestas
+cargadas a mano y por CSV, más páginas de la web) y con instrucciones de comportamiento: quién es,
+cómo habla y qué deriva al email del equipo. Lo probé con una conversación con la profesora del
+curso: respondió sobre la prueba gratis y el RGPD, y derivó a una persona cuando hacía falta.
+
+<table>
+  <tr>
+    <td valign="top" width="25%"><img src="capturas/negocio/chatbot-tidio-web.png"
+      alt="Chatbot de Tidio abierto en la web"></td>
+    <td valign="top" width="75%"><img src="capturas/negocio/chatbot-tidio-flujo.png"
+      alt="Flujo de Tidio que invita a quien lee la página a preguntar"></td>
+  </tr>
+  <tr>
+    <td valign="top" colspan="2"><img src="capturas/negocio/chatbot-lyro-orientacion.png"
+      width="640" alt="Instrucciones de comportamiento de Lyro"></td>
+  </tr>
+  <tr>
+    <td valign="top" colspan="2"><img src="capturas/negocio/chatbot-lyro-fuentes.png"
+      width="640" alt="Base de conocimiento de Lyro"></td>
+  </tr>
+</table>
+
+Conversación de prueba con la profesora del curso. El email que aparece es el contacto público de la
+web.
+
+<img src="capturas/negocio/chatbot-lyro-conversacion.png" width="360"
+alt="Conversación de prueba con Lyro: prueba gratis, RGPD y derivación a una persona">
+
+### Redes sociales
+
+- **Instagram** (@aeris.hvac.app, cuenta privada, sin enlace): 11 publicaciones de feed (reels y
+  carruseles) entre el 11/11 y el 25/11, y 15 stories (encuestas, cajas de preguntas y cuenta
+  atrás). Usé pixel art para las situaciones de campo y capturas reales del prototipo para el
+  producto.
+- **LinkedIn:** piezas preparadas para LinkedIn (carruseles, un artículo y posts). Se crearon y se
+  probaron, pero no se publicaron, por ser un proyecto ficticio.
+
+<table>
+  <tr>
+    <td valign="top" width="30%"><img src="capturas/negocio/redes-instagram-feed.png"
+      alt="Feed de Instagram de Aeris"></td>
+    <td valign="top" width="30%"><img src="capturas/negocio/redes-linkedin-carrusel.png"
+      alt="Portada de un carrusel preparado para LinkedIn"></td>
+    <td valign="top" width="40%"><img src="capturas/negocio/redes-linkedin-articulo.png"
+      alt="Portada de un artículo preparado para LinkedIn"></td>
+  </tr>
+</table>
+
+### Qué se cumplió del plan
+
+| Área | Hecho |
+|---|---|
+| Web | Publicada el 08/11 en Lovable, con doble opt-in en MailerLite |
+| Emails | Secuencia de bienvenida automatizada y emails de calentamiento y venta en MailerLite |
+| Automatización | Make: de las solicitudes de Gmail a Google Sheets, probada y activa |
+| Chatbot | Tidio con Lyro, entrenado con un banco de preguntas y respuestas del lanzamiento |
+| Instagram | 11 publicaciones de feed y 15 stories, del 11/11 al 25/11 |
+| LinkedIn | Piezas preparadas, sin publicar |
+
+A 25/11 estaban hechas 10 de las 20 tareas del plan de lanzamiento. Resultado final
+(26/11–3/12): **[POR COMPLETAR]**.
+
+No hay métricas reales de captación, porque era una simulación.

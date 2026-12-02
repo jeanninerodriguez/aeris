@@ -21,6 +21,8 @@
 > - Field validation is with an experienced HVAC technician.
 >
 > More detail in the [case study](docs/portafolio/case-study.md).
+>
+> **Project website** (simulated launch, in Spanish): https://aerisapp.lovable.app/es
 
 ## Qué es Aeris
 
@@ -302,6 +304,8 @@ Es el plan original: sus fechas no reflejan el estado actual.
 - La validación de campo es con un técnico de climatización con experiencia.
 
 Más detalle en el [caso de estudio](docs/portafolio/caso-de-estudio.md).
+
+**Web del proyecto** (lanzamiento simulado): https://aerisapp.lovable.app/es
 
 ## Autoría
 
